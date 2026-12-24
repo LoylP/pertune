@@ -38,7 +38,12 @@ def port() -> int:
 def pertune(web_dir: Path, port: int) -> Generator[subprocess.Popen[str]]:
     process = subprocess.Popen(
         [sys.executable, "-c", START, str(web_dir)],
-        env={**os.environ, "PERTUNE_PORT": str(port), "PERTUNE_NO_BROWSER": "1"},
+        env={
+            **os.environ,
+            "PERTUNE_PORT": str(port),
+            "PERTUNE_NO_BROWSER": "1",
+            "PERTUNE_DATA_DIR": str(web_dir / "data"),
+        },
         stdout=subprocess.PIPE,
         stderr=subprocess.PIPE,
         text=True,
@@ -71,6 +76,8 @@ def test_serves_the_page_then_stops_and_frees_the_port(web_dir: Path, port: int)
         output, errors = process.communicate(timeout=10)
 
     assert process.returncode == 0
+    assert f"http://127.0.0.1:{port}/#code=" in output
+    assert (web_dir / "data" / "pertune.db").is_file()
     assert "Đã dừng Pertune." in output
     assert errors == ""
     main.bind(port).close()
@@ -107,4 +114,14 @@ def test_missing_interface_is_explained(tmp_path: Path, port: int) -> None:
         _, errors = process.communicate(timeout=15)
     assert process.returncode != 0
     assert "make app" in errors
+    assert "Traceback" not in errors
+
+
+def test_unreadable_data_is_explained(web_dir: Path, port: int) -> None:
+    (web_dir / "data").mkdir()
+    (web_dir / "data" / "pertune.db").write_bytes(b"not a database" * 100)
+    with pertune(web_dir, port) as process:
+        _, errors = process.communicate(timeout=15)
+    assert process.returncode != 0
+    assert "Không đọc được dữ liệu" in errors
     assert "Traceback" not in errors

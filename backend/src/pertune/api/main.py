@@ -5,12 +5,14 @@ import socket
 import sys
 import threading
 import webbrowser
+from contextlib import suppress
 from pathlib import Path
 
 import uvicorn
 
-from pertune.api.app import create_app
-from pertune.api.guard import LocalOnlyGuard
+from pertune.api.app import create_app, protect
+from pertune.api.session import Session
+from pertune.store import Database, StoreError, default_data_dir
 
 HOST = "127.0.0.1"
 DEFAULT_PORT = 4747
@@ -53,37 +55,53 @@ def bind(port: int) -> socket.socket:
 class Server(uvicorn.Server):
     """Announce the address, and open the browser, only once it really works."""
 
+    def __init__(self, config: uvicorn.Config, code: str) -> None:
+        super().__init__(config)
+        self.code = code
+
     async def startup(self, sockets: list[socket.socket] | None = None) -> None:
         await super().startup(sockets)
         if not self.started:
             return
         url = f"http://{HOST}:{self.config.port}"
-        print(f"Pertune đang chạy tại {url}\nBấm Ctrl+C để dừng.", flush=True)
+        # Browsers never send the part after "#" to a server, so the code stays out of requests.
+        launch_url = f"{url}/#code={self.code}"
+        print(
+            f"Pertune đang chạy tại {url}\n"
+            f"Nếu trình duyệt không tự mở, dùng link này, chỉ dùng được một lần:\n{launch_url}\n"
+            "Bấm Ctrl+C để dừng.",
+            flush=True,
+        )
         if not os.environ.get("PERTUNE_NO_BROWSER"):
-            threading.Thread(target=webbrowser.open, args=(url,), daemon=True).start()
+            threading.Thread(target=webbrowser.open, args=(launch_url,), daemon=True).start()
 
 
 def run() -> None:
     port = read_port()
     if not (WEB_DIR / "index.html").is_file():
         raise StartupError("Chưa có giao diện. Chạy `make app` ở thư mục gốc của repo.")
-    config = uvicorn.Config(
-        LocalOnlyGuard(create_app(WEB_DIR), port),
-        host=HOST,
-        port=port,
-        log_level="warning",
-        proxy_headers=False,
-        server_header=False,
-        timeout_graceful_shutdown=2,
-    )
+    # Holding the port first means a second Pertune never touches the database.
     with bind(port) as listener:
-        Server(config).run(sockets=[listener])
+        database = Database(default_data_dir())
+        session = Session()
+        app = create_app(database.data_dir, session, WEB_DIR)
+        config = uvicorn.Config(
+            protect(app, session, port),
+            host=HOST,
+            port=port,
+            log_level="warning",
+            proxy_headers=False,
+            server_header=False,
+            timeout_graceful_shutdown=2,
+        )
+        Server(config, session.code).run(sockets=[listener])
 
 
 def main() -> None:
     try:
-        run()
-    except StartupError as error:
+        # Depending on timing, Ctrl+C ends the server with or without KeyboardInterrupt.
+        with suppress(KeyboardInterrupt):
+            run()
+    except (StartupError, StoreError) as error:
         sys.exit(str(error))
-    except KeyboardInterrupt:
-        print("\nĐã dừng Pertune.")
+    print("\nĐã dừng Pertune.")

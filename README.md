@@ -18,6 +18,10 @@ Lần đầu mất thêm thời gian để tải thư viện. Sau đó trình du
 
 Cổng 4747 đang bận thì chọn cổng khác: `PERTUNE_PORT=4800 make app`.
 
+Terminal cũng in một link mở app dùng một lần, phòng khi trình duyệt không tự mở hoặc bạn muốn dùng trình duyệt khác.
+
+Dữ liệu nằm ngoài repo: `~/Library/Application Support/pertune/` trên macOS, `~/.local/share/pertune/` trên Linux. Chỉ tài khoản của bạn trên máy đọc được.
+
 ## Kiểm tra
 
 ```sh

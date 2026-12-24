@@ -39,6 +39,7 @@ VIOLATIONS: list[tuple[str, dict[str, str]]] = [
     ("ranking-has-no-llm", {"cards/rank": "import pertune.llm"}),
     ("writing-has-no-private-data", {"cards/write": "import pertune.learn"}),
     ("mcp-stands-alone", {"mcp": "import pertune.store"}),
+    ("labels-stay-neutral", {"labels": "import pertune.store"}),
     ("nothing-imports-api", {"collect": "import pertune.api"}),
     ("api-makes-no-internet-calls", {"api": "import httpx"}),
 ]

@@ -1,23 +1,40 @@
 import createClient from "openapi-fetch";
 
 import type { components, paths } from "./schema";
+import { currentToken } from "./session";
 
 export type Status = components["schemas"]["Status"];
+export type System = components["schemas"]["System"];
 
-const client = createClient<paths>({
+/** "no-session": this browser was not opened by Pertune. "offline": no proper answer. */
+export type Failure = "no-session" | "offline";
+
+export const client = createClient<paths>({
   baseUrl: window.location.origin,
-  // Look fetch up on each call; the library would otherwise keep the first one.
-  fetch: (request) => fetch(request),
+  // Look fetch and the token up on each call, so an old tab picks up a new session.
+  fetch: (request) => {
+    const token = currentToken();
+    if (token) request.headers.set("X-Pertune-Session", token);
+    return fetch(request);
+  },
 });
 
-/** Returns null when Pertune cannot be reached or does not answer properly. */
+const timeout = () => AbortSignal.timeout(8000);
+
 export async function fetchStatus(): Promise<Status | null> {
   try {
-    const { data } = await client.GET("/api/status", {
-      signal: AbortSignal.timeout(4000),
-    });
+    const { data } = await client.GET("/api/status", { signal: timeout() });
     return data ?? null;
   } catch {
     return null;
+  }
+}
+
+export async function fetchSystem(): Promise<System | Failure> {
+  try {
+    const { data, response } = await client.GET("/api/system", { signal: timeout() });
+    return data ?? (response.status === 401 ? "no-session" : "offline");
+  } catch {
+    return "offline";
   }
 }

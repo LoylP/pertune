@@ -92,7 +92,17 @@ type = "forbidden"
 source_modules = ["pertune.mcp"]
 forbidden_modules = [
   "pertune.api", "pertune.cards", "pertune.collect", "pertune.handoff",
-  "pertune.learn", "pertune.llm", "pertune.store", "pertune.tasks",
+  "pertune.labels", "pertune.learn", "pertune.llm", "pertune.store", "pertune.tasks",
+]
+
+[[tool.importlinter.contracts]]
+name = "labels-stay-neutral"
+type = "forbidden"
+source_modules = ["pertune.labels"]
+forbidden_modules = [
+  "pertune.api", "pertune.cards", "pertune.collect", "pertune.handoff",
+  "pertune.learn", "pertune.llm", "pertune.mcp", "pertune.store", "pertune.tasks",
+  "aiohttp", "http", "httpx", "httpx2", "requests", "socket", "urllib", "urllib3",
 ]
 
 [[tool.importlinter.contracts]]
