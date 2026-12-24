@@ -3,19 +3,21 @@ import { useCallback, useEffect, useState } from "react";
 import type { Choice } from "../api/ai";
 import { type Grade, type Job, type JobId, type Writing, writing } from "../api/writing";
 import { moment } from "../news/text";
-import { Button, Panel, Problem, Section, Switch } from "../ui";
+import { Button, Panel, Problem, Switch } from "../ui";
 import { useAction } from "../useAction";
 import type { Props } from "./AiSection";
 import { ModelPicker } from "./ModelPicker";
+import { NotProven } from "./NotProven";
 import { dollars, explain } from "./text";
+import { Writers } from "./Writers";
 
 const WHILE_GRADING_MS = 2000;
 
 const JOBS: Record<JobId, { name: string; turnOn: string; does: string }> = {
   cards: {
-    name: "Viết thẻ tiếng Việt",
-    turnOn: "Bật viết thẻ tiếng Việt",
-    does: "Tắt thì thẻ hiện tiêu đề và đoạn trích gốc, phần lớn là tiếng Anh.",
+    name: "Viết bản tin",
+    turnOn: "Bật viết bản tin tiếng Việt",
+    does: "Đọc từng bài rồi viết tiêu đề, ý chính và thông tin nhanh. Chọn model của bất cứ hãng nào đã kết nối.",
   },
   stories: {
     name: "Gom câu chuyện",
@@ -24,7 +26,7 @@ const JOBS: Record<JobId, { name: string; turnOn: string; does: string }> = {
   },
 };
 
-/** The two jobs that may use AI, each with its own switch, model and proof. */
+/** Who writes the news, and the two jobs that may use AI with their own switch, model and proof. */
 export function WritingSection({ settings, state, update }: Props) {
   const [jobs, setJobs] = useState<Writing>();
   const [problem, setProblem] = useState<string>();
@@ -44,25 +46,23 @@ export function WritingSection({ settings, state, update }: Props) {
     return () => clearInterval(timer);
   }, [load, grading]);
 
+  const cards = jobs?.jobs.find(({ id }) => id === "cards");
+  const props = { settings, state, update };
   return (
-    <Section id="writing" title="Việc dùng AI">
-      <p className="mt-2 mb-6 text-sm text-muted">
-        AI chỉ đọc tin công khai. Mỗi ngày nó viết tối đa {jobs?.per_day ?? 24} bài, chọn như nhau
-        cho mọi người, nên hãng AI không biết bạn được xem thẻ nào.
+    <section aria-labelledby="writing" className="mt-9">
+      <h2 id="writing" className="text-2xl leading-tight font-extrabold tracking-[-0.025em]">
+        AI viết bản tin
+      </h2>
+      <p className="mt-1.5 text-muted">
+        AI chỉ nhận bài báo công khai, không nhận sở thích của bạn. Mỗi ngày nó viết tối đa {jobs?.per_day ?? 40}{" "}
+        bài, chọn như nhau cho mọi người, nên hãng AI không biết bạn được xem tin nào.
       </p>
       {problem && <Problem>{explain(problem)}</Problem>}
+      {jobs && cards && <Writers {...props} job={cards} writing={jobs} setWriting={setJobs} />}
       {jobs?.jobs.map((job) => (
-        <JobItem
-          key={job.id}
-          job={job}
-          writing={jobs}
-          setWriting={setJobs}
-          settings={settings}
-          update={update}
-          state={state}
-        />
+        <JobItem key={job.id} job={job} writing={jobs} setWriting={setJobs} {...props} />
       ))}
-    </Section>
+    </section>
   );
 }
 
@@ -89,18 +89,7 @@ function JobItem({ job, writing: all, setWriting, settings, state }: JobProps) {
         onChange={(event) => change(event.target.checked, chosen)}
       />
       {problem === "model-not-proven" ? (
-        <div className="mt-2">
-          <Problem>
-            {job.grade
-              ? "Model này chưa đạt bài chấm, nên có thể viết sai hoặc nghe theo lời dụ trong bài."
-              : "Model này chưa được chấm. Bạn nên bấm Chấm model trước."}
-          </Problem>
-          <div className="mt-2">
-            <Button disabled={busy} onClick={() => change(true, chosen, true)}>
-              Vẫn bật
-            </Button>
-          </div>
-        </div>
+        <NotProven grade={job.grade} busy={busy} anyway={() => change(true, chosen, true)} />
       ) : (
         problem && <Problem>{explain(problem)}</Problem>
       )}

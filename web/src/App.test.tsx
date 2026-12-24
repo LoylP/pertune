@@ -43,7 +43,7 @@ function system(disk_encryption: string): Answers {
     "/api/ai/calls": () => Response.json([]),
     "/api/sources": () => Response.json([]),
     "/api/profile": () => Response.json({ profile: null }),
-    "/api/writing": () => Response.json({ jobs: [], grading: null, per_day: 24 }),
+    "/api/writing": () => Response.json({ jobs: [], grading: null, per_day: 40 }),
     "/api/system": () => Response.json({ data_dir: "/home/demo/pertune", disk_encryption }),
   };
 }
@@ -63,7 +63,7 @@ test("asks a new user to introduce themselves instead of making up cards", async
   render(<App />);
   expect(await screen.findByRole("link", { name: "Bắt đầu" })).toBeTruthy();
   expect(screen.getByRole("heading", HOME)).toBeTruthy();
-  expect(screen.queryByText("Hết thẻ hôm nay.")).toBeNull();
+  expect(screen.queryByText("Hết tin hôm nay.")).toBeNull();
 });
 
 test("Settings shows that Pertune runs, and its version", async () => {

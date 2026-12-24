@@ -112,7 +112,7 @@ class _Handler(BaseHTTPRequestHandler):
         if path == "api/show":
             remote = {"remote_host": "https://ollama.com"} if body["model"] == "far:big" else {}
             return {"model_info": {"size": 1}, **remote}
-        return completion(_answer(body["messages"][-1]["content"]))
+        return completion(answer(body["messages"][-1]["content"]))
 
     def _json(self, status: int, data: Any) -> None:
         raw = json.dumps(data).encode()
@@ -122,7 +122,7 @@ class _Handler(BaseHTTPRequestHandler):
         self.wfile.write(raw)
 
 
-def _answer(prompt: str) -> str:
+def answer(prompt: str) -> str:
     """Writes cards well enough to pass, finds no stories, and talks about the sky otherwise."""
     if "<tin>" in prompt:
         return '{"stories": []}'
@@ -131,7 +131,18 @@ def _answer(prompt: str) -> str:
     case = next((c for c in CARD_CASES if c["title"] in prompt), None)
     known = ", ".join(some[0] for some in case["must"]) if case else "một tin công khai"
     return json.dumps(
-        {"title": f"Bản tiếng Việt: {known}", "point": f"Bài này nói về {known}, đáng để đọc."}
+        {
+            "title": f"Bản tiếng Việt: {known}",
+            "line": f"Bài này nói về {known}, đáng để đọc.",
+            "short": "Đáng để đọc",
+            "hook": "Miễn phí",
+            "hook_note": "Ai cũng tải được",
+            "value": "Bạn có thể thử ngay trên máy của mình.",
+            "points": ["Model **chạy trên máy**.", "Đọc **bài gốc** để biết thêm.", "Có 777 lỗi."],
+            "facts": [{"name": "Ai làm", "value": "Demo Lab"}],
+            "keywords": ["Sao Mai"],
+            "kind": "model",
+        }
     )
 
 

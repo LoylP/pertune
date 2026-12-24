@@ -17,6 +17,7 @@ class ProviderKind(StrEnum):
     GEMINI = "gemini"
     OPENROUTER = "openrouter"
     OLLAMA = "ollama"
+    CLAUDE_CODE = "claude-code"
     CUSTOM = "custom"
 
 
@@ -38,6 +39,8 @@ class CatalogEntry:
     max_tokens_field: str = "max_tokens"
     # Its name in the public price list.
     prices: str | None = None
+    # Offered first when the user has not chosen one.
+    first_model: str | None = None
 
     @property
     def address_can_change(self) -> bool:

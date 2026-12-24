@@ -26,6 +26,8 @@ class PriceSource(StrEnum):
     PROVIDER = "provider"
     USER = "user"
     REFERENCE = "reference"
+    # Counts against a subscription the user already pays for.
+    PLAN = "plan"
 
 
 class ModelView(BaseModel):
@@ -89,6 +91,8 @@ def _provider(
         if reference and not reference.writes_text:
             continue
         price, source = model.price, PriceSource.PROVIDER
+        if row.kind == "claude-code":
+            source = PriceSource.PLAN
         if price is None and row.free and row.kind != "openrouter":
             price, source = (0, 0), PriceSource.USER
         if price is None and row.kind != "openrouter":

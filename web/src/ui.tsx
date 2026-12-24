@@ -6,7 +6,7 @@ export function Title({ children, focus }: { children: ReactNode; focus?: Ref<HT
     <h1
       ref={focus}
       tabIndex={focus ? -1 : undefined}
-      className="outline-none text-3xl leading-[1.12] font-extrabold tracking-[-0.035em] wrap-anywhere @xl:text-[2.75rem]"
+      className="outline-none text-3xl leading-[1.12] font-extrabold tracking-[-0.035em] wrap-anywhere @xl:text-[2.125rem]"
     >
       {children}
     </h1>
@@ -15,9 +15,13 @@ export function Title({ children, focus }: { children: ReactNode; focus?: Ref<HT
 
 const HEADING = "text-xl leading-snug font-bold tracking-[-0.02em] wrap-anywhere";
 
-export function Section(props: { id: string; title: string; children: ReactNode }) {
+/** A sheet that lies on the page. */
+export const SHEET = "rounded-card bg-paper p-5 @2xl:p-7";
+
+/** With `bare` it has no sheet of its own, for news that brings its own boxes. */
+export function Section(props: { id: string; title: string; bare?: boolean; children: ReactNode }) {
   return (
-    <section aria-labelledby={props.id} className="mt-12">
+    <section aria-labelledby={props.id} className={props.bare ? "mt-9" : `mt-3.5 ${SHEET}`}>
       <h2 id={props.id} className={HEADING}>
         {props.title}
       </h2>
@@ -40,7 +44,7 @@ export function Panel({ id, title, note, role, children }: PanelProps) {
     <section
       role={role}
       aria-labelledby={id}
-      className="grid gap-x-10 gap-y-3 border-t border-rule py-7 @2xl:grid-cols-[15rem_minmax(0,1fr)]"
+      className={`mt-3.5 grid gap-x-10 gap-y-3 ${SHEET} @2xl:grid-cols-[15rem_minmax(0,1fr)]`}
     >
       <div>
         <h2 id={id} className="text-lg leading-snug font-bold tracking-[-0.015em]">
@@ -57,8 +61,8 @@ export function Panel({ id, title, note, role, children }: PanelProps) {
 export function Button({ primary, ...props }: ComponentProps<"button"> & { primary?: boolean }) {
   const look =
     (primary ?? props.type === "submit")
-      ? "bg-ink text-paper hover:bg-ink/85 in-data-lead:bg-white in-data-lead:text-need-deep in-data-lead:hover:bg-white/90"
-      : "bg-current/10 hover:bg-current/20 aria-pressed:bg-current/20 in-data-lead:bg-black/20 in-data-lead:hover:bg-black/35 in-data-lead:aria-pressed:bg-black/35";
+      ? "bg-ink text-paper hover:bg-ink/85"
+      : "bg-current/10 hover:bg-current/20 aria-pressed:bg-current/20";
   return (
     <button
       type="button"
@@ -138,6 +142,24 @@ export function Switch(props: ComponentProps<"input"> & { label: string }) {
         className="relative h-6.5 w-11 shrink-0 cursor-pointer appearance-none rounded-full bg-field transition-colors before:absolute before:top-[3px] before:left-[3px] before:size-5 before:rounded-full before:bg-paper before:transition-transform checked:bg-good checked:before:translate-x-4.5 focus-visible:outline-ink disabled:cursor-default motion-reduce:transition-none motion-reduce:before:transition-none forced-colors:appearance-auto"
       />
     </label>
+  );
+}
+
+/** Links that switch between parts of a page. */
+export function Tabs(props: { label: string; tabs: { href: string; name: string; here: boolean }[] }) {
+  return (
+    <nav aria-label={props.label} className="mt-5 mb-4 flex flex-wrap gap-2">
+      {props.tabs.map(({ href, name, here }) => (
+        <a
+          key={href}
+          href={href}
+          aria-current={here ? "page" : undefined}
+          className="rounded-lg bg-paper px-3 py-1.5 text-sm font-medium text-muted transition-colors hover:text-ink aria-[current=page]:bg-ink aria-[current=page]:font-semibold aria-[current=page]:text-paper motion-reduce:transition-none"
+        >
+          {name}
+        </a>
+      ))}
+    </nav>
   );
 }
 

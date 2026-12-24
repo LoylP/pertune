@@ -43,12 +43,12 @@ export function App() {
   }, [check]);
 
   return (
-    <Frame page={page}>
+    <Frame page={page} wide={page === "#/" || page === "#/library"}>
       {status === undefined && <p>Đang kết nối…</p>}
       {status === null && <Disconnected retry={() => void check()} />}
-      {status && page === "#/" && <Today />}
+      {status && page === "#/" && <Today address={address} />}
       {status && page === "#/welcome" && <Welcome />}
-      {status && page === "#/library" && <Library />}
+      {status && page === "#/library" && <Library address={address} />}
       {status && page === "#/news" && <News />}
       {status && page === "#/models" && <Rankings address={address} />}
       {status && page === "#/usage" && <Usage />}

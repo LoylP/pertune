@@ -39,6 +39,10 @@ test("says where a model runs and where its price comes from", () => {
     "chạy trên máy này, miễn phí",
   );
   expect(modelNote({ ...model, price, price_source: "reference" })).toMatch(/giá tham khảo/);
+  // Not free: it uses up the plan.
+  expect(modelNote({ ...model, price: free, price_source: "plan" })).toBe(
+    "gửi dữ liệu ra ngoài, tính vào gói Claude của bạn",
+  );
   expect(modelNote({ ...model, price, price_source: "provider" })).not.toMatch(/tham khảo|nhập/);
 });
 

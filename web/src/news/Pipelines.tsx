@@ -7,7 +7,7 @@ import { type PipelinesState, usePipelines } from "./usePipelines";
 
 export function PipelinesPage() {
   const state = usePipelines();
-  const pipelines = (["news", "rankings", "cards"] as const).map(state.get).filter((found) => found !== undefined);
+  const pipelines = (["news", "pages", "rankings", "cards"] as const).map(state.get).filter((found) => found !== undefined);
   return (
     <>
       <Link href="#/settings/sources">Nguồn tin</Link>

@@ -82,7 +82,7 @@ function Allow({ settings, update }: Props) {
         }}
       />
       <p className="mt-2 text-sm text-muted">
-        Chỉ dùng cho viết thẻ và gom câu chuyện, khi bạn bật ở dưới, cùng nút Thử model và Chấm
+        Chỉ dùng cho viết bản tin và gom câu chuyện, khi bạn bật ở dưới, cùng nút Thử model và Chấm
         model.
       </p>
       {problem && <Problem>{explain(problem)}</Problem>}

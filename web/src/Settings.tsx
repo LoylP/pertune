@@ -7,7 +7,7 @@ import { ClaudeSection } from "./ClaudeSection";
 import { PipelinesPage } from "./news/Pipelines";
 import { SourcesPage } from "./news/Sources";
 import { NoSession } from "./NoSession";
-import { Panel, Problem, Title } from "./ui";
+import { Panel, Problem, Tabs, Title } from "./ui";
 
 const TABS = [
   { id: "profile", name: "Sở thích", also: [] },
@@ -37,18 +37,10 @@ export function Settings({ address, version }: { address: string; version: strin
     <>
       <Title>Settings</Title>
       <p className="mt-2 text-sm text-muted">Pertune đang chạy, phiên bản {version}</p>
-      <nav aria-label="Các mục Settings" className="mt-6 mb-7 flex flex-wrap gap-1.5">
-        {TABS.map(({ id, name }) => (
-          <a
-            key={id}
-            href={`#/settings/${id}`}
-            aria-current={id === tab?.id ? "page" : undefined}
-            className="rounded-lg px-3 py-1.5 text-[0.9375rem] font-medium text-muted transition-colors hover:bg-soft hover:text-ink aria-[current=page]:bg-ink aria-[current=page]:font-semibold aria-[current=page]:text-paper motion-reduce:transition-none"
-          >
-            {name}
-          </a>
-        ))}
-      </nav>
+      <Tabs
+        label="Các mục Settings"
+        tabs={TABS.map(({ id, name }) => ({ href: `#/settings/${id}`, name, here: id === tab?.id }))}
+      />
       {system === undefined && <p>Đang tải…</p>}
       {system === "offline" && (
         <Problem>Không tải được Settings. Hãy tải lại trang.</Problem>

@@ -1,6 +1,7 @@
 """The single LLM gateway. Never reads private data stores."""
 
 from pertune.llm.address import clean_address
+from pertune.llm.claude_code import ClaudeCode
 from pertune.llm.errors import LlmError, Reason
 from pertune.llm.gateway import Answer, Call, Gateway, Ledger, Part, Purpose, Request, Usage
 from pertune.llm.keys import KeyStore, system_backend
@@ -12,6 +13,7 @@ __all__ = [
     "Answer",
     "Call",
     "CatalogEntry",
+    "ClaudeCode",
     "Gateway",
     "KeyStore",
     "Ledger",

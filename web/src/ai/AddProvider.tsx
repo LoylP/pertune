@@ -1,7 +1,7 @@
 import { type FormEvent, useState } from "react";
 
 import { ai } from "../api/ai";
-import { Button, Field, Link, Problem } from "../ui";
+import { Button, Field, Link, Problem, SHEET } from "../ui";
 import type { Props } from "./AiSection";
 import { explain } from "./text";
 
@@ -45,63 +45,65 @@ export function AddProvider({ catalogId, settings, update, state }: Props & { ca
   return (
     <>
       <Link href="#/settings/ai">Tất cả hãng AI</Link>
-      <h2 className="mt-4 text-2xl leading-tight font-extrabold tracking-[-0.025em]">
-        {custom ? "Thêm hãng khác" : `Thêm ${entry.name}`}
-      </h2>
-      <p className="mt-2 text-sm text-muted">
-        {custom
-          ? "Dùng được với mọi nơi tương thích OpenAI, qua HTTPS hoặc trên chính máy này."
-          : entry.on_this_machine
-            ? `Mở ${entry.name} trên máy trước, rồi kết nối. Địa chỉ dưới đây thường không phải sửa.`
-            : "Kết nối xong, model của hãng tự hiện ra."}
-      </p>
-      {noKeyStore ? (
-        <Problem>{explain("key-store-unavailable")}</Problem>
-      ) : (
-        <form onSubmit={(event) => void save(event)} className="mt-6 grid max-w-xl gap-4">
-          {custom && <Field label="Tên" name="name" maxLength={60} required />}
-          {entry.address !== null && (
-            <Field
-              label={custom ? "Địa chỉ, ví dụ https://ai.example/v1" : "Địa chỉ"}
-              name="address"
-              defaultValue={entry.address}
-              spellCheck={false}
-              required
-            />
-          )}
-          {entry.key !== "none" && settings.key_store_available && (
-            <div>
+      <div className={`mt-4 ${SHEET}`}>
+        <h2 className="text-2xl leading-tight font-extrabold tracking-[-0.025em]">
+          {custom ? "Thêm hãng khác" : `Thêm ${entry.name}`}
+        </h2>
+        <p className="mt-2 text-sm text-muted">
+          {custom
+            ? "Dùng được với mọi nơi tương thích OpenAI, qua HTTPS hoặc trên chính máy này."
+            : entry.on_this_machine
+              ? `Mở ${entry.name} trên máy trước, rồi kết nối. Địa chỉ dưới đây thường không phải sửa.`
+              : "Kết nối xong, model của hãng tự hiện ra."}
+        </p>
+        {noKeyStore ? (
+          <Problem>{explain("key-store-unavailable")}</Problem>
+        ) : (
+          <form onSubmit={(event) => void save(event)} className="mt-6 grid max-w-xl gap-4">
+            {custom && <Field label="Tên" name="name" maxLength={60} required />}
+            {entry.address !== null && (
               <Field
-                label={entry.key === "required" ? "Key" : "Key, nếu nơi này cần"}
-                name="key"
-                type="password"
-                autoComplete="off"
-                required={entry.key === "required"}
+                label={custom ? "Địa chỉ, ví dụ https://ai.example/v1" : "Địa chỉ"}
+                name="address"
+                defaultValue={entry.address}
+                spellCheck={false}
+                required
               />
-              <p className="mt-2 text-sm text-muted">
-                {entry.key_url && (
-                  <>
-                    <Link href={entry.key_url} target="_blank" rel="noreferrer">
-                      Lấy key ở trang của {entry.name}
-                    </Link>
-                    .{" "}
-                  </>
-                )}
-                Nên tạo key riêng cho Pertune và đặt hạn mức cả ở phía hãng. Key nằm trong kho
-                khoá của máy, nhưng chương trình khác chạy bằng cùng bản Python vẫn có thể đọc
-                được.
-              </p>
+            )}
+            {entry.key !== "none" && settings.key_store_available && (
+              <div>
+                <Field
+                  label={entry.key === "required" ? "Key" : "Key, nếu nơi này cần"}
+                  name="key"
+                  type="password"
+                  autoComplete="off"
+                  required={entry.key === "required"}
+                />
+                <p className="mt-2 text-sm text-muted">
+                  {entry.key_url && (
+                    <>
+                      <Link href={entry.key_url} target="_blank" rel="noreferrer">
+                        Lấy key ở trang của {entry.name}
+                      </Link>
+                      .{" "}
+                    </>
+                  )}
+                  Nên tạo key riêng cho Pertune và đặt hạn mức cả ở phía hãng. Key nằm trong kho
+                  khoá của máy, nhưng chương trình khác chạy bằng cùng bản Python vẫn có thể đọc
+                  được.
+                </p>
+              </div>
+            )}
+            <div className="flex items-center gap-4">
+              <Button type="submit" disabled={busy}>
+                {busy ? "Đang kết nối…" : "Kết nối"}
+              </Button>
+              <Link href="#/settings/ai">Thôi</Link>
             </div>
-          )}
-          <div className="flex items-center gap-4">
-            <Button type="submit" disabled={busy}>
-              {busy ? "Đang kết nối…" : "Kết nối"}
-            </Button>
-            <Link href="#/settings/ai">Thôi</Link>
-          </div>
-        </form>
-      )}
-      {problem && <Problem>{explain(problem)}</Problem>}
+          </form>
+        )}
+        {problem && <Problem>{explain(problem)}</Problem>}
+      </div>
     </>
   );
 }

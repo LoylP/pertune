@@ -9,6 +9,7 @@ from typing import Any, Protocol, cast
 
 from pertune.labels import Label, strictest
 from pertune.llm.catalog import list_models, runs_on_this_machine
+from pertune.llm.claude_code import ClaudeCode
 from pertune.llm.errors import LlmError, Reason
 from pertune.llm.http import Http, SafeHttp
 from pertune.llm.keys import KeyStore
@@ -97,14 +98,23 @@ class Ledger(Protocol):
 
 
 class Gateway:
-    def __init__(self, ledger: Ledger, keys: KeyStore, http: Http | None = None) -> None:
+    def __init__(
+        self,
+        ledger: Ledger,
+        keys: KeyStore,
+        http: Http | None = None,
+        claude: ClaudeCode | None = None,
+    ) -> None:
         self._ledger = ledger
         self._keys = keys
         self._http = http or SafeHttp()
+        self._claude = claude or ClaudeCode()
         self._prices: dict[tuple[str, str], tuple[float, dict[str, Price | None]]] = {}
 
     def models(self, provider: Provider) -> list[Model]:
         self._require_on(provider)
+        if provider.kind is ProviderKind.CLAUDE_CODE:
+            return self._claude.models()
         models = list_models(self._http, provider, self._key(provider))
         self._prices[provider.id, provider.base_url] = (
             time.monotonic(),
@@ -170,7 +180,8 @@ class Gateway:
         local = runs_on_this_machine(self._http, provider, request.model)
         if not may_receive(label, provider.kind, on_this_machine=local):
             raise LlmError(Reason.LABEL_REFUSED)
-        if local:
+        # Claude Code counts against the user's plan, not in money.
+        if local or provider.kind is ProviderKind.CLAUDE_CODE:
             return FREE
         if provider.kind is ProviderKind.OPENROUTER:
             price = self._listed_price(provider, request.model)
@@ -206,11 +217,12 @@ class Gateway:
         self, request: Request, label: Label, price: Price, key: str | None
     ) -> dict[str, Any]:
         provider = request.provider
+        text = "\n\n".join(part.text for part in request.parts)
+        if provider.kind is ProviderKind.CLAUDE_CODE:
+            return self._claude.ask(request.model, text, request.seconds)
         body: dict[str, Any] = {
             "model": request.model,
-            "messages": [
-                {"role": "user", "content": "\n\n".join(part.text for part in request.parts)}
-            ],
+            "messages": [{"role": "user", "content": text}],
             provider.entry.max_tokens_field: request.max_output_tokens,
         }
         if provider.kind is ProviderKind.OPENROUTER:

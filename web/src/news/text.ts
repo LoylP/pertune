@@ -29,6 +29,11 @@ export const PIPELINES: Record<Pipeline["id"], { name: string; does: string; uni
     does: "Đọc RSS của các nguồn đang bật và Hacker News, bỏ tin trùng.",
     unit: "nguồn",
   },
+  pages: {
+    name: "Đọc bài và ảnh",
+    does: "Tải trang của mọi bài từ nguồn có sẵn, lấy chữ và ảnh, để bạn đọc ngay trong app.",
+    unit: "bài",
+  },
   rankings: {
     name: "Bảng model",
     does: "Tải bảng xếp hạng công khai của Arena và Epoch AI.",
@@ -36,7 +41,7 @@ export const PIPELINES: Record<Pipeline["id"], { name: string; does: string; uni
   },
   cards: {
     name: "Viết bằng AI",
-    does: "Viết thẻ tiếng Việt và gom câu chuyện từ tin công khai, khi bạn đã bật ở mục Việc dùng AI trong Settings.",
+    does: "Viết bản tin tiếng Việt và gom câu chuyện từ tin công khai, khi bạn đã bật trong Settings, mục AI.",
     unit: "việc",
   },
 };

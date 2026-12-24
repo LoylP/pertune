@@ -1,7 +1,7 @@
 import { useState, type FormEvent } from "react";
 
 import { ai, type Provider } from "../api/ai";
-import { Button, Check, Field, Link, Problem, Section, Switch } from "../ui";
+import { Button, Check, Field, Link, Problem, Section, SHEET, Switch } from "../ui";
 import type { Props } from "./AiSection";
 import { ProviderModelList } from "./ProviderModelList";
 import { explain } from "./text";
@@ -31,41 +31,43 @@ export function ProviderPage({ providerId, ...props }: Props & { providerId: str
   return (
     <>
       <Link href="#/settings/ai">Tất cả hãng AI</Link>
-      <div className="mt-4 flex items-center justify-between gap-4">
-        <h2 className="text-2xl leading-tight font-extrabold tracking-[-0.025em] wrap-anywhere">{provider.name}</h2>
-        <Switch
-          label="Bật"
-          checked={provider.enabled}
-          disabled={busy}
-          onChange={(event) => {
-            const enabled = event.target.checked;
-            void run(() => ai.changeProvider(id, { enabled }), update);
-          }}
-        />
-      </div>
-      <p className="mt-1 text-sm text-muted">{DATA_RULES[provider.kind]}</p>
+      <div className={`mt-4 ${SHEET}`}>
+        <div className="flex items-center justify-between gap-4">
+          <h2 className="text-2xl leading-tight font-extrabold tracking-[-0.025em] wrap-anywhere">{provider.name}</h2>
+          <Switch
+            label="Bật"
+            checked={provider.enabled}
+            disabled={busy}
+            onChange={(event) => {
+              const enabled = event.target.checked;
+              void run(() => ai.changeProvider(id, { enabled }), update);
+            }}
+          />
+        </div>
+        <p className="mt-1 text-sm text-muted">{DATA_RULES[provider.kind]}</p>
 
-      <div role="status" className="mt-4">
-        {connecting
-          ? "Đang kết nối…"
-          : list?.loaded &&
-            !list.problem &&
-            (provider.has_key && !provider.confirms_key
-              ? "Kết nối được, nhưng nơi này không cho biết key đúng hay sai. Hãy thử một model."
-              : "Kết nối được.")}
-      </div>
-      {!connecting && list?.problem && (
-        <Problem>
-          {list.problem === "bad-key" && !provider.has_key
-            ? "Nơi này cần key. Hãy nhập key bên dưới."
-            : explain(list.problem)}
-        </Problem>
-      )}
-      {problem && <Problem>{explain(problem)}</Problem>}
-      <div className="mt-3">
-        <Button onClick={connect} disabled={connecting || !provider.enabled || !settings.enabled}>
-          Tải lại model
-        </Button>
+        <div role="status" className="mt-4">
+          {connecting
+            ? "Đang kết nối…"
+            : list?.loaded &&
+              !list.problem &&
+              (provider.has_key && !provider.confirms_key
+                ? "Kết nối được, nhưng nơi này không cho biết key đúng hay sai. Hãy thử một model."
+                : "Kết nối được.")}
+        </div>
+        {!connecting && list?.problem && (
+          <Problem>
+            {list.problem === "bad-key" && !provider.has_key
+              ? "Nơi này cần key. Hãy nhập key bên dưới."
+              : explain(list.problem)}
+          </Problem>
+        )}
+        {problem && <Problem>{explain(problem)}</Problem>}
+        <div className="mt-3">
+          <Button onClick={connect} disabled={connecting || !provider.enabled || !settings.enabled}>
+            Tải lại model
+          </Button>
+        </div>
       </div>
 
       {list && list.models.length > 0 ? (
@@ -82,41 +84,43 @@ export function ProviderPage({ providerId, ...props }: Props & { providerId: str
         )
       )}
 
-      <Section id="connection" title="Kết nối">
-        {provider.key !== "none" && (
-          <KeyForm
-            // A saved key or a new address starts the form afresh.
-            key={`${provider.has_key} ${provider.base_url}`}
-            provider={provider}
-            available={settings.key_store_available}
-            update={changed}
-          />
-        )}
-        {(provider.kind === "gemini" || provider.kind === "custom") && (
-          <div className="mt-4 text-base">
-            <Check
-              label="Không tính tiền: key thuộc gói miễn phí, hoặc nơi này không thu phí"
-              checked={provider.free}
-              disabled={busy}
-              onChange={(event) => {
-                const free = event.target.checked;
-                void run(() => ai.changeProvider(id, { free }), update);
-              }}
+      {provider.kind !== "claude-code" && (
+        <Section id="connection" title="Kết nối">
+          {provider.key !== "none" && (
+            <KeyForm
+              // A saved key or a new address starts the form afresh.
+              key={`${provider.has_key} ${provider.base_url}`}
+              provider={provider}
+              available={settings.key_store_available}
+              update={changed}
             />
-            {provider.kind === "gemini" && (
-              <p className="mt-1 text-muted">
-                Với gói miễn phí, Google có thể dùng nội dung gửi đi để cải thiện sản phẩm và
-                người thật có thể đọc.
-              </p>
-            )}
-          </div>
-        )}
-        {provider.address_can_change ? (
-          <AddressForm key={provider.base_url} provider={provider} update={changed} />
-        ) : (
-          <p className="mt-4 text-sm wrap-anywhere text-muted">{provider.base_url}</p>
-        )}
-      </Section>
+          )}
+          {(provider.kind === "gemini" || provider.kind === "custom") && (
+            <div className="mt-4 text-base">
+              <Check
+                label="Không tính tiền: key thuộc gói miễn phí, hoặc nơi này không thu phí"
+                checked={provider.free}
+                disabled={busy}
+                onChange={(event) => {
+                  const free = event.target.checked;
+                  void run(() => ai.changeProvider(id, { free }), update);
+                }}
+              />
+              {provider.kind === "gemini" && (
+                <p className="mt-1 text-muted">
+                  Với gói miễn phí, Google có thể dùng nội dung gửi đi để cải thiện sản phẩm và
+                  người thật có thể đọc.
+                </p>
+              )}
+            </div>
+          )}
+          {provider.address_can_change ? (
+            <AddressForm key={provider.base_url} provider={provider} update={changed} />
+          ) : (
+            <p className="mt-4 text-sm wrap-anywhere text-muted">{provider.base_url}</p>
+          )}
+        </Section>
+      )}
       <Remove {...props} provider={provider} />
     </>
   );
@@ -129,6 +133,8 @@ const DATA_RULES = {
   ollama:
     "Model chạy trên máy này nhận nội dung công khai và chủ đề bạn đã duyệt. Model trên mây chỉ nhận nội dung công khai.",
   custom: "Chỉ nhận nội dung công khai.",
+  "claude-code":
+    "Chương trình bạn đã cài trên máy này. Chỉ nhận nội dung công khai, và gửi tới Anthropic bằng tài khoản của bạn. Lượng dùng tính vào gói Claude.",
 };
 
 type FormProps = { provider: Provider; update: Props["update"] };
@@ -222,7 +228,7 @@ function Remove({ provider, update }: FormProps) {
   const { busy, problem, run } = useAction();
   const [asking, setAsking] = useState(false);
   return (
-    <div className="mt-12 border-t border-rule pt-4">
+    <div className="mt-6">
       {asking ? (
         <div className="flex flex-wrap items-center gap-3 text-base">
           {provider.has_key ? "Xoá cả cấu hình và key?" : "Xoá cấu hình này?"}

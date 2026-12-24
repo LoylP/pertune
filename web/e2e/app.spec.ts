@@ -15,7 +15,7 @@ test("the launch link opens Settings from the keyboard, all on this machine", as
   await page.goto(pertune.launchUrl);
   await expect(page.getByRole("heading", { name: "Hôm nay" })).toBeVisible();
   // Proves the stylesheet and the font were applied, not just served.
-  await expect(page.getByRole("main")).toHaveCSS("padding-left", "56px");
+  await expect(page.getByRole("main")).toHaveCSS("padding-left", "24px");
   const letters = await page.evaluate(
     async () => (await document.fonts.load('800 16px "Be Vietnam Pro"', "Hôm nay ẫ")).length,
   );

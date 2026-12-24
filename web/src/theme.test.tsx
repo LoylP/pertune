@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 
 import { expect, test } from "vitest";
 
-import { NEED_IDS } from "./cards/text";
+import { KIND_IDS } from "./cards/text";
 
 const css = readFileSync("src/theme.css", "utf8");
 
@@ -30,28 +30,30 @@ const mix = (color: number[], paper: number[], share: number) =>
 
 const SHARE = [0.08, 0.12];
 
-test.each(NEED_IDS)("words can be read on the color for %s, light and dark", (need) => {
-  const block = css.split(`[data-need="${need}"]`)[1]?.split("}")[0] ?? "";
-  const deep = /--need-deep: (#\w{6})/.exec(block)?.[1] ?? "";
-  expect(contrast(channels("#ffffff"), channels(deep))).toBeGreaterThanOrEqual(4.5);
+test.each(KIND_IDS)("words can be read in and on the color for %s, light and dark", (kind) => {
+  const block = css.split(`[data-kind="${kind}"]`)[1]?.split("}")[0] ?? "";
+  const deep = channels(/--kind-deep: (#\w{6})/.exec(block)?.[1] ?? "");
+  const white = channels("#ffffff");
+  // The quieter words on a large box are white too, but let some of the color through.
+  for (const text of [white, mix(white, deep, 0.87)]) {
+    expect(contrast(text, deep)).toBeGreaterThanOrEqual(4.5);
+  }
   for (const mode of [0, 1]) {
-    const color = channels(pair("--need", block)[mode] ?? "");
-    const tint = mix(color, channels(pair("--color-paper")[mode] ?? ""), SHARE[mode] ?? 0);
-    for (const text of [color, ...["--color-ink", "--color-muted"].map((n) => channels(pair(n)[mode] ?? ""))]) {
-      expect(contrast(text, tint)).toBeGreaterThanOrEqual(4.5);
-    }
+    const color = channels(pair("--kind", block)[mode] ?? "");
+    expect(contrast(color, channels(pair("--color-paper")[mode] ?? ""))).toBeGreaterThanOrEqual(4.5);
   }
 });
 
 test("plain text, notes and problems can be read, and boxes can be seen", () => {
   for (const mode of [0, 1]) {
     const at = (name: string) => channels(pair(`--color-${name}`)[mode] ?? "");
-    for (const back of [at("paper"), at("soft")]) {
+    for (const back of [at("back"), at("paper"), at("soft")]) {
       for (const text of ["ink", "muted", "alert", "good"]) {
         expect(contrast(at(text), back)).toBeGreaterThanOrEqual(4.5);
       }
     }
     expect(contrast(at("alert"), mix(at("alert"), at("paper"), SHARE[mode] ?? 0))).toBeGreaterThanOrEqual(4.5);
+    expect(contrast(at("ink"), at("mark"))).toBeGreaterThanOrEqual(4.5);
     expect(contrast(at("field"), at("paper"))).toBeGreaterThanOrEqual(3);
   }
 });

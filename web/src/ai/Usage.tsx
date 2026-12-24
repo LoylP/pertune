@@ -2,8 +2,9 @@ import { useCallback, useEffect, useState } from "react";
 
 import { ai, type AiSettings, type Call, type UsageLine, type UsageReport } from "../api/ai";
 import { NoSession } from "../NoSession";
-import { Link, Problem, Section, Select, Title } from "../ui";
+import { Link, Problem, Section, Select, SHEET, Title } from "../ui";
 import { dollars, explain, monthName, outcome, PURPOSE_NAMES } from "./text";
+import { CLAUDE_CODE } from "./Writers";
 
 type Loaded = { report: UsageReport; settings: AiSettings; calls: Call[] };
 
@@ -47,6 +48,8 @@ export function Usage() {
 function Report({ report, settings, calls, choose }: Loaded & { choose: (month: string) => void }) {
   const { lines } = report;
   const total = lines.length > 0 ? add(lines) : null;
+  const claude = settings.providers.find(({ catalog }) => catalog === CLAUDE_CODE)?.name;
+  const usesPlan = lines.some((line) => line.provider_name === claude);
   const thisMonth = report.month === report.months[0];
 
   return (
@@ -66,21 +69,23 @@ function Report({ report, settings, calls, choose }: Loaded & { choose: (month: 
       </div>
 
       {total === null ? (
-        <p className="mt-6">Tháng này chưa gọi AI lần nào.</p>
+        <p className={`mt-5 ${SHEET}`}>Tháng này chưa gọi AI lần nào.</p>
       ) : (
         <>
-          <p className="mt-6 text-lg">
-            <strong>{cost(total)}</strong> cho {count(total.calls)} lần gọi, gồm{" "}
-            {count(total.input_tokens)} token vào và {count(total.output_tokens)} token ra.
-          </p>
-          {thisMonth && (
-            <p className="mt-1 text-sm text-muted">
-              Hạn mức tháng là {dollars(settings.monthly_limit)}. Đổi trong{" "}
-              <Link href="#/settings/ai">Settings</Link>
-              .
+          <div className={`mt-5 ${SHEET}`}>
+            <p className="text-lg">
+              <strong>{cost(total)}</strong> cho {count(total.calls)} lần gọi, gồm{" "}
+              {count(total.input_tokens)} token vào và {count(total.output_tokens)} token ra.
             </p>
-          )}
-          <Notes total={total} />
+            {thisMonth && (
+              <p className="mt-1 text-sm text-muted">
+                Hạn mức tháng là {dollars(settings.monthly_limit)}. Đổi trong{" "}
+                <Link href="#/settings/ai">Settings</Link>
+                .
+              </p>
+            )}
+            <Notes total={total} plan={usesPlan} />
+          </div>
           <Section id="by-model" title="Theo model">
             <Table
               first="Model"
@@ -110,8 +115,9 @@ function Report({ report, settings, calls, choose }: Loaded & { choose: (month: 
   );
 }
 
-function Notes({ total }: { total: UsageLine }) {
+function Notes({ total, plan }: { total: UsageLine; plan: boolean }) {
   const notes = [
+    plan && "Claude Code tính vào gói Claude của bạn, nên ở đây chỉ có số token, không có số tiền.",
     total.estimated && "Số có dấu ≈ là ước tính, vì hãng không báo chi phí chính xác.",
     total.without_tokens > 0 &&
       `${count(total.without_tokens)} lần gọi không có số token, nên tổng token thấp hơn thật.`,

@@ -4,7 +4,7 @@ import { cards, type Need, type NewProfile, type Pair, type Picked, type Profile
 import { Progress } from "../news/Progress";
 import { explain } from "../news/text";
 import { lastEnd, usePipelines } from "../news/usePipelines";
-import { Area, Button, Problem, Title } from "../ui";
+import { Area, Button, Problem, SHEET, Title } from "../ui";
 import { useAction } from "../useAction";
 import { type About, AboutFields } from "./AboutFields";
 import { NeedFields } from "./NeedFields";
@@ -50,62 +50,64 @@ export function Welcome() {
         Bước {step + 1} trên {STEPS.length}
       </p>
       <Title focus={heading}>{STEPS[step]}</Title>
-      {step === 0 && (
-        <>
-          <NeedFields
-            needs={needs}
-            unwanted={unwanted}
-            change={(next, not) => {
-              setNeeds(next);
-              setUnwanted(not);
-            }}
-          />
-          <Actions>
-            <Button primary disabled={needs.length === 0} onClick={() => setStep(1)}>
-              Tiếp
-            </Button>
-          </Actions>
-        </>
-      )}
-      {step === 1 && (
-        <>
-          <p className="mt-2 text-sm text-muted">
-            Bỏ trống ô nào cũng được. Những điều này chỉ nằm trên máy và không gửi cho AI.
-          </p>
-          <AboutFields about={about} change={setAbout} />
-          <Actions back={() => setStep(0)}>
-            <Button primary onClick={() => setStep(2)}>Tiếp</Button>
-          </Actions>
-        </>
-      )}
-      {step === 2 && <Pairs busy={busy} done={understand} back={() => setStep(1)} />}
-      {step === 3 && known && (
-        <>
-          <Understood profile={known} />
-          <div className="mt-4">
-            <Area
-              label="Từ cần để ý, cách nhau bằng dấu phẩy"
-              rows={3}
-              value={words}
-              onChange={(event) => setWords(event.target.value)}
+      <div className={`mt-5 ${SHEET}`}>
+        {step === 0 && (
+          <>
+            <NeedFields
+              needs={needs}
+              unwanted={unwanted}
+              change={(next, not) => {
+                setNeeds(next);
+                setUnwanted(not);
+              }}
             />
-            <p className="mt-1 text-sm text-muted">
-              Phần lớn tin là tiếng Anh, nên từ tiếng Anh và tên riêng dễ khớp nhất. Sửa lại lúc nào
-              cũng được trong Settings.
+            <Actions>
+              <Button primary disabled={needs.length === 0} onClick={() => setStep(1)}>
+                Tiếp
+              </Button>
+            </Actions>
+          </>
+        )}
+        {step === 1 && (
+          <>
+            <p className="mt-2 text-sm text-muted">
+              Bỏ trống ô nào cũng được. Những điều này chỉ nằm trên máy và không gửi cho AI.
             </p>
-          </div>
-          <Actions back={() => setStep(0)} backText="Chưa đúng, sửa lại">
-            <Button
-              primary
-              disabled={busy}
-              onClick={() => save({ words: splitWords(words) }, () => (window.location.hash = "#/"))}
-            >
-              Đúng rồi, chọn thẻ cho tôi
-            </Button>
-          </Actions>
-        </>
-      )}
-      {problem && <Problem>{explainCard(problem) ?? explain(problem)}</Problem>}
+            <AboutFields about={about} change={setAbout} />
+            <Actions back={() => setStep(0)}>
+              <Button primary onClick={() => setStep(2)}>Tiếp</Button>
+            </Actions>
+          </>
+        )}
+        {step === 2 && <Pairs busy={busy} done={understand} back={() => setStep(1)} />}
+        {step === 3 && known && (
+          <>
+            <Understood profile={known} />
+            <div className="mt-4">
+              <Area
+                label="Từ cần để ý, cách nhau bằng dấu phẩy"
+                rows={3}
+                value={words}
+                onChange={(event) => setWords(event.target.value)}
+              />
+              <p className="mt-1 text-sm text-muted">
+                Phần lớn tin là tiếng Anh, nên từ tiếng Anh và tên riêng dễ khớp nhất. Sửa lại lúc nào
+                cũng được trong Settings.
+              </p>
+            </div>
+            <Actions back={() => setStep(0)} backText="Chưa đúng, sửa lại">
+              <Button
+                primary
+                disabled={busy}
+                onClick={() => save({ words: splitWords(words) }, () => (window.location.hash = "#/"))}
+              >
+                Đúng rồi, chọn tin cho tôi
+              </Button>
+            </Actions>
+          </>
+        )}
+        {problem && <Problem>{explainCard(problem) ?? explain(problem)}</Problem>}
+      </div>
     </>
   );
 }
@@ -165,13 +167,12 @@ function Pairs({ busy, done, back }: PairsProps) {
               return (
                 <button
                   key={side.title}
-                  data-need={side.need}
                   type="button"
                   disabled={busy}
                   onClick={() => answer({ won: side.need, lost: other.need })}
-                  className="flex cursor-pointer flex-col rounded-card bg-need-tint p-5 text-left wrap-anywhere outline-2 -outline-offset-2 outline-transparent transition-[outline-color] hover:outline-need focus-visible:outline-ink motion-reduce:transition-none"
+                  className="flex cursor-pointer flex-col rounded-card bg-soft p-5 text-left wrap-anywhere outline-2 -outline-offset-2 outline-transparent transition-[outline-color] hover:outline-ink focus-visible:outline-ink motion-reduce:transition-none"
                 >
-                  <span className="text-sm font-bold text-need">{NEEDS[side.need].name}</span>
+                  <span className="text-sm font-semibold text-muted">{NEEDS[side.need].name}</span>
                   <span className="mt-1.5 text-lg leading-snug font-bold tracking-[-0.015em]">
                     {side.title}
                   </span>

@@ -8,6 +8,7 @@ from pertune.collect.model import (
     Found,
     FoundFeed,
     Item,
+    Page,
     Ranked,
     SourceResult,
 )
@@ -24,6 +25,7 @@ __all__ = [
     "Found",
     "FoundFeed",
     "Item",
+    "Page",
     "Preset",
     "Ranked",
     "SourceResult",

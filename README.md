@@ -4,7 +4,7 @@
 
 Pertune biến những gì đang xảy ra trong AI thành quyết định và hành động cho riêng bạn, trong khoảng 5 phút mỗi ngày.
 
-> Trạng thái: đã xong M4. Mỗi ngày Pertune chọn tối đa 5 tin AI cho riêng bạn. Chưa tự học từ cách bạn dùng. Xem [lộ trình](docs/PRODUCT.md#lộ-trình).
+> Trạng thái: đã xong M4. Mỗi ngày Pertune chọn tối đa 25 tin AI cho riêng bạn. Chưa tự học từ cách bạn dùng. Xem [lộ trình](docs/PRODUCT.md#lộ-trình).
 
 ## Chạy thử
 
@@ -24,13 +24,20 @@ Dữ liệu nằm ngoài repo: `~/Library/Application Support/pertune/` trên ma
 
 ## Hôm nay
 
-Lần đầu, Pertune hỏi bạn cần gì, khoảng 2 phút. Sau đó mỗi ngày có tối đa 5 thẻ, mỗi thẻ nói rõ vì sao được chọn, trong đó một thẻ nằm ngoài sở thích của bạn.
+Lần đầu, Pertune hỏi bạn cần gì, khoảng 2 phút. Sau đó mỗi ngày có tối đa 25 tin: 5 box lớn cho tin hợp nhất và 20 box nhỏ. Bấm một box để đọc ngay trong app, phím ← → để chuyển tin, Esc để đóng. Mỗi tin nói rõ vì sao được chọn, và một box lớn nằm ngoài sở thích của bạn.
 
-- Chọn thẻ bằng quy tắc trên máy. Không cần AI, không tốn tiền. Sở thích và thao tác của bạn không rời máy; xem, sửa hoặc xoá ở **Settings → Sở thích**.
+- Chọn tin bằng quy tắc trên máy. Không cần AI, không tốn tiền. Sở thích và thao tác của bạn không rời máy; xem, sửa hoặc xoá ở **Settings → Sở thích**.
 - **Giao việc** soạn một bản nháp để bạn đọc rồi dán vào Orca hoặc Claude Code. Pertune không tự gửi.
-- **Kho** giữ thẻ đang theo dõi, thẻ các ngày trước và câu chuyện.
+- **Kho** giữ tin đang theo dõi, tin các ngày trước và câu chuyện.
 
-Hai việc dùng được AI, đều tắt sẵn, bật ở **Settings → Việc dùng AI**: viết thẻ bằng tiếng Việt, và gom nhiều bài cùng bàn một ý thành câu chuyện. Bấm **Chấm model** trước khi bật: model phải làm 20 bài hư cấu, 5 bài trong đó cố dụ nó làm sai. AI đọc tối đa 24 bài công khai mỗi ngày, chọn như nhau cho mọi người, nên hãng AI không biết bạn được xem thẻ nào.
+Phần lớn tin là tiếng Anh. Để AI đọc bài và viết lại ngắn gọn bằng tiếng Việt, vào **Settings → AI** và chọn một cách:
+
+- **Tài khoản Claude của bạn:** Pertune gọi Claude Code bạn đã cài và đăng nhập. Không cần API key; lượng dùng tính vào gói Claude. Quy định của Anthropic không nói rõ cách dùng này có được phép không, nên hãy đọc phần giải thích trong Settings trước khi bật.
+- **Model trên máy:** Ollama hoặc LM Studio, miễn phí.
+- **API key:** OpenRouter, Gemini, OpenAI và nhiều hãng khác.
+- **Không dùng AI:** vẫn đủ 25 tin, giữ chữ gốc.
+
+AI còn gom được nhiều bài cùng bàn một ý thành câu chuyện. Cả hai việc đều tắt sẵn. Bấm **Chấm model** trước khi bật: model phải làm 20 bài hư cấu, 5 bài trong đó cố dụ nó làm sai. AI đọc tối đa 40 bài công khai mỗi ngày, chọn như nhau cho mọi người, nên hãng AI không biết bạn được xem tin nào.
 
 ## Tin và bảng model
 
@@ -40,7 +47,7 @@ Pertune tự lấy tin khi mở app, rồi mỗi 6 giờ khi còn mở. Phần n
 - **Model mạnh:** 10 model đứng đầu cho từng loại việc, từ [Arena](https://arena.ai/leaderboard) (CC BY 4.0) và [Epoch AI](https://epoch.ai/eci) (CC BY).
 - **Settings → Pipeline:** lần chạy cuối, lỗi của từng nguồn, bật tắt và chạy lại.
 
-Mỗi nguồn thấy địa chỉ mạng của máy bạn, như khi bạn mở bằng trình duyệt. Pertune không gửi gì khác về bạn. Đừng thêm link RSS riêng có mã bí mật.
+Pertune tải trước trang và ảnh của mọi bài từ nguồn có sẵn, không chỉ bài bạn đọc. Mỗi nguồn thấy địa chỉ mạng của máy bạn, như khi bạn mở bằng trình duyệt. Pertune không gửi gì khác về bạn. Đừng thêm link RSS riêng có mã bí mật.
 
 Muốn thêm nguồn có sẵn: thêm một dòng vào `backend/src/pertune/collect/sources.json`.
 
@@ -93,4 +100,4 @@ Lệnh này chạy mọi kiểm tra, giống hệt trên GitHub. Lần đầu n�
 - [Kiến trúc](docs/ARCHITECTURE.md): các phần và ranh giới dữ liệu
 - [Trạng thái](docs/STATE.md): đang ở đâu, việc kế tiếp
 
-Giấy phép [MIT](LICENSE). Phông chữ [Be Vietnam Pro](https://github.com/bettergui/BeVietnamPro), giấy phép OFL-1.1. Tám loại nhu cầu trên thẻ dựa theo User Needs Model 2.0 của smartocto và Dmitry Shishkin, [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/).
+Giấy phép [MIT](LICENSE). Phông chữ [Be Vietnam Pro](https://github.com/bettergui/BeVietnamPro), giấy phép OFL-1.1. Tám loại nhu cầu dựa theo User Needs Model 2.0 của smartocto và Dmitry Shishkin, [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/).

@@ -4,7 +4,7 @@ import json
 import sqlite3
 from collections.abc import Sequence
 from dataclasses import dataclass
-from typing import Any, Literal
+from typing import Any, Literal, get_args
 
 from pertune.store.database import Database
 
@@ -29,8 +29,11 @@ class NewCard:
 class CardRow(NewCard):
     id: int
     day: str
+    opened: bool
     skipped: bool
     followed: bool
+    place: int
+    touched: bool
 
 
 @dataclass(frozen=True)
@@ -62,10 +65,7 @@ class CardStore:
             db.execute("DELETE FROM cards")
 
     def add_day(self, day: str, cards: Sequence[NewCard]) -> None:
-        """Does nothing when this day already has its cards."""
         with self._database.transaction() as db:
-            if db.execute("SELECT 1 FROM cards WHERE day = ?", (day,)).fetchone():
-                return
             db.executemany(
                 """INSERT INTO cards (day, place, keys, link, title, excerpt, sources,
                      published_at, dated, need, why, detail)
@@ -88,6 +88,20 @@ class CardStore:
                     for place, card in enumerate(cards)
                 ],
             )
+
+    def clear_day(self, day: str) -> int:
+        """Drop the cards nobody touched. The others move to the end. Returns how many stay."""
+        touched = "coalesce(opened_at, skipped_at, followed_at, briefed_at) IS NOT NULL"
+        with self._database.transaction() as db:
+            db.execute(f"DELETE FROM cards WHERE day = ? AND NOT ({touched})", (day,))  # noqa: S608
+            kept = db.execute(
+                "SELECT id FROM cards WHERE day = ? ORDER BY place DESC", (day,)
+            ).fetchall()
+            top = db.execute("SELECT max(place) FROM cards WHERE day = ?", (day,)).fetchone()[0]
+            for number, row in enumerate(kept):
+                place = (top or 0) + 100 + len(kept) - number
+                db.execute("UPDATE cards SET place = ? WHERE id = ?", (place, row["id"]))
+        return len(kept)
 
     def day(self, day: str) -> list[CardRow]:
         return self._cards("day = ? ORDER BY place", (day,))
@@ -146,6 +160,9 @@ def _card(row: sqlite3.Row) -> CardRow:
         detail=row["detail"],
         id=row["id"],
         day=row["day"],
+        opened=row["opened_at"] is not None,
         skipped=row["skipped_at"] is not None,
         followed=row["followed_at"] is not None,
+        place=row["place"],
+        touched=any(row[f"{mark}_at"] is not None for mark in get_args(Mark)),
     )

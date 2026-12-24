@@ -1,4 +1,18 @@
-import type { Card, Need } from "../api/cards";
+import type { Card, Kind, Need } from "../api/cards";
+
+/** What a piece of news is about. The names go with the colors in theme.css. */
+export const KINDS: Record<Kind, string> = {
+  model: "Model mới",
+  tool: "Công cụ",
+  guide: "Hướng dẫn",
+  study: "Nghiên cứu",
+  business: "Doanh nghiệp",
+  safety: "An toàn",
+  policy: "Chính sách",
+  view: "Góc nhìn",
+};
+
+export const KIND_IDS = Object.keys(KINDS) as Kind[];
 
 /** User Needs Model 2.0 by smartocto and Dmitry Shishkin, CC BY-SA 4.0. */
 export const NEEDS: Record<Need, { name: string; means: string }> = {
@@ -35,8 +49,20 @@ export const splitWords = (text: string) =>
     .map((word) => word.trim())
     .filter((word) => word.length > 1);
 
+/** The words of one piece of news that a search looks through. */
+export const searchable = (card: Card): string[] => [
+  card.title,
+  card.text,
+  card.value,
+  card.original_title,
+  KINDS[card.kind],
+  ...card.sources,
+  ...card.keywords,
+  ...card.points,
+];
+
 const PROBLEMS: Record<string, string> = {
-  "card-missing": "Thẻ này không còn. Hãy tải lại trang.",
+  "card-missing": "Tin này không còn. Hãy tải lại trang.",
   "brief-incomplete": "Hãy điền bạn muốn có gì và thế nào là xong.",
   "invalid-input": "Có ô quá dài hoặc chưa hợp lệ. Hãy rút ngắn rồi thử lại.",
 };

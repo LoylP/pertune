@@ -13,6 +13,7 @@ from pertune.store.database import Database
 from pertune.store.errors import StoreError
 from pertune.store.files import default_data_dir, only_user
 from pertune.store.news import ArticleRow, BoardRow, NewNews, NewsRow, NewsStore, SourceRow
+from pertune.store.pages import PageStore
 from pertune.store.public import PublicBoard, PublicCopy
 from pertune.store.runs import RunRow, RunStore
 from pertune.store.writing import JobRow, WritingStore, WrittenRow
@@ -31,6 +32,7 @@ __all__ = [
     "NewNews",
     "NewsRow",
     "NewsStore",
+    "PageStore",
     "ProviderRow",
     "PublicBoard",
     "PublicCopy",

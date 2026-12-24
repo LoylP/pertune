@@ -3,12 +3,14 @@ import { useCallback, useEffect, useState } from "react";
 import { type Card, cards, type Library as LibraryData, type Story } from "../api/cards";
 import { explain, moment } from "../news/text";
 import { NoSession } from "../NoSession";
-import { Link, Problem, Section, Title } from "../ui";
-import { CARD_GRID, CardItem } from "./CardItem";
+import { Link, Problem, Section, SHEET, Title } from "../ui";
+import { Boxes } from "./Boxes";
+import { Detail } from "./Detail";
+import { type OpenCard, useOpenCard } from "./useOpenCard";
 
 const DAY = { weekday: "long", day: "numeric", month: "numeric" } as const;
 
-export function Library() {
+export function Library({ address }: { address: string }) {
   const [library, setLibrary] = useState<LibraryData>();
   const [problem, setProblem] = useState<string>();
 
@@ -30,6 +32,8 @@ export function Library() {
       return { ...now, followed: swap(now.followed), earlier: swap(now.earlier) };
     });
 
+  const open = useOpenCard(address, "#/library", library ? [...library.followed, ...library.earlier] : []);
+
   return (
     <>
       <Title>Kho</Title>
@@ -41,37 +45,49 @@ export function Library() {
       {library && (
         <>
           <Week week={library.week} />
-          <Section id="stories" title="Câu chuyện">
-            <Stories library={library} />
-          </Section>
-          <Section id="followed" title="Đang theo dõi">
+          <Section id="followed" title="Đang theo dõi" bare>
             {library.followed.length === 0 && (
-              <p className="mt-2">Chưa có thẻ nào. Bấm Theo dõi trên một thẻ để giữ nó ở đây.</p>
+              <p className="mt-2">Chưa có tin nào. Mở một tin rồi bấm Theo dõi để giữ nó ở đây.</p>
             )}
-            <ul className={`${CARD_GRID} mt-4`}>
-              {library.followed.map((card) => (
-                <CardItem key={card.id} card={card} update={update} />
-              ))}
-            </ul>
+            <div className="mt-4">
+              <Boxes cards={library.followed} page="#/library" onOpen={open.onOpen} />
+            </div>
           </Section>
-          <Section id="earlier" title="Các ngày trước">
-            {library.earlier.length === 0 && <p className="mt-2">Chưa có thẻ của ngày nào khác.</p>}
+          <Section id="earlier" title="Các ngày trước" bare>
+            {library.earlier.length === 0 && <p className="mt-2">Chưa có tin của ngày nào khác.</p>}
             {[...Map.groupBy(library.earlier, (card) => card.day)].map(([day, list]) => (
-              <details key={day} className="mt-3 border-b border-rule pb-3">
-                <summary className="cursor-pointer font-semibold">
-                  {new Date(`${day}T12:00:00`).toLocaleDateString("vi-VN", DAY)}, {list.length} thẻ
-                </summary>
-                <ul className={`${CARD_GRID} mt-4`}>
-                  {list.map((card) => (
-                    <CardItem key={card.id} card={card} update={update} />
-                  ))}
-                </ul>
-              </details>
+              <Day key={day} day={day} list={list} open={open} />
             ))}
           </Section>
+          <Section id="stories" title="Câu chuyện" bare>
+            <div className={`mt-4 ${SHEET}`}>
+              <Stories library={library} />
+            </div>
+          </Section>
+          <Detail open={open} update={update} />
         </>
       )}
     </>
+  );
+}
+
+type DayProps = { day: string; list: Card[]; open: OpenCard };
+
+function Day({ day, list, open }: DayProps) {
+  const [shown, setShown] = useState(open.card?.day === day);
+  return (
+    <details
+      open={shown}
+      onToggle={(event) => setShown(event.currentTarget.open)}
+      className="mt-3 border-b border-rule pb-3"
+    >
+      <summary className="cursor-pointer font-semibold">
+        {new Date(`${day}T12:00:00`).toLocaleDateString("vi-VN", DAY)}, {list.length} tin
+      </summary>
+      <div className="mt-4 mb-2">
+        <Boxes cards={list} page="#/library" onOpen={open.onOpen} />
+      </div>
+    </details>
   );
 }
 
@@ -79,7 +95,7 @@ function Week({ week }: { week: LibraryData["week"] }) {
   if (week.shown === 0) return null;
   return (
     <p className="mt-2 text-sm text-muted">
-      7 ngày qua: bạn dùng thẻ trong {week.days} ngày, mở {week.opened} trên {week.shown} thẻ, giao{" "}
+      7 ngày qua: bạn đọc bản tin trong {week.days} ngày, mở {week.opened} trên {week.shown} tin, giao{" "}
       {week.briefed} việc.
     </p>
   );
@@ -105,7 +121,7 @@ function Stories({ library }: { library: LibraryData }) {
       {library.stories_on
         ? "Chưa thấy ý nào được ít nhất 3 bài từ 2 nguồn cùng bàn."
         : "Gom nhiều bài cùng bàn một ý là việc cần AI, hiện đang tắt. "}
-      {!library.stories_on && <Link href="#/settings/ai">Bật trong Settings, mục Việc dùng AI</Link>}
+      {!library.stories_on && <Link href="#/settings/ai">Bật trong Settings, mục AI</Link>}
     </p>
   );
 }
@@ -114,7 +130,7 @@ const KINDS = { view: "Ý kiến", evidence: "Bằng chứng", counter: "Ý ngư
 
 function StoryItem({ story }: { story: Story }) {
   return (
-    <article className="mt-6 border-b border-rule pb-6 wrap-anywhere">
+    <article className="mt-6 border-b border-rule pb-6 wrap-anywhere last:border-0 last:pb-0">
       <h3 className="text-2xl leading-tight font-extrabold tracking-[-0.025em]">{story.idea}</h3>
       {(["view", "evidence", "counter"] as const).map((kind) => {
         const claims = story.claims.filter((claim) => claim.kind === kind);

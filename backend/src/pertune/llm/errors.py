@@ -14,7 +14,10 @@ class Reason(StrEnum):
     KEY_MISSING = "key-missing"
     KEY_STORE_UNAVAILABLE = "key-store-unavailable"
     ADDRESS_REFUSED = "address-refused"
+    NOT_INSTALLED = "not-installed"
+    NOT_SIGNED_IN = "not-signed-in"
     # Failed at the provider
+    PLAN_LIMIT = "plan-limit"
     BAD_KEY = "bad-key"
     NO_CREDIT = "no-credit"
     MODEL_MISSING = "model-missing"

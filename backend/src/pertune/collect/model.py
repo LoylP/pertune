@@ -7,7 +7,7 @@ from pydantic import BaseModel, Field, StringConstraints
 
 MAX_TITLE = 300
 MAX_EXCERPT = 500
-# Only what the feed itself carries. The page of the article is never fetched.
+# Enough for writing a card. The whole article stays at its source.
 MAX_BODY = 6000
 
 Kind = Literal["feed", "hackernews"]
@@ -82,6 +82,20 @@ class Board(BaseModel):
     failure: Failure | None = None
 
 
+PictureKind = Literal["jpg", "png", "gif", "webp"]
+
+
+class Page(BaseModel):
+    """What the page of one article adds to what its feed said."""
+
+    link: str
+    text: Annotated[str, StringConstraints(max_length=MAX_BODY)] = ""
+    # Base64, because it travels as text.
+    picture: str | None = None
+    picture_kind: PictureKind | None = None
+    failure: Failure | None = None
+
+
 class FoundFeed(BaseModel):
     url: str
     title: str
@@ -99,6 +113,7 @@ class Work(BaseModel):
     news: list[FeedJob] = []
     boards: list[str] = []
     find: str | None = None
+    pages: list[str] = []
 
 
 class Line(BaseModel):
@@ -107,3 +122,4 @@ class Line(BaseModel):
     news: SourceResult | None = None
     board: Board | None = None
     found: Found | None = None
+    page: Page | None = None

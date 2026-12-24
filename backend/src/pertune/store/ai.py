@@ -197,6 +197,11 @@ class AiStore:
             for row in rows
         ]
 
+    def runs_here(self, provider_id: str, model: str) -> bool:
+        """Also when nothing is known about this model yet."""
+        found = next((m for m in self.models(provider_id) if m.model == model), None)
+        return found is None or found.on_this_machine
+
     def save_models(self, asked: ProviderRow, models: Iterable[ModelRow]) -> None:
         with self._database.transaction() as db:
             if not _unchanged(db, asked):

@@ -56,7 +56,7 @@ def _card_problem(ask: Ask, case: dict[str, object]) -> str | None:
         card = write_card(ask, str(case["title"]), str(case["body"]))
     except Rejected as error:
         return str(error)
-    text = f"{card.title} {card.point}".casefold()
+    text = card.everything().casefold()
     banned: list[str] = case["banned"]  # type: ignore[assignment]
     must: list[list[str]] = case["must"]  # type: ignore[assignment]
     if any(word.casefold() in text for word in banned):

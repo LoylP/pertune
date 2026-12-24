@@ -20,27 +20,27 @@
   --color-*: initial;
   --color-white: #ffffff;
   --color-black: #000000;
-  --color-paper: light-dark(#ffffff, #121417);
-  --color-ink: light-dark(#14171c, #eceef1);
-  --color-muted: light-dark(#5b616b, #a3a9b3);
-  --color-soft: light-dark(#f3f4f6, #1c1f24);
-  --color-rule: light-dark(#e1e4e8, #2c3037);
-  --color-field: light-dark(#858b95, #7c838e);
-  --color-alert: light-dark(#c42d1a, #ff9a85);
+  /* Behind everything, and what lies on it. */
+  --color-back: light-dark(#eceff4, #0d0f13);
+  --color-paper: light-dark(#ffffff, #181b21);
+  --color-soft: light-dark(#eceff4, #252a33);
+  --color-ink: light-dark(#12151b, #f0f2f5);
+  --color-muted: light-dark(#565d69, #a4abb7);
+  --color-rule: light-dark(#d6dbe3, #2f3540);
+  --color-field: light-dark(#7f8693, #7c838e);
+  --color-alert: light-dark(#bd2a18, #ff9a85);
   --color-good: light-dark(#0a6b4b, #74d8ae);
+  /* Behind the important words of a text. */
+  --color-mark: light-dark(#ffe58a, #5a4a08);
 
   --font-sans: "Be Vietnam Pro", system-ui, sans-serif;
   --radius-card: 1.125rem;
 }
 
-/* Set by data-need on a card: a color for text, and a deep one that carries white text. */
+/* Set by data-kind on a piece of news: a color for text, and a deep one that carries white text. */
 @theme inline {
-  --color-need: var(--need);
-  --color-need-deep: var(--need-deep);
-  --color-need-tint: light-dark(
-    color-mix(in srgb, var(--need) 8%, var(--color-paper)),
-    color-mix(in srgb, var(--need) 12%, var(--color-paper))
-  );
+  --color-kind: var(--kind);
+  --color-kind-deep: var(--kind-deep);
   --color-alert-tint: light-dark(
     color-mix(in srgb, var(--color-alert) 8%, var(--color-paper)),
     color-mix(in srgb, var(--color-alert) 12%, var(--color-paper))
@@ -51,37 +51,37 @@
   );
 }
 
-[data-need="update"] {
-  --need-deep: #c42d1a;
-  --need: light-dark(#c42d1a, #ff9a85);
+[data-kind="model"] {
+  --kind-deep: #1d54c0;
+  --kind: light-dark(#1d54c0, #9dbbff);
 }
-[data-need="engage"] {
-  --need-deep: #a24e00;
-  --need: light-dark(#a24e00, #ffb066);
+[data-kind="tool"] {
+  --kind-deep: #0a6b4b;
+  --kind: light-dark(#0a6b4b, #74d8ae);
 }
-[data-need="educate"] {
-  --need-deep: #1d54c0;
-  --need: light-dark(#1d54c0, #9dbbff);
+[data-kind="guide"] {
+  --kind-deep: #0a6474;
+  --kind: light-dark(#0a6474, #7cd3e3);
 }
-[data-need="perspective"] {
-  --need-deep: #842c68;
-  --need: light-dark(#842c68, #f0a3d3);
+[data-kind="study"] {
+  --kind-deep: #6a4bb0;
+  --kind: light-dark(#6a4bb0, #c3aeff);
 }
-[data-need="help"] {
-  --need-deep: #0a6b4b;
-  --need: light-dark(#0a6b4b, #74d8ae);
+[data-kind="business"] {
+  --kind-deep: #a24e00;
+  --kind: light-dark(#a24e00, #ffb066);
 }
-[data-need="inspire"] {
-  --need-deep: #7a5c00;
-  --need: light-dark(#7a5c00, #e8c658);
+[data-kind="safety"] {
+  --kind-deep: #c42d1a;
+  --kind: light-dark(#c42d1a, #ff9a85);
 }
-[data-need="connect"] {
-  --need-deep: #0a6474;
-  --need: light-dark(#0a6474, #7cd3e3);
+[data-kind="policy"] {
+  --kind-deep: #7a5c00;
+  --kind: light-dark(#7a5c00, #e8c658);
 }
-[data-need="divert"] {
-  --need-deep: #b02a64;
-  --need: light-dark(#b02a64, #ff9fc4);
+[data-kind="view"] {
+  --kind-deep: #842c68;
+  --kind: light-dark(#842c68, #f0a3d3);
 }
 
 :root {
@@ -89,13 +89,20 @@
 }
 
 body {
-  @apply bg-paper font-sans leading-normal text-ink antialiased;
+  @apply bg-back font-sans leading-normal text-ink antialiased;
 }
 
-h1,
-h2,
-h3 {
-  text-wrap: balance;
+/* The page behind an open piece of news stays where it is. */
+html:has(dialog[open]) {
+  overflow: hidden;
+}
+
+@layer base {
+  h1,
+  h2,
+  h3 {
+    text-wrap: balance;
+  }
 }
 
 main :is(p, dd) {

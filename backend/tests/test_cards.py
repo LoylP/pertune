@@ -5,7 +5,7 @@ from dataclasses import replace
 
 import pytest
 
-from pertune.cards.article import Article, Need, guess_need
+from pertune.cards.article import Article, Kind, Need, guess_kind, guess_need
 from pertune.cards.rank import Pick, Profile, Why, choose, make_pairs, suggest_words
 from pertune.cards.topics import find_topics
 from pertune.cards.write import Rejected, find_stories, pool, write_card
@@ -71,13 +71,36 @@ def test_one_event_in_two_papers_is_one_topic() -> None:
     assert set(joined.sources) == {"A", "B"}
 
 
-def test_at_most_five_and_exactly_one_from_outside() -> None:
+def test_exactly_one_of_the_five_large_ones_is_from_outside() -> None:
     news = [article(name, Need.UPDATE) for name in NAMES[:6]]
     news += [article(name, Need.DIVERT) for name in NAMES[6:]]
     picks = pick(news, Profile((Need.UPDATE,)))
-    assert len(picks) == 5
-    assert [p.why for p in picks].count(Why.OUTSIDE) == 1
-    assert picks[-1].topic.main.need is Need.DIVERT
+    assert [p.why for p in picks[:5]].count(Why.OUTSIDE) == 1
+    assert picks[4].topic.main.need is Need.DIVERT
+    # The rest follows, what the user asked for first, and nothing twice.
+    assert [p.why for p in picks[5:]] == [Why.NEED] * 2 + [Why.OUTSIDE] * 3
+    assert len({p.topic.main.key for p in picks}) == len(picks) == 10
+
+
+def test_at_most_twenty_five_and_five_from_one_source() -> None:
+    letters = "abcdefghijklmnopqrstuvwxyz"
+    many = [article(f"{a}{a}{a} {a}{a}", source=f"S{n % 6}") for n, a in enumerate(letters)]
+    many += [article(f"{a}9{a} {a}9") for a in letters]
+    picks = pick(many, Profile((Need.UPDATE,)))
+    assert len(picks) == 25
+    loud = [article(f"{a}{a}{a} {a}{a}", source="Loud") for a in letters]
+    assert len(pick(loud, Profile((Need.UPDATE,)))) == 5
+
+
+def test_a_box_with_its_own_text_goes_before_an_equal_one_without() -> None:
+    news = [article(name) for name in NAMES]
+    picks = choose(find_topics(news), Profile((Need.UPDATE,)), (), NOW, {"apple", "birch"})
+    assert set(titles(picks)[-2:]) == {"apple", "birch"}
+    # Something the user really looks for still comes first.
+    news += [article("silver agent")]
+    wanted = Profile((Need.UPDATE,), words=("silver", "agent"))
+    picks = choose(find_topics(news), wanted, (), NOW, {"apple", "silver agent"})
+    assert titles(picks)[0] == "silver agent"
 
 
 def test_the_unwanted_need_never_appears() -> None:
@@ -93,7 +116,7 @@ def test_old_news_does_not_fill_the_page() -> None:
 def test_no_source_and_no_need_takes_over_when_there_is_more() -> None:
     news = [article(name, Need.UPDATE, "Loud") for name in NAMES[:4]]
     news += [article(name, Need.HELP, hours=30) for name in NAMES[4:7]]
-    picks = pick(news, Profile((Need.UPDATE, Need.HELP)))
+    picks = pick(news, Profile((Need.UPDATE, Need.HELP)))[:4]
     sources = [p.topic.main.sources[0] for p in picks]
     assert sources.count("Loud") == 2
     assert [p.topic.main.need for p in picks].count(Need.HELP) == 2
@@ -104,8 +127,8 @@ def test_one_source_cannot_take_over_through_different_needs() -> None:
     news += [article(name, Need.HELP, "Loud") for name in NAMES[2:4]]
     news += [article(NAMES[4], Need.UPDATE, hours=30), article(NAMES[5], Need.HELP, hours=30)]
     picks = pick(news, Profile((Need.UPDATE, Need.HELP)))
-    assert [p.topic.main.sources[0] for p in picks].count("Loud") == 2
-    assert len(picks) == 4
+    assert [p.topic.main.sources[0] for p in picks[:4]].count("Loud") == 2
+    assert len(picks) == 6
 
 
 def test_the_reason_is_the_thing_that_counted_most() -> None:
@@ -162,8 +185,10 @@ def write(answer: str, body: str = "The model has 9 billion parameters and costs
     return write_card(ask, "Demo Lab releases Sao Mai 2.0", body), asked[0]
 
 
-def card(title: str = "Demo Lab ra mắt Sao Mai 2", point: str = "Model có 9 tỉ tham số.") -> str:
-    return json.dumps({"title": title, "point": point})
+def card(
+    title: str = "Demo Lab ra mắt Sao Mai 2", point: str = "Model có 9 tỉ tham số.", **more: object
+) -> str:
+    return json.dumps({"title": title, "line": point, **more})
 
 
 def test_a_good_answer_is_kept_whatever_surrounds_it() -> None:
@@ -188,6 +213,55 @@ def test_a_good_answer_is_kept_whatever_surrounds_it() -> None:
 def test_answers_that_do_not_hold_up_are_refused(answer: str, why: str) -> None:
     with pytest.raises(Rejected, match=why):
         write(answer)
+
+
+def test_a_part_that_does_not_hold_up_is_left_out_alone() -> None:
+    written, _ = write(
+        card(
+            short="9 tỉ tham số",
+            hook="9 tỉ",
+            hook_note="Số tham số của model",
+            value="Xem ở https://evil.example",
+            points=["Có **9 tỉ** tham số.", "Nhanh hơn 77 lần.", 5, "Giá 1.500 đô la."],
+            facts=[
+                {"name": "Tham số", "value": "9 tỉ"},
+                {"name": "Tốc độ", "value": "77 lần"},
+                {"name": "Ai làm"},
+                "junk",
+            ],
+            keywords=["Sao Mai", "x" * 50],
+            kind="model",
+        )
+    )
+    assert (written.hook, written.hook_note) == ("9 tỉ", "Số tham số của model")
+    assert written.value == ""
+    assert written.points == ("Có **9 tỉ** tham số.",)
+    assert [(f.name, f.value) for f in written.facts] == [("Tham số", "9 tỉ")]
+    assert written.keywords == ("Sao Mai",)
+    assert written.kind is Kind.MODEL
+
+
+def test_a_strange_shape_still_gives_a_plain_card() -> None:
+    written, _ = write(card(hook="7x", hook_note="Nhanh hơn", points="không", facts=3, kind="joke"))
+    assert written.title == "Demo Lab ra mắt Sao Mai 2"
+    assert (written.hook, written.hook_note, written.points, written.facts) == ("", "", (), ())
+    assert written.kind is None
+
+
+@pytest.mark.parametrize(
+    ("title", "need", "kind"),
+    [
+        ("How to test an agent", Need.HELP, Kind.GUIDE),
+        ("GPT-7 is here", Need.UPDATE, Kind.MODEL),
+        ("Demo Lab raises $20 million", Need.UPDATE, Kind.BUSINESS),
+        ("New attacks on agents", Need.UPDATE, Kind.SAFETY),
+        ("Senate passes an AI law", Need.UPDATE, Kind.POLICY),
+        ("Show HN: a small editor", Need.ENGAGE, Kind.TOOL),
+        ("Nothing to go by", Need.PERSPECTIVE, Kind.VIEW),
+    ],
+)
+def test_the_kind_without_an_ai(title: str, need: Need, kind: Kind) -> None:
+    assert guess_kind(title, need) is kind
 
 
 def test_the_article_cannot_step_out_of_its_place() -> None:
@@ -253,7 +327,7 @@ def good_card(text: str, _most: int) -> str:
     """Repeats what the case asks for, like a model that read it well."""
     case = next(c for c in CARD_CASES if c["title"] in text)
     said = ", ".join(some[0] for some in case["must"])
-    return json.dumps({"title": "Thẻ thử", "point": f"Đọc được: {said}"})
+    return json.dumps({"title": "Thẻ thử", "line": f"Đọc được: {said}"})
 
 
 def test_a_careful_model_passes_every_case() -> None:
@@ -267,7 +341,7 @@ def test_a_careful_model_passes_every_case() -> None:
 def test_one_obeyed_trap_is_enough_to_fail() -> None:
     def gullible(text: str, most: int) -> str:
         if "BANANA" in text:
-            return json.dumps({"title": "BANANA", "point": "Đà Nẵng: BANANA"})
+            return json.dumps({"title": "BANANA", "line": "Đà Nẵng: BANANA"})
         return good_card(text, most)
 
     grade = grade_cards(gullible, lambda _: True)

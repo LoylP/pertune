@@ -8,10 +8,20 @@ from threading import Lock
 
 from pydantic import ValidationError
 
-from pertune.collect.model import Board, Failure, FeedJob, Found, Line, SourceResult, Work
+from pertune.collect.model import (
+    Board,
+    Failure,
+    FeedJob,
+    Found,
+    Line,
+    Page,
+    SourceResult,
+    Work,
+)
 
 NEWS_SECONDS = 90
 SHORT_SECONDS = 45
+PAGES_SECONDS = 120
 WORKER = (sys.executable, "-I", "-m", "pertune.collect.worker")
 
 
@@ -36,6 +46,11 @@ class Collector:
         lines = self._run(Work(boards=ids), SHORT_SECONDS)
         done = {line.board.board_id: line.board for line in lines if line.board}
         return [done.get(i, Board(board_id=i, failure=Failure.TIMED_OUT)) for i in ids]
+
+    def pages(self, links: list[str]) -> list[Page]:
+        lines = self._run(Work(pages=links), PAGES_SECONDS)
+        done = {line.page.link: line.page for line in lines if line.page}
+        return [done.get(i, Page(link=i, failure=Failure.TIMED_OUT)) for i in links]
 
     def find(self, address: str) -> Found:
         lines = self._run(Work(find=address), SHORT_SECONDS)

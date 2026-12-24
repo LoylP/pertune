@@ -20,26 +20,28 @@ const PAGES = [
   { href: "#/settings", name: "Settings", icon: ICONS.settings },
 ];
 
+type Props = { page: string; wide?: boolean; children: ReactNode };
+
 /** Navigation at the left on a wide screen, at the bottom on a phone. */
-export function Frame({ page, children }: { page: string; children: ReactNode }) {
+export function Frame({ page, wide = false, children }: Props) {
   return (
-    <div className="md:grid md:grid-cols-[13rem_minmax(0,1fr)]">
+    <div className="md:grid md:grid-cols-[5.5rem_minmax(0,1fr)]">
       <nav
         aria-label="Các trang"
-        className="fixed inset-x-0 bottom-0 z-20 flex border-t border-rule bg-paper px-1 pt-1 pb-[max(0.25rem,env(safe-area-inset-bottom))] md:sticky md:inset-auto md:top-0 md:h-dvh md:flex-col md:gap-0.5 md:overflow-y-auto md:border-t-0 md:border-r md:px-3 md:py-6"
+        className="fixed inset-x-0 bottom-0 z-20 flex border-t border-rule bg-paper px-1 pt-1 pb-[max(0.25rem,env(safe-area-inset-bottom))] md:sticky md:inset-auto md:top-0 md:h-dvh md:flex-col md:gap-1 md:overflow-y-auto md:border-t-0 md:px-1.5 md:py-4"
       >
-        <p className="px-3 pb-5 text-2xl font-extrabold tracking-[-0.035em] max-md:hidden">Pertune</p>
+        <p className="pb-4 text-center text-base font-extrabold tracking-[-0.03em] max-md:hidden">Pertune</p>
         {PAGES.map(({ href, name, icon, place }) => (
           <a
             key={href}
             href={href}
             aria-current={page === href ? "page" : undefined}
-            className={`flex items-center rounded-lg font-medium text-muted transition-colors hover:bg-soft hover:text-ink aria-[current=page]:bg-soft aria-[current=page]:font-bold aria-[current=page]:text-ink motion-reduce:transition-none max-md:min-w-0 max-md:flex-1 max-md:flex-col max-md:gap-0.5 max-md:py-1.5 max-md:text-[0.6875rem] max-md:whitespace-nowrap md:gap-2.5 md:px-3 md:py-2.5 md:text-[0.9375rem] ${place ?? ""} ${page === "#/usage" && href === "#/settings" ? "max-md:bg-soft max-md:font-bold max-md:text-ink" : ""}`}
+            className={`flex flex-col items-center gap-1 rounded-xl text-[0.6875rem] font-medium whitespace-nowrap text-muted transition-colors hover:bg-soft hover:text-ink aria-[current=page]:bg-ink aria-[current=page]:font-semibold aria-[current=page]:text-paper motion-reduce:transition-none max-md:min-w-0 max-md:flex-1 max-md:gap-0.5 max-md:py-1.5 md:py-2.5 ${place ?? ""} ${page === "#/usage" && href === "#/settings" ? "max-md:bg-ink max-md:font-semibold max-md:text-paper" : ""}`}
           >
             <svg
               viewBox="0 0 24 24"
               aria-hidden="true"
-              className="size-5 shrink-0 fill-none stroke-current stroke-[1.75] [stroke-linecap:round] [stroke-linejoin:round]"
+              className="size-5 shrink-0 fill-none stroke-current stroke-[1.75] [stroke-linecap:round] [stroke-linejoin:round] md:size-5.5"
             >
               <path d={icon} />
             </svg>
@@ -47,8 +49,8 @@ export function Frame({ page, children }: { page: string; children: ReactNode })
           </a>
         ))}
       </nav>
-      <main className="min-w-0 px-5 pt-8 pb-28 md:px-10 md:pt-10 md:pb-16 xl:px-14">
-        <div className="@container max-w-4xl">{children}</div>
+      <main className="min-w-0 px-4 pt-6 pb-28 md:px-6 md:pb-12">
+        <div className={`@container mx-auto ${wide ? "max-w-[100rem]" : "max-w-5xl"}`}>{children}</div>
       </main>
     </div>
   );

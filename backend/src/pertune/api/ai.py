@@ -58,6 +58,8 @@ class CatalogView(BaseModel):
     # Null when the address is fixed.
     address: str | None
     on_this_machine: bool
+    # Offered first when the user has not chosen one.
+    first_model: str | None
 
 
 class ProviderView(BaseModel):
@@ -237,6 +239,7 @@ def _catalog_view(entry: CatalogEntry) -> CatalogView:
         key_url=entry.key_url,
         address=(entry.base_url or "") if entry.address_can_change else None,
         on_this_machine=entry.local,
+        first_model=entry.first_model,
     )
 
 

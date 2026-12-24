@@ -15,6 +15,7 @@ from pertune.api.cards import create_card_routes
 from pertune.api.claude import create_claude_routes
 from pertune.api.guard import LocalOnlyGuard
 from pertune.api.news import create_news_routes
+from pertune.api.pictures import create_picture_routes
 from pertune.api.pipelines import Pipelines
 from pertune.api.session import Session, SessionGuard
 from pertune.api.system import DiskEncryption, disk_encryption
@@ -97,6 +98,7 @@ def create_app(
     app.include_router(create_claude_routes(pipelines))
     app.include_router(create_writing_routes(pipelines, pipelines.writer))
     app.include_router(create_card_routes(pipelines, CardStore(database), database))
+    app.include_router(create_picture_routes(pipelines.pages))
 
     if web_dir is not None:
         app.mount("/", StaticFiles(directory=web_dir, html=True), name="web")

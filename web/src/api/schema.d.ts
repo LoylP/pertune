@@ -518,10 +518,17 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Today */
+        /**
+         * Today
+         * @description `at_once` chooses now, without waiting for the AI.
+         */
         get: operations["getToday"];
         put?: never;
-        post?: never;
+        /**
+         * Renew Today
+         * @description The user asked for a new list. Cards they already did something with stay.
+         */
+        post: operations["renewToday"];
         delete?: never;
         options?: never;
         head?: never;
@@ -742,6 +749,27 @@ export interface components {
             why: components["schemas"]["Why"];
             /** Detail */
             detail: string;
+            kind: components["schemas"]["Kind"];
+            /** Large */
+            large: boolean;
+            /** Picture */
+            picture: string | null;
+            /** Short */
+            short: string;
+            /** Hook */
+            hook: string;
+            /** Hook Note */
+            hook_note: string;
+            /** Value */
+            value: string;
+            /** Points */
+            points: string[];
+            /** Facts */
+            facts: components["schemas"]["FactView"][];
+            /** Keywords */
+            keywords: string[];
+            /** Opened */
+            opened: boolean;
             /** Skipped */
             skipped: boolean;
             /** Followed */
@@ -767,6 +795,8 @@ export interface components {
             address: string | null;
             /** On This Machine */
             on_this_machine: boolean;
+            /** First Model */
+            first_model: string | null;
         };
         /** ClaudeChange */
         ClaudeChange: {
@@ -809,6 +839,13 @@ export interface components {
          * @enum {string}
          */
         DiskEncryption: "on" | "off" | "unknown";
+        /** FactView */
+        FactView: {
+            /** Name */
+            name: string;
+            /** Value */
+            value: string;
+        };
         /**
          * Failure
          * @description Why a source gave nothing. Fixed words only, never text from the site.
@@ -940,6 +977,12 @@ export interface components {
             problem: string | null;
             grade: components["schemas"]["GradeView"] | null;
         };
+        /**
+         * Kind
+         * @description What an article is about, as shown on its box.
+         * @enum {string}
+         */
+        Kind: "model" | "tool" | "guide" | "study" | "business" | "safety" | "policy" | "view";
         /** Known */
         Known: {
             profile: components["schemas"]["ProfileView"] | null;
@@ -1124,7 +1167,7 @@ export interface components {
              * Id
              * @enum {string}
              */
-            id: "news" | "rankings" | "cards";
+            id: "news" | "pages" | "rankings" | "cards";
             /** Enabled */
             enabled: boolean;
             /** Running */
@@ -1140,7 +1183,7 @@ export interface components {
          * PriceSource
          * @enum {string}
          */
-        PriceSource: "provider" | "user" | "reference";
+        PriceSource: "provider" | "user" | "reference" | "plan";
         /** PriceView */
         PriceView: {
             /** Input */
@@ -1200,7 +1243,7 @@ export interface components {
          * @description How to treat a provider. Everything without special rules is CUSTOM.
          * @enum {string}
          */
-        ProviderKind: "gemini" | "openrouter" | "ollama" | "custom";
+        ProviderKind: "gemini" | "openrouter" | "ollama" | "claude-code" | "custom";
         /** ProviderModels */
         ProviderModels: {
             /** Provider Id */
@@ -1266,7 +1309,7 @@ export interface components {
          * @description Why a call did not work. Fixed words only, never text from a provider.
          * @enum {string}
          */
-        Reason: "ai-off" | "provider-off" | "model-off" | "label-refused" | "price-unknown" | "over-limit" | "key-missing" | "key-store-unavailable" | "address-refused" | "bad-key" | "no-credit" | "model-missing" | "rate-limited" | "unreachable" | "interrupted" | "provider-error" | "bad-answer" | "answer-cut";
+        Reason: "ai-off" | "provider-off" | "model-off" | "label-refused" | "price-unknown" | "over-limit" | "key-missing" | "key-store-unavailable" | "address-refused" | "not-installed" | "not-signed-in" | "plan-limit" | "bad-key" | "no-credit" | "model-missing" | "rate-limited" | "unreachable" | "interrupted" | "provider-error" | "bad-answer" | "answer-cut";
         /** RunView */
         RunView: {
             /** Started At */
@@ -1375,11 +1418,17 @@ export interface components {
              * State
              * @enum {string}
              */
-            state: "welcome" | "collecting" | "no-news" | "nothing" | "ready";
+            state: "welcome" | "collecting" | "writing" | "no-news" | "nothing" | "ready";
             /** News At */
             news_at: number | null;
             /** Cards */
             cards: components["schemas"]["CardView"][];
+            progress?: components["schemas"]["Writing"] | null;
+            /**
+             * Can Renew
+             * @default false
+             */
+            can_renew: boolean;
         };
         /** TryResult */
         TryResult: {
@@ -1446,6 +1495,13 @@ export interface components {
          * @enum {string}
          */
         Why: "need" | "words" | "followed" | "loud" | "outside";
+        /** Writing */
+        Writing: {
+            /** Done */
+            done: number;
+            /** Total */
+            total: number;
+        };
         /** WritingView */
         WritingView: {
             /** Jobs */
@@ -2931,7 +2987,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                pipeline_id: "news" | "rankings" | "cards";
+                pipeline_id: "news" | "pages" | "rankings" | "cards";
             };
             cookie?: never;
         };
@@ -2993,7 +3049,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                pipeline_id: "news" | "rankings" | "cards";
+                pipeline_id: "news" | "pages" | "rankings" | "cards";
             };
             cookie?: never;
         };
@@ -3327,6 +3383,64 @@ export interface operations {
         };
     };
     getToday: {
+        parameters: {
+            query?: {
+                at_once?: boolean;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Today"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Unprocessable Content */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    renewToday: {
         parameters: {
             query?: never;
             header?: never;

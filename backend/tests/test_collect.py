@@ -12,6 +12,7 @@ from pertune.collect import BOARDS, PRESETS, Collector, Failure, FeedJob
 from pertune.collect.boards import read_arena, read_epoch
 from pertune.collect.feeds import Feed, read_feed, read_hacker_news
 from pertune.collect.model import CollectError
+from pertune.collect.pages import picture_kind, read_page
 from pertune.collect.text import mentions, plain, shorten
 from pertune.net import Response, site_address
 
@@ -291,3 +292,50 @@ def test_the_process_is_not_told_where_the_data_is(
     Collector((sys.executable, "-c", code)).boards(["chat"])
     assert "chat" in seen.read_text()
     assert "secret-place" not in seen.read_text()
+
+
+# Pages of articles
+
+
+def test_a_page_gives_its_text_and_picture_without_the_rest() -> None:
+    text, picture = read_page(fixture("article.html").decode())
+    assert text.startswith("Demo Lab nói Sao Mai 2 chạy nhanh hơn 2 lần trên máy")
+    assert text.endswith("còn vấp ở câu dài.")
+    for around in ("Trang chủ", "Không được đọc", "Bài liên quan", "Bản quyền"):
+        assert around not in text
+    assert picture == "/picture.png"
+
+
+def test_a_page_without_an_article_or_with_broken_html_still_works() -> None:
+    long = "Một đoạn văn đủ dài để được coi là nội dung thật của một bài viết trên mạng."
+    assert read_page(f"<nav><p>{long}</nav><p>{long}<div><p>Ngắn") == (long, None)
+    assert read_page("<p" * 1000) == ("", None)
+    teaser = "<article><p>Một bài khác, chỉ là lời giới thiệu nằm ở cuối trang này.</p></article>"
+    assert read_page(f"<p>{long} {long}</p>{teaser}")[0].startswith(long)
+
+
+@pytest.mark.parametrize(
+    ("data", "kind"),
+    [
+        (b"\xff\xd8\xff\xe0", "jpg"),
+        (fixture("picture.png"), "png"),
+        (b"RIFF1234WEBPVP8 ", "webp"),
+        (b"<svg onload=alert(1)>", None),
+        (b"<html>", None),
+    ],
+)
+def test_a_picture_is_what_its_bytes_say(data: bytes, kind: str | None) -> None:
+    assert picture_kind(data) == kind
+
+
+def test_pages_come_from_the_other_process(site: FakeSite) -> None:
+    links = [site.url + path for path in ("/site/article.html", "/not-a-picture", "/closed")]
+    # The first one asks for its picture at the top of the site, where there is none.
+    good, plain_page, closed = collector(site).pages(links)
+    assert good.text and good.picture is None
+    assert plain_page.failure is None and plain_page.picture is None
+    assert closed.failure is Failure.TURNED_AWAY
+    [made_up] = collector(site).pages(["https://lab.example/sao-mai-2"])
+    assert made_up.picture_kind == "png"
+    [inside] = collector(site).pages(["https://127.0.0.1/private"])
+    assert inside.failure is Failure.ADDRESS_REFUSED

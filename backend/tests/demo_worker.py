@@ -4,7 +4,9 @@ Usage: demo_worker.py <address of the pretend sites>
 """
 
 import sys
+from dataclasses import replace
 from typing import Any
+from urllib.parse import urlsplit
 
 from pertune.collect import BOARDS, worker
 from pertune.net import Response, http
@@ -22,6 +24,10 @@ def allow(site: str) -> None:
     send = http.send
 
     def send_or_allow(method: str, url: str, **options: Any) -> Response:
+        if (urlsplit(url).hostname or "").endswith(".example"):
+            # Every made-up article has the same page.
+            file = "picture.png" if url.endswith(".png") else "article.html"
+            return replace(send(method, f"{site}/site/{file}", **options, local=True), url=url)
         return send(method, url, **options, local=url.startswith(site))
 
     http.site_address = check_or_allow

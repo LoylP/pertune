@@ -2,8 +2,9 @@
 
 import asyncio
 import json
+from datetime import date
 from pathlib import Path
-from threading import Event
+from threading import Barrier, Event
 from typing import Any
 
 import httpx
@@ -18,7 +19,7 @@ from pertune.api.cards import create_card_routes
 from pertune.api.pipelines import DAY, HOUR, Pipelines
 from pertune.api.writing import Job, Writer, create_writing_routes
 from pertune.cards.write import PER_DAY
-from pertune.collect import Item, SourceResult
+from pertune.collect import PRESETS, Item, SourceResult
 from pertune.llm import Answer, KeyStore, LlmError, Purpose, Reason, Request, Usage
 from pertune.store import AiStore, Database, ModelRow, ProviderRow, WritingStore
 from pertune.store.cards import CardStore
@@ -34,7 +35,7 @@ class FakeGateway:
     def __init__(self) -> None:
         self.asked: list[Request] = []
         self.error: Reason | None = None
-        self.answer = '{"title": "Bản tiếng Việt", "point": "Ý chính bằng tiếng Việt."}'
+        self.answer = '{"title": "Bản tiếng Việt", "line": "Ý chính bằng tiếng Việt."}'
 
     def complete(self, request: Request) -> Answer:
         self.asked.append(request)
@@ -76,6 +77,8 @@ class Setup:
     def run(self, pipeline: str = "news") -> None:
         assert self.pipelines.run(pipeline)
         self.pipelines.wait(pipeline)
+        if pipeline == "news":
+            self.pipelines.wait("pages")
 
     def call(self, method: str, path: str, body: object = None, expect: int = 200) -> Any:
         async def send() -> httpx.Response:
@@ -120,8 +123,8 @@ def test_the_way_to_the_first_cards(setup: Setup) -> None:
     setup.collector.gate.set()
     setup.pipelines.wait("news")
     cards = setup.today()
-    assert len(cards) == 5
-    assert [card["why"] for card in cards].count("outside") == 1
+    assert [card["large"] for card in cards] == [True] * 5 + [False] * 2
+    assert [card["why"] for card in cards[:5]].count("outside") == 1
     assert all(card["written_by"] is None for card in cards)
     assert setup.gateway.asked == []
 
@@ -165,7 +168,7 @@ def test_what_the_user_does_with_a_card(setup: Setup) -> None:
     setup.call("POST", f"/cards/{two['id']}/mark", {"mark": "day"}, expect=422)
     library = setup.call("GET", "/library")
     assert [c["id"] for c in library["followed"]] == [two["id"]]
-    assert library["week"] == {"days": 1, "shown": 5, "opened": 1, "briefed": 0}
+    assert library["week"] == {"days": 1, "shown": 7, "opened": 1, "briefed": 0}
     # The news behind it is deleted after 90 days, the followed card is not.
     setup.now += 91 * DAY
     setup.collector.answers.clear()
@@ -291,6 +294,7 @@ def test_written_cards_show_up_without_changing_the_order(setup: Setup) -> None:
 def test_no_more_than_the_daily_number_and_nothing_twice(setup: Setup) -> None:
     letters = "abcdefghijklmnopqrstuvwxyz"
     setup.give("openai", *(item(f"{a}{a}{a} {a}{a}") for a in letters))
+    setup.give("ars", *(item(f"{a}9{a} {a}9") for a in letters))
     setup.run()
     setup.turn_on()
     assert len(setup.gateway.asked) == PER_DAY
@@ -298,7 +302,126 @@ def test_no_more_than_the_daily_number_and_nothing_twice(setup: Setup) -> None:
     assert len(setup.gateway.asked) == PER_DAY
     setup.now += DAY
     setup.run("cards")
-    assert len(set(setup.gateway.texts())) == len(setup.gateway.asked) == 30
+    assert len(set(setup.gateway.texts())) == len(setup.gateway.asked) == 56
+
+
+FULL = {
+    "title": "Bản tiếng Việt",
+    "line": "Ý chính bằng tiếng Việt.",
+    "short": "Ý ngắn",
+    "hook": "Miễn phí",
+    "hook_note": "Ai cũng dùng được",
+    "value": "Đáng để thử.",
+    "points": ["Một **ý** đáng nhớ."],
+    "facts": [{"name": "Ai làm", "value": "Demo Lab"}],
+    "keywords": ["demo"],
+    "kind": "study",
+}
+
+
+def test_everything_the_ai_wrote_reaches_the_page(setup: Setup) -> None:
+    setup.run()
+    setup.gateway.answer = json.dumps(FULL)
+    setup.turn_on()
+    setup.call("PUT", "/profile", PROFILE)
+    card = setup.today()[0]
+    assert {name: card[name] for name in FULL if name != "line"} == {
+        name: value for name, value in FULL.items() if name != "line"
+    }
+    assert card["text"] == FULL["line"]
+
+
+def test_today_waits_for_the_ai_unless_the_user_does_not(setup: Setup) -> None:
+    setup.call("PUT", "/profile", PROFILE)
+    # Turned on before there is any news: that round finds nothing and does not count.
+    setup.turn_on()
+    setup.now += 1
+    setup.run()
+    setup.pipelines.wait("pages")
+    waiting = setup.call("GET", "/today")
+    assert (waiting["state"], waiting["cards"]) == ("writing", [])
+    assert setup.pipelines.due("cards")
+    setup.run("cards")
+    assert setup.gateway.asked
+    today = setup.call("GET", "/today")
+    assert today["state"] == "ready"
+    assert {card["written_by"] for card in today["cards"]} == {"demo"}
+
+
+def test_the_user_can_choose_not_to_wait(setup: Setup) -> None:
+    setup.call("PUT", "/profile", PROFILE)
+    setup.turn_on()
+    setup.now += 1
+    setup.run()
+    setup.pipelines.wait("pages")
+    assert setup.call("GET", "/today")["state"] == "writing"
+    assert setup.call("GET", "/today?at_once=true")["state"] == "ready"
+    assert setup.call("GET", "/today")["state"] == "ready"
+
+
+def test_nobody_waits_for_an_ai_that_does_not_work(setup: Setup) -> None:
+    setup.run()
+    setup.gateway.error = Reason.NOT_SIGNED_IN
+    setup.turn_on()
+    setup.call("PUT", "/profile", PROFILE)
+    assert setup.call("GET", "/today")["state"] == "ready"
+
+
+def test_the_user_can_swap_to_news_the_ai_wrote_about(setup: Setup) -> None:
+    setup.collector.answers.clear()
+    for n, preset in enumerate(PRESETS[:12]):
+        setup.give(preset.id, *(item(f"{a}{n}{a} {n}{a}{n}") for a in "abcdef"))
+    setup.run()
+    setup.call("PUT", "/profile", PROFILE)
+    today = setup.call("GET", "/today")
+    before = today["cards"]
+    assert (len(before), today["can_renew"]) == (25, False)
+    setup.call("POST", f"/cards/{before[0]['id']}/mark", {"mark": "opened"})
+    assert setup.call("POST", "/today")["cards"][1:] == before[1:]
+    # Only some of what is shown is written about: the choice for the AI knows no profile.
+    setup.turn_on()
+    today = setup.call("GET", "/today")
+    plain = [card for card in today["cards"] if not card["written_by"]]
+    assert today["can_renew"]
+    after = setup.call("POST", "/today")
+    cards = after["cards"]
+    assert len(cards) == 25 and not after["can_renew"]
+    assert [card["large"] for card in cards[:6]] == [True] * 5 + [False]
+    # The one that was read is still there, and the others now have a text.
+    assert cards[-1]["id"] == before[0]["id"]
+    assert sum(1 for card in cards if card["written_by"]) > 25 - len(plain)
+
+
+def test_several_at_once_only_for_a_model_elsewhere(setup: Setup) -> None:
+    ai = AiStore(setup.database)
+    ai.save_models(ai.providers()[0], [ModelRow("demo", "Demo", (0, 0), False)])
+    together = Barrier(2, timeout=5)
+    answer = setup.gateway.complete
+
+    def complete(request: Request) -> Answer:
+        together.wait()  # raises unless two are here at the same time
+        return answer(request)
+
+    setup.collector.answers.clear()
+    setup.give("openai", item("apple"), item("birch"))
+    setup.gateway.complete = complete
+    setup.run()
+    setup.turn_on()
+    assert len(setup.gateway.asked) == 2
+
+
+def test_the_day_of_the_update_gets_the_larger_page(tmp_path: Path) -> None:
+    old = Database(tmp_path, MIGRATIONS[:7])
+    today = date.today().isoformat()
+    row = "INSERT INTO cards VALUES (?, ?, ?, '[]', 'l', 't', '', '[]', 1, 1, 'update', 'need', '',"
+    with old.transaction() as db:
+        db.execute(f"{row} NULL, NULL, NULL, NULL)", (1, today, 0))
+        db.execute(f"{row} NULL, NULL, 5, NULL)", (2, today, 1))
+        db.execute(f"{row} NULL, NULL, NULL, NULL)", (3, "2020-01-01", 0))
+    cards = CardStore(Database(tmp_path))
+    assert cards.day(today) == []
+    assert [card.id for card in cards.followed()] == [2]
+    assert {card.id for card in cards.before(today, 9)} == {2, 3}
 
 
 def test_a_useless_answer_is_not_paid_for_again(setup: Setup) -> None:

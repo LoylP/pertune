@@ -2,19 +2,24 @@
 
 import re
 from collections import Counter
-from collections.abc import Iterable, Mapping, Sequence
+from collections.abc import Iterable, Mapping, Sequence, Set
 from dataclasses import dataclass, field
 from enum import StrEnum
 
 from pertune.cards.article import Need
 from pertune.cards.topics import COMMON, Topic, likeness, loudness, vectors, word_set
 
-CARDS = 5
+# The large boxes at the top, and all of them.
+LARGE = 5
+CARDS = 25
 PER_SOURCE = 2
+PER_SOURCE_OF_ALL = 5
 PER_NEED = 2
 RECENT_SECONDS = 3 * 86400
 FOLLOWED_LIKENESS = 0.2
 MAX_WORDS = 30
+# News the AI has not written about gives way, unless the user asked for it in two ways.
+UNWRITTEN = 4
 
 
 class Why(StrEnum):
@@ -79,9 +84,17 @@ _PLAIN_VIETNAMESE = word_set(
 
 
 def choose(
-    topics: Sequence[Topic], profile: Profile, followed: Sequence[str], now: float
+    topics: Sequence[Topic],
+    profile: Profile,
+    followed: Sequence[str],
+    now: float,
+    unwritten: Set[str] = frozenset(),
 ) -> list[Pick]:
-    """At most five: up to four for this user and one from outside what they asked for."""
+    """Five large ones first: up to four for this user and one from outside what they asked for.
+
+    Then the best of the rest. `unwritten` are the keys an AI could have written about, but has
+    not.
+    """
     recent = [
         t for t in topics if t.newest > now - RECENT_SECONDS and t.main.need is not profile.unwanted
     ]
@@ -107,6 +120,8 @@ def choose(
             parts.append((4.5, Why.FOLLOWED, best[1]))
         loud = loudness(topic, now)
         score = sum(part[0] for part in parts) + loud
+        if all(article.key in unwritten for article in topic.articles):
+            score -= UNWRITTEN
         score += max(-1.0, min(1.0, 0.5 * profile.leaning.get(need, 0)))
         if parts:
             top = max(parts, key=lambda part: part[0])
@@ -119,14 +134,20 @@ def choose(
 
     used: Counter[str] = Counter()
     # Four cards of one kind only when there is nothing else.
-    picks = _take(liked, CARDS - 1, used, PER_NEED)
+    picks = _take(liked, LARGE - 1, used, PER_NEED)
     rest = [entry for entry in liked if entry[1] not in picks]
-    picks += _take(rest, CARDS - 1 - len(picks), used, CARDS)
-    return picks + _take(others, 1, used, CARDS)
+    picks += _take(rest, LARGE - 1 - len(picks), used, LARGE)
+    picks += _take(others, 1, used, LARGE)
+    rest = [entry for entry in liked + others if entry[1] not in picks]
+    return picks + _take(rest, CARDS - len(picks), used, CARDS, PER_SOURCE_OF_ALL)
 
 
 def _take(
-    scored: list[tuple[float, Pick]], limit: int, used: Counter[str], per_need: int
+    scored: list[tuple[float, Pick]],
+    limit: int,
+    used: Counter[str],
+    per_need: int,
+    per_source: int = PER_SOURCE,
 ) -> list[Pick]:
     taken: list[Pick] = []
     needs: Counter[Need] = Counter()
@@ -134,7 +155,9 @@ def _take(
         main = pick.topic.main
         if len(taken) == limit:
             break
-        if needs[main.need] >= per_need or any(used[s] >= PER_SOURCE for s in main.source_ids):
+        if needs[main.need] >= per_need or any(
+            used[source] >= per_source for source in main.source_ids
+        ):
             continue
         used.update(main.source_ids)
         needs[main.need] += 1

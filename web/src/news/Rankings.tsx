@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 
 import { type Board, news } from "../api/news";
 import { NoSession } from "../NoSession";
-import { Link, Problem, Title } from "../ui";
+import { Link, Problem, SHEET, Tabs, Title } from "../ui";
 import { Progress } from "./Progress";
 import { dateOnly, explain, score } from "./text";
 import { lastEnd, usePipelines } from "./usePipelines";
@@ -33,18 +33,10 @@ export function Rankings({ address }: { address: string }) {
           {problem && <Problem>{explain(problem)}</Problem>}
           {boards && board && (
             <>
-              <nav aria-label="Loại việc" className="mt-6 flex flex-wrap gap-1.5">
-                {boards.map(({ id, title }) => (
-                  <a
-                    key={id}
-                    href={`#/models/${id}`}
-                    aria-current={id === board.id ? "page" : undefined}
-                    className="rounded-lg px-3 py-1.5 text-[0.9375rem] font-medium text-muted transition-colors hover:bg-soft hover:text-ink aria-[current=page]:bg-ink aria-[current=page]:font-semibold aria-[current=page]:text-paper motion-reduce:transition-none"
-                  >
-                    {title}
-                  </a>
-                ))}
-              </nav>
+              <Tabs
+                label="Loại việc"
+                tabs={boards.map(({ id, title }) => ({ href: `#/models/${id}`, name: title, here: id === board.id }))}
+              />
               <Ranking board={board} />
             </>
           )}
@@ -56,7 +48,7 @@ export function Rankings({ address }: { address: string }) {
 
 function Ranking({ board }: { board: Board }) {
   return (
-    <section aria-labelledby="board" className="mt-8">
+    <section aria-labelledby="board" className={SHEET}>
       <h2 id="board" className="text-xl font-extrabold tracking-[-0.02em]">
         {board.title}
       </h2>

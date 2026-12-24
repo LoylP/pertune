@@ -33,7 +33,7 @@ web ---> api ---> collect ---> cards ---> store <--- learn, tasks
 | `collect` | Đọc nguồn tin và bảng xếp hạng trong tiến trình riêng, chuẩn hoá thành `Item` | Chỉ qua `net` | Chỉ địa chỉ nguồn cần đọc |
 | `net` | Luật kết nối: HTTPS, IP công khai, giới hạn thời gian và kích thước, kiểm tra từng lần chuyển hướng | Có | Không |
 | `cards` | Gộp trùng, xếp hạng (`cards.rank`), viết thẻ và gom câu chuyện (`cards.write`) | Qua `llm` | Chỉ ở phần xếp hạng, tách khỏi phần gọi LLM |
-| `llm` | Cổng LLM duy nhất, giữ key | Hãng đã cấu hình, và bảng giá công khai models.dev | Không |
+| `llm` | Cổng LLM duy nhất, giữ key, gọi Claude Code trên máy | Hãng đã cấu hình, bảng giá công khai models.dev; Claude Code tự nối tới Anthropic | Không |
 | `learn` | Quan sát, phát hiện lệch, đề xuất | Không | Có |
 | `tasks` | Task, ý tưởng, so khớp | Không | Có |
 | `labels` | Nhãn PUBLIC, TOPIC, PRIVATE dùng chung ([quyết định 0001](decisions/0001-module-labels.md)) | Không | Không |
@@ -54,22 +54,31 @@ Không phần nào có đủ ba khả năng: đọc dữ liệu riêng tư, đ�
 - Cổng LLM từ chối trước khi mở kết nối nếu nhãn thiếu hoặc không hợp. Model dự phòng chịu cùng quy tắc.
 - Mọi hãng trên mạng trừ OpenRouter chỉ nhận PUBLIC. Riêng Gemini miễn phí: Google có thể dùng dữ liệu gói này để cải thiện sản phẩm.
 - Danh mục hãng nằm ở `llm/providers.json`. Giá tham khảo từ models.dev chỉ thành số, không bao giờ thành địa chỉ hay cấu hình.
+- Claude Code ([quyết định 0005](decisions/0005-tai-khoan-claude.md)): chỉ nhận PUBLIC, không có công cụ để dùng, chạy trong thư mục trống. Nội dung đi qua stdin, không nằm trong tham số.
 - OpenRouter: gửi `provider.zdr: true` và `provider.data_collection: "deny"` khi có dữ liệu TOPIC.
 - Câu "vì sao hiện cho bạn" tạo trên máy bằng quy tắc.
 - Nguồn tin người dùng tự thêm là PRIVATE vì nói lên sở thích. Địa chỉ chỉ được gửi tới chính trang đó, không vào nhật ký, không được xuất ra `public.db`.
 - Câu tìm kiếm phải ra Internet, nên app hiện nội dung trước khi gửi.
 
+## Nội dung và ảnh
+- Pipeline `pages` tải trang và ảnh của **mọi** bài từ nguồn có sẵn, trước khi app chọn tin. Vì vậy trang báo không biết người dùng xem tin nào. Bài từ nguồn riêng không được tải.
+- Trang đọc trong tiến trình `collect`, qua `net`, không chạy script. Ảnh chỉ nhận JPEG, PNG, WebP, GIF theo byte thật của file, tối đa 4 MB.
+- Ảnh nằm trong `pictures/` của thư mục dữ liệu, xoá cùng tin. Thẻ `<img>` không gửi được token phiên, nên địa chỉ là 32 ký tự ngẫu nhiên chỉ API có phiên mới cho biết.
+- Chữ và ảnh của bài không vào `public.db` và không vào repo.
+
 ## Thẻ
 - AI viết trước, app chọn sau. Bài gửi cho AI (`cards.write.pool`) được chọn không dựa vào dữ liệu riêng tư, nên hãng AI không suy ra được sở thích. Bài được chọn mà chưa có bản tiếng Việt thì hiện chữ gốc, không gửi bù.
+- Mỗi lần gọi AI chỉ mang một bài, nên lời dụ trong bài này không chạm được bài khác. Hãng trên mạng và Claude Code viết 4 bài cùng lúc, model trên máy viết lần lượt.
+- Hôm nay chờ AI viết xong lượt đầu rồi mới chọn 25 tin, và nghiêng về tin đã viết. Người dùng xem ngay được bằng chữ gốc. Danh sách chỉ đổi trong ngày khi người dùng tự bấm đổi, tin đã xem được giữ.
 - `api/writing.py` lo hai việc dùng AI và không import được hồ sơ, xếp hạng hay thẻ đã chọn; import-linter giữ luật này. `api/cards.py` lo phần riêng tư và không gọi AI.
-- Kết quả AI sai khuôn, có link, có số lạ hoặc không phải tiếng Việt thì bỏ. Link trên thẻ luôn lấy từ CSDL.
+- Phần nào AI viết có link, có số lạ, quá dài hoặc không phải tiếng Việt thì bỏ phần đó. Tiêu đề hoặc mô tả hỏng thì bỏ cả thẻ. Chữ `**` đánh dấu từ khoá được đổi thành phần tử, không phải HTML. Link trên thẻ luôn lấy từ CSDL.
 - `store/cards.py` giữ hồ sơ, thẻ và thao tác. Xoá là xoá cả trong phần trống của file CSDL. Bản sao lưu cũ vẫn còn.
 - Bộ chấm model: `cards/write/cases.json`, nội dung hư cấu.
 
 ## Giao diện
 - `web/src/theme.css` khai mọi màu, chữ và bo góc; `ui.tsx` có nút, ô nhập, công tắc và khuôn `Panel` của Settings; `Frame.tsx` là điều hướng. Trang mới dùng lại các phần này.
-- Màu của thẻ lấy từ `data-need`. `theme.test.tsx` kiểm tra tương phản ở nền sáng và tối.
-- Không tải phông, biểu tượng hay ảnh từ mạng. Ảnh của bài báo sẽ cho máy chủ của họ biết người dùng đang xem gì.
+- Màu của tin lấy từ `data-kind`. `cards/Boxes.tsx` là box, `cards/Detail.tsx` là chi tiết, dùng chung cho Hôm nay và Kho; tin đang mở nằm trong địa chỉ (`#/?card=…`). `theme.test.tsx` kiểm tra tương phản ở nền sáng và tối.
+- Trình duyệt không tải gì từ mạng. Ảnh của bài báo lấy từ 127.0.0.1.
 
 ## MCP server
 - `store` xuất riêng một file `public.db` chỉ gồm bản ghi PUBLIC. Tiến trình `mcp` mở file này ở chế độ chỉ đọc. Nhờ vậy lỗi lọc trong code MCP cũng không làm lộ dữ liệu riêng tư.

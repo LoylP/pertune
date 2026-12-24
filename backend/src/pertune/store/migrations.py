@@ -201,4 +201,25 @@ MIGRATIONS: tuple[Migration, ...] = (
             PRIMARY KEY (job, provider_id, model)
         ) STRICT""",
     ),
+    (
+        # What the page of an article adds, read for every shareable one. Without `done` the site
+        # could not be reached. Pictures are files, named so that nobody can guess them.
+        """CREATE TABLE pages (
+            key TEXT PRIMARY KEY,
+            text TEXT NOT NULL,
+            picture TEXT,
+            done INTEGER NOT NULL,
+            tries INTEGER NOT NULL
+        ) STRICT""",
+        # Everything the AI wrote besides title and point, as JSON.
+        "ALTER TABLE written ADD COLUMN content TEXT NOT NULL DEFAULT '{}'",
+        # Cards are more work now, so models have to prove themselves again.
+        "DELETE FROM grades WHERE job = 'cards'",
+        # Today was limited to five. Choose again on the day of the update: cards nobody touched
+        # go, the others move to the day before.
+        """DELETE FROM cards WHERE day = date('now', 'localtime') AND opened_at IS NULL
+           AND skipped_at IS NULL AND followed_at IS NULL AND briefed_at IS NULL""",
+        """UPDATE cards SET day = date(day, '-1 day'), place = place + 100
+           WHERE day = date('now', 'localtime')""",
+    ),
 )

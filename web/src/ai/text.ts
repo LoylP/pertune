@@ -3,7 +3,7 @@ import type { Call, Model } from "../api/ai";
 /** Every job that uses AI. The type makes a new job without a name an error. */
 export const PURPOSE_NAMES: Record<Call["purpose"], string> = {
   try: "Thử model",
-  cards: "Viết thẻ",
+  cards: "Viết tin",
   stories: "Gom câu chuyện",
   grade: "Chấm model",
 };
@@ -31,6 +31,10 @@ const PROBLEMS: Record<string, string> = {
   "rate-limited": "Hãng đang giới hạn số lần gọi. Chờ một lúc rồi thử lại.",
   unreachable: "Không kết nối được. Kiểm tra mạng, địa chỉ, hoặc chương trình chạy model trên máy đã mở chưa.",
   interrupted: "Mất kết nối khi đang chờ trả lời. Nếu model tính tiền, Pertune tạm tính mức cao nhất.",
+  "not-installed":
+    "Không thấy Claude Code trên máy này. Cài Claude Code, mở một lần để đăng nhập, rồi bấm Thử lại.",
+  "not-signed-in": "Claude Code chưa đăng nhập. Mở Terminal, chạy claude, đăng nhập, rồi thử lại.",
+  "plan-limit": "Gói Claude của bạn đang hết lượt. Tin chưa viết giữ chữ gốc, Pertune sẽ tự thử lại sau.",
   "provider-error": "Hãng đang gặp lỗi. Thử lại sau.",
   "bad-answer": "Hãng trả lời không đúng dạng.",
   "answer-cut": "Model dùng hết giới hạn để suy nghĩ nên chưa kịp trả lời. Hãy thử model khác.",
@@ -86,6 +90,9 @@ const SHORT: Record<string, string> = {
   "rate-limited": "hãng đang giới hạn số lần gọi",
   "address-refused": "địa chỉ không được phép",
   unreachable: "không kết nối được",
+  "not-installed": "chưa cài Claude Code",
+  "not-signed-in": "Claude Code chưa đăng nhập",
+  "plan-limit": "gói đang hết lượt",
 };
 
 export function shortReason(problem: string): string {
@@ -93,10 +100,11 @@ export function shortReason(problem: string): string {
 }
 
 export function priceNote({ price, price_source: source, on_this_machine }: Model): string {
+  if (source === "plan") return "tính vào gói Claude của bạn";
   if (!price) return "chưa rõ giá";
   if (price.input === 0 && price.output === 0) return "miễn phí";
   if (on_this_machine) return "miễn phí";
-  const from = { provider: "", user: ", giá bạn nhập", reference: ", giá tham khảo" };
+  const from = { provider: "", user: ", giá bạn nhập", reference: ", giá tham khảo", plan: "" };
   return `vào ${dollars(price.input)}, ra ${dollars(price.output)} mỗi triệu token${from[source ?? "provider"]}`;
 }
 

@@ -2,7 +2,7 @@ import { type FormEvent, useEffect, useState } from "react";
 
 import { cards, type Profile } from "../api/cards";
 import { explain } from "../news/text";
-import { Area, Button, Link, Problem, Section } from "../ui";
+import { Area, Button, Link, Problem, Section, SHEET } from "../ui";
 import { useAction } from "../useAction";
 import { AboutFields } from "./AboutFields";
 import { NeedFields } from "./NeedFields";
@@ -62,7 +62,7 @@ function Edit({ profile }: { profile: Profile }) {
   }
 
   return (
-    <form onSubmit={save}>
+    <form onSubmit={save} className={SHEET}>
       <NeedFields
         needs={draft.needs}
         unwanted={draft.unwanted ?? null}
@@ -85,7 +85,7 @@ function Edit({ profile }: { profile: Profile }) {
           Lưu
         </Button>
         <span role="status" className="text-base">
-          {saved && "Đã lưu. Thẻ từ ngày mai sẽ theo lựa chọn mới."}
+          {saved && "Đã lưu. Tin từ ngày mai sẽ theo lựa chọn mới."}
         </span>
       </div>
       {problem && <Problem>{explainCard(problem) ?? explain(problem)}</Problem>}
@@ -99,7 +99,7 @@ function Forget({ done }: { done: () => void }) {
   return (
     <Section id="forget" title="Dữ liệu về bạn">
       <p className="mt-2 text-base">
-        Ngoài các ô trên, Pertune ghi lại trên máy này: thẻ nào đã hiện, và thẻ nào bạn đã mở, bỏ
+        Ngoài các ô trên, Pertune ghi lại trên máy này: tin nào đã hiện, và tin nào bạn đã mở, bỏ
         qua, theo dõi hoặc giao việc. Không có gì trong số này được gửi đi.
       </p>
       <div className="mt-3 flex flex-wrap items-center gap-3">
@@ -107,7 +107,7 @@ function Forget({ done }: { done: () => void }) {
         {sure && (
           <>
             <p className="w-full text-base">
-              Sở thích, thẻ các ngày trước và thẻ đang theo dõi sẽ mất. Bản sao lưu cũ trong thư mục
+              Sở thích, tin các ngày trước và tin đang theo dõi sẽ mất. Bản sao lưu cũ trong thư mục
               dữ liệu vẫn còn.
             </p>
             <Button disabled={busy} onClick={() => void run(() => cards.forget(), done)}>

@@ -3,18 +3,20 @@
 import sqlite3
 import sys
 import time
+from base64 import b64decode
 from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import datetime
 from threading import Event, Lock, Thread
 from typing import Protocol
 
-from pertune.collect import BOARDS, PRESETS, Board, FeedJob, Found, SourceResult
+from pertune.collect import BOARDS, PRESETS, Board, Failure, FeedJob, Found, Page, SourceResult
 from pertune.labels import Label
 from pertune.store import (
     Database,
     NewNews,
     NewsStore,
+    PageStore,
     PublicBoard,
     PublicCopy,
     RunStore,
@@ -28,11 +30,16 @@ ORIGINAL_WORDS = {preset.id: preset.words for preset in PRESETS}
 KEEP_NEWS = 90 * 24 * HOUR
 RETRY = HOUR // 4
 LOOK_EVERY = 30
+PAGE_SECONDS = 3 * DAY
+PAGES_AT_ONCE = 80
+# It may work next time. Anything else is the site's answer.
+TEMPORARY = (Failure.UNREACHABLE, Failure.INTERRUPTED, Failure.TIMED_OUT, Failure.SITE_ERROR)
 
 
 class Collects(Protocol):
     def news(self, jobs: list[FeedJob]) -> list[SourceResult]: ...
     def boards(self, ids: list[str]) -> list[Board]: ...
+    def pages(self, links: list[str]) -> list[Page]: ...
     def find(self, address: str) -> Found: ...
     def stop(self) -> None: ...
 
@@ -62,6 +69,9 @@ def is_shareable(source: SourceRow) -> bool:
 
 class Writes(Protocol):
     def wanted(self) -> bool: ...
+    def writes_cards(self) -> bool: ...
+    def cards_written_at(self) -> float | None: ...
+    def progress(self) -> tuple[int, int] | None: ...
     def write(self, stopping: Event) -> Result | None: ...
     def stop(self) -> None: ...
 
@@ -71,6 +81,7 @@ class Pipelines:
         self, database: Database, collector: Collects, clock: Callable[[], float] = time.time
     ) -> None:
         self.news = NewsStore(database)
+        self.pages = PageStore(database)
         self.runs = RunStore(database)
         self.public = PublicCopy(
             database,
@@ -84,9 +95,10 @@ class Pipelines:
         # Set by the app. The only pipeline that may use AI.
         self.writer: Writes | None = None
         # Hours between runs, and the work itself.
-        self.every = {"news": 6, "rankings": 24, "cards": 24}
+        self.every = {"news": 6, "pages": 6, "rankings": 24, "cards": 24}
         self._work = {
             "news": self._collect_news,
+            "pages": self._collect_pages,
             "rankings": self._collect_rankings,
             "cards": self._write,
         }
@@ -154,14 +166,26 @@ class Pipelines:
         """Once a day, after news has arrived, and only when the user turned it on."""
         if self.writer is None or not self.writer.wanted():
             return False
-        if self.running("news") or self.fresh_news_at() is None:
+        news_at = self.fresh_news_at()
+        if self.running("news") or self.running("pages") or news_at is None:
             return False
         last = next(iter(self.runs.recent("cards", 1)), None)
         if last is None or local_day(last.started_at) != local_day(self.clock()):
             return True
+        if last.total == 0 and last.started_at < news_at:
+            return True  # it ran before there was anything to read
         return last.outcome == "interrupted" or (
             last.outcome == "failed" and self.clock() - last.started_at >= HOUR
         )
+
+    def awaiting_cards(self) -> bool:
+        """Whether the AI is about to write today's cards, or doing so."""
+        if self.writer is None or not self.writer.writes_cards() or not self.runs.enabled("cards"):
+            return False
+        ended = self.writer.cards_written_at()
+        if ended is not None and local_day(ended) == local_day(self.clock()):
+            return False
+        return self.running("pages") or self.running("cards") or self._cards_due()
 
     def _write(self) -> Result | None:
         return self.writer.write(self._stopping) if self.writer else Result(0, 0, 0)
@@ -235,6 +259,8 @@ class Pipelines:
                 run_id, self.clock(), outcome, result.total, result.failed, result.added
             )
         self.share()
+        if pipeline == "news" and outcome != "interrupted" and self.runs.enabled("pages"):
+            self.run("pages", again=True)
 
     def _collect_news(self) -> Result | None:
         sources = {source.id: source for source in self.news.sources() if source.enabled}
@@ -283,6 +309,30 @@ class Pipelines:
             )
         self.news.delete_older(now - KEEP_NEWS)
         return Result(len(results), failed, added)
+
+    def _collect_pages(self) -> Result | None:
+        """Read the pages of all recent shareable articles.
+
+        All of them, so that no site can tell which ones the user gets to see.
+        """
+        rows = self.news.articles(self.clock() - PAGE_SECONDS, public_only=True)
+        finished = self.pages.finished(row.key for row in rows)
+        rows = [row for row in rows if row.key not in finished]
+        rows.sort(key=lambda row: -row.published_at)
+        keys = {row.link: row.key for row in rows[:PAGES_AT_ONCE]}
+        found = self.collector.pages(list(keys)) if keys else []
+        if self._stopping.is_set():
+            return None
+        failed = sum(page.failure in TEMPORARY for page in found)
+        # When nothing can be reached, it is this machine that is offline.
+        for page in found if failed < len(found) else []:
+            picture = None
+            if page.picture and page.picture_kind:
+                picture = (b64decode(page.picture), page.picture_kind)
+            done = page.failure not in TEMPORARY
+            self.pages.save(keys[page.link], page.text, picture, done=done)
+        self.pages.prune()
+        return Result(len(found), failed, sum(page.failure is None for page in found))
 
     def _collect_rankings(self) -> Result | None:
         boards = self.collector.boards(list(BOARDS))

@@ -234,10 +234,12 @@ class NewsStore:
         label = "AND n.label = 'public'" if public_only else ""
         with self._database.transaction() as db:
             rows = db.execute(
-                f"""SELECT n.same, n.link, n.title, n.excerpt, n.body, n.published_at, n.dated,
+                f"""SELECT n.same, n.link, n.title, n.excerpt, n.published_at, n.dated,
+                      iif(length(ifnull(p.text, '')) > length(n.body), p.text, n.body) AS body,
                       json_group_array(s.id) AS ids, json_group_array(s.name) AS names
                     FROM news n JOIN news_sources ns ON ns.news_id = n.id
                     JOIN sources s ON s.id = ns.source_id
+                    LEFT JOIN pages p ON p.key = n.same
                     WHERE n.published_at >= ? {shared} {label}
                     GROUP BY n.id ORDER BY n.same""",  # noqa: S608
                 (since,),

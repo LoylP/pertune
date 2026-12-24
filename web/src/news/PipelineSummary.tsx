@@ -8,7 +8,7 @@ export function PipelineSummary() {
   return (
     <Panel id="pipelines" title="Pipeline" note="Những việc Pertune tự làm khi đang mở.">
       <ul>
-        {(["news", "rankings", "cards"] as const).map((id) => {
+        {(["news", "pages", "rankings", "cards"] as const).map((id) => {
           const pipeline = state.get(id);
           const last = pipeline?.runs[0];
           return (

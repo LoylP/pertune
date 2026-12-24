@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 
 import { news, type NewsItem, type Source } from "../api/news";
 import { NoSession } from "../NoSession";
-import { Button, Field, Problem, Select, Title } from "../ui";
+import { Button, Field, Problem, Select, SHEET, Title } from "../ui";
 import { Progress } from "./Progress";
 import { dayName, explain, time } from "./text";
 import { lastEnd, usePipelines } from "./usePipelines";
@@ -83,8 +83,8 @@ export function News() {
         </p>
       )}
       {days.map(([day, list]) => (
-        <section key={day} aria-label={day} className="mt-10">
-          <h2 className="border-b border-rule pb-3 text-xl font-extrabold tracking-[-0.02em]">{day}</h2>
+        <section key={day} aria-label={day} className={`mt-3.5 ${SHEET}`}>
+          <h2 className="text-xl font-extrabold tracking-[-0.02em]">{day}</h2>
           <ul>
             {list.map((item) => (
               <Item key={item.link} item={item} />
@@ -103,7 +103,7 @@ export function News() {
 
 function Item({ item }: { item: NewsItem }) {
   return (
-    <li className="grid gap-x-5 border-b border-rule py-4 wrap-anywhere @xl:grid-cols-[4rem_minmax(0,1fr)]">
+    <li className="grid gap-x-5 border-b border-rule py-4 wrap-anywhere last:border-0 last:pb-0 @xl:grid-cols-[4rem_minmax(0,1fr)]">
       <p className="pt-0.5 text-sm text-muted tabular-nums">
         {time(item.published_at)}
       </p>

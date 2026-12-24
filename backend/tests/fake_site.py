@@ -25,6 +25,8 @@ def fixture(name: str) -> bytes:
             return time.strftime("%Y-%m-%d", time.gmtime(time.time() - 86400 * int(mark[2])))
         return FORMATS[mark[1]](time.time() - 3600 * int(mark[2]))
 
+    if name.endswith(".png"):
+        return (FIXTURES / name).read_bytes()
     text = (FIXTURES / name).read_text(encoding="utf-8")
     return re.sub(r"\{\{(\w+):(-?\d+)\}\}", fill, text).encode()
 
@@ -77,6 +79,8 @@ class _Handler(BaseHTTPRequestHandler):
             case "/bomb":
                 packed = gzip.compress(b"x" * 9_000_000)
                 self._send(200, packed, **{"Content-Encoding": "gzip"})
+            case "/not-a-picture":
+                self._send(200, b'<meta property="og:image" content="/site/article.html"><p>x</p>')
             case "/packed":
                 self._send(200, gzip.compress(fixture("rss.xml")), **{"Content-Encoding": "gzip"})
             case "/tagged":
