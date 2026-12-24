@@ -39,6 +39,8 @@ VIOLATIONS: list[tuple[str, dict[str, str]]] = [
     ("ranking-has-no-llm", {"cards/rank": "import pertune.llm"}),
     ("writing-has-no-private-data", {"cards/write": "import pertune.learn"}),
     ("mcp-stands-alone", {"mcp": "import pertune.store"}),
+    ("mcp-opens-no-connections", {"mcp": "import httpx2"}),
+    ("mcp-opens-no-connections", {"mcp": "import subprocess"}),
     ("labels-stay-neutral", {"labels": "import pertune.store"}),
     ("only-llm-reads-keys", {"collect": "import keyring"}),
     ("only-llm-reads-keys", {"api": "import keyring"}),

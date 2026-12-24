@@ -134,4 +134,11 @@ MIGRATIONS: tuple[Migration, ...] = (
             added INTEGER NOT NULL DEFAULT 0
         ) STRICT""",
     ),
+    (
+        # Whether the article came from a source of Pertune with its original words. Other
+        # articles say something about the user, and so do those from before this step.
+        "ALTER TABLE news_sources ADD COLUMN shareable INTEGER NOT NULL DEFAULT 0",
+        # Ask for everything again, so recent articles get their mark.
+        "UPDATE sources SET etag = NULL, modified = NULL",
+    ),
 )

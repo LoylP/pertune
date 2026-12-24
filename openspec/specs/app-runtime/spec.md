@@ -59,3 +59,10 @@ Mọi trang MUST có CSP chỉ cho phép tài nguyên của chính app. Giao di�
 - **WHEN** trang đầu được mở trong trình duyệt
 - **THEN** mọi yêu cầu mạng đều tới chính app
 - **AND** trình duyệt không báo vi phạm CSP
+
+### Requirement: Trang đầu dẫn tới phần đã có
+Trang đầu MUST cho biết lần lấy tin gần nhất và có đường tới Tin mới, Model mạnh và Settings, đồng thời nói rõ thẻ chưa có.
+
+#### Scenario: Đã lấy tin
+- **WHEN** app đã lấy tin ít nhất một lần
+- **THEN** trang đầu hiện giờ lấy gần nhất và số tin mới, kèm đường tới Tin mới

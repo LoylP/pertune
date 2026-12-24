@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 
 import { AiSection } from "./ai/AiSection";
 import { type Failure, fetchSystem, type System } from "./api/client";
+import { ClaudeSection } from "./ClaudeSection";
 import { NewsSection } from "./news/NewsSection";
 import { PipelinesPage } from "./news/Pipelines";
 import { SourcesPage } from "./news/Sources";
@@ -41,6 +42,7 @@ export function Settings({ address }: { address: string }) {
           {address === "#/settings" && (
             <>
               <NewsSection />
+              <ClaudeSection />
               <Data system={system} />
             </>
           )}

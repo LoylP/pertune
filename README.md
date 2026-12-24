@@ -4,7 +4,7 @@
 
 Pertune biến những gì đang xảy ra trong AI thành quyết định và hành động cho riêng bạn, trong khoảng 5 phút mỗi ngày.
 
-> Trạng thái: đã xong M2. Đã lấy tin và bảng xếp hạng model, kết nối và thử được AI. Chưa có thẻ chọn riêng cho bạn. Xem [lộ trình](docs/PRODUCT.md#lộ-trình).
+> Trạng thái: đã xong M3. Đã lấy tin và bảng xếp hạng model, kết nối và thử được AI, và Claude hỏi được Pertune. Chưa có thẻ chọn riêng cho bạn. Xem [lộ trình](docs/PRODUCT.md#lộ-trình).
 
 ## Chạy thử
 
@@ -33,6 +33,18 @@ Pertune tự lấy tin khi mở app, rồi mỗi 6 giờ khi còn mở. Phần n
 Mỗi nguồn thấy địa chỉ mạng của máy bạn, như khi bạn mở bằng trình duyệt. Pertune không gửi gì khác về bạn. Đừng thêm link RSS riêng có mã bí mật.
 
 Muốn thêm nguồn có sẵn: thêm một dòng vào `backend/src/pertune/collect/sources.json`.
+
+## Hỏi Pertune từ Claude
+
+Dùng thử với dữ liệu hư cấu, không cần mở app: chạy `make mcp-demo`, rồi chạy lệnh nó in ra.
+
+Dùng thật: vào **Settings → Claude**, bật **Cho Claude hỏi Pertune**, sao chép lệnh và chạy một lần trong Terminal. Mở phiên Claude Code mới rồi hỏi, ví dụ: "Tuần này có gì mới về agent?" hoặc "Model nào mạnh để lập trình web?".
+
+- Claude chỉ đọc được một file riêng gồm tin từ nguồn có sẵn và bảng model. Nguồn bạn tự thêm, từ khoá bạn đặt, key và mức dùng AI không nằm trong file đó. Tắt công tắc thì file bị xoá.
+- Những gì Claude tra được sẽ gửi tới Anthropic cùng câu hỏi của bạn.
+- Tin là nội dung từ Internet và có thể chứa lời dụ AI. Hãy để Claude Code hỏi bạn trước khi sửa file hoặc chạy lệnh.
+- App tắt thì Claude vẫn trả lời bằng dữ liệu của lần mở gần nhất, kèm ngày của tin mới nhất.
+- Chuyển thư mục repo thì gỡ kết nối rồi chạy lại lệnh trong Settings.
 
 ## Kết nối AI
 

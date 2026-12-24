@@ -1,4 +1,5 @@
 # make app    open Pertune
+# make mcp-demo  show how to connect Claude to made-up data
 # make check  run every check (CI runs exactly this)
 # make types  regenerate TypeScript types after changing the API
 
@@ -6,15 +7,23 @@ PY := cd backend && uv run --no-sync
 WEB := cd web && npm run --silent
 WEB_SOURCES := $(shell find web/src web/public -type f) web/index.html web/vite.config.ts
 # These start whole programs and take the longest, so they run beside the other tests.
-SLOW_TESTS := tests/test_ai_api.py tests/test_boundaries.py tests/test_main.py
+SLOW_TESTS := tests/test_ai_api.py tests/test_boundaries.py tests/test_main.py \
+	tests/test_mcp.py
 CHECKS := check-python-style check-python-types check-python-tests check-python-programs \
 	check-boundaries \
 	check-api-types check-web-style check-web-types check-web-tests check-app
 
-.PHONY: app check types setup browser $(CHECKS)
+.PHONY: app mcp-demo check types setup browser $(CHECKS)
 
 app: setup web/dist/index.html
 	@$(PY) pertune
+
+mcp-demo: setup
+	@echo "Chạy lệnh này để Claude Code dùng thử Pertune với dữ liệu hư cấu:"
+	@echo
+	@echo "claude mcp add --scope user pertune-demo -- '$(CURDIR)/backend/.venv/bin/python' -I -m pertune.mcp --demo"
+	@echo
+	@echo "Thử xong thì gỡ: claude mcp remove --scope user pertune-demo"
 
 # Checks are independent, so they run side by side. -k reports every failure.
 check: setup

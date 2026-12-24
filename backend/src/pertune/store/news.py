@@ -111,6 +111,12 @@ class NewsStore:
             )
         return True
 
+    def lacks_shareable(self) -> bool:
+        """There is news, but none of it may be shared."""
+        with self._database.transaction() as db:
+            row = db.execute("SELECT count(*), max(shareable) FROM news_sources").fetchone()
+        return row[0] > 0 and not row[1]
+
     def change_source(self, source_id: str, enabled: bool, words: list[str]) -> None:
         text = json.dumps(words)
         with self._database.transaction() as db:
@@ -139,8 +145,12 @@ class NewsStore:
         problem: str | None,
         etag: str | None,
         modified: str | None,
+        shareable: bool = False,
     ) -> int:
-        """Store what one source gave. Returns how many articles were not known before."""
+        """Store what one source gave. Returns how many articles were not known before.
+
+        `shareable` means that neither the source nor its words are the user's own.
+        """
         added = 0
         with self._database.transaction() as db:
             current = db.execute("SELECT words FROM sources WHERE id = ?", (source.id,)).fetchone()
@@ -160,9 +170,18 @@ class NewsStore:
                 (now, etag, modified, source.id),
             )
             for item in items:
-                added += db.execute(
+                known = db.execute("SELECT id FROM news WHERE same = ?", (item.same,)).fetchone()
+                added += known is None
+                db.execute(
+                    # Once a source of Pertune has the article, use its text, so nothing from
+                    # the user's own source is left in what may be shared.
                     """INSERT INTO news (same, link, title, excerpt, published_at, dated, label)
-                       VALUES (?, ?, ?, ?, ?, ?, ?) ON CONFLICT (same) DO NOTHING""",
+                       VALUES (?, ?, ?, ?, ?, ?, ?) ON CONFLICT (same) DO UPDATE SET
+                         link = excluded.link, title = excluded.title,
+                         excerpt = excluded.excerpt, published_at = excluded.published_at,
+                         dated = excluded.dated, label = excluded.label
+                       WHERE ? AND NOT EXISTS (SELECT 1 FROM news_sources
+                                               WHERE news_id = news.id AND shareable = 1)""",
                     (
                         item.same,
                         item.link,
@@ -171,12 +190,14 @@ class NewsStore:
                         item.published_at,
                         item.dated,
                         item.label,
+                        shareable,
                     ),
-                ).rowcount
+                )
                 db.execute(
-                    """INSERT INTO news_sources SELECT id, ? FROM news WHERE same = ?
-                       ON CONFLICT DO NOTHING""",
-                    (source.id, item.same),
+                    """INSERT INTO news_sources (news_id, source_id, shareable)
+                       SELECT id, ?, ? FROM news WHERE same = ? ON CONFLICT DO UPDATE
+                       SET shareable = max(shareable, excluded.shareable)""",
+                    (source.id, shareable, item.same),
                 )
         return added
 
