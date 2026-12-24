@@ -5,7 +5,7 @@ import { type Failure, fetchSystem, type System } from "./api/client";
 import { NoSession } from "./NoSession";
 import { Problem, Section } from "./ui";
 
-export function Settings() {
+export function Settings({ address }: { address: string }) {
   const [system, setSystem] = useState<System | Failure>();
 
   const lost = useCallback(() => setSystem("no-session"), []);
@@ -20,7 +20,7 @@ export function Settings() {
 
   return (
     <>
-      <h1 className="text-2xl font-semibold">Settings</h1>
+      {address === "#/settings" && <h1 className="text-2xl font-semibold">Settings</h1>}
       {system === undefined && <p className="mt-4">Đang tải…</p>}
       {system === "offline" && (
         <Problem>Không tải được Settings. Hãy tải lại trang.</Problem>
@@ -28,8 +28,8 @@ export function Settings() {
       {system === "no-session" && <NoSession />}
       {typeof system === "object" && (
         <>
-          <AiSection lost={lost} />
-          <Data system={system} />
+          <AiSection address={address} lost={lost} />
+          {address === "#/settings" && <Data system={system} />}
         </>
       )}
     </>

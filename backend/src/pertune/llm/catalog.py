@@ -13,7 +13,8 @@ def list_models(http: Http, provider: Provider, key: str | None) -> list[Model]:
         entries = _entries(http.request("GET", f"{provider.base_url}/api/tags"), "models")
         models = [_ollama_model(http, provider, str(entry.get("name", ""))) for entry in entries]
     else:
-        entries = _entries(http.request("GET", f"{provider.base_url}/models", key=key), "data")
+        url = f"{provider.base_url}{provider.entry.models_path}"
+        entries = _entries(http.request("GET", url, key=key), "data")
         models = [
             Model(
                 id=str(entry.get("id", "")),

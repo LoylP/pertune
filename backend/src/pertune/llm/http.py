@@ -2,7 +2,7 @@
 
 import json
 import time
-from typing import Any, Protocol
+from typing import Any, Protocol, cast
 
 import httpcore
 
@@ -22,6 +22,7 @@ class Http(Protocol):
         key: str | None = None,
         body: dict[str, Any] | None = None,
         seconds: float = 20,
+        max_bytes: int | None = None,
     ) -> dict[str, Any]: ...
 
 
@@ -37,6 +38,7 @@ class SafeHttp:
         key: str | None = None,
         body: dict[str, Any] | None = None,
         seconds: float = 20,
+        max_bytes: int | None = None,
     ) -> dict[str, Any]:
         headers = {"Accept": "application/json", "User-Agent": "pertune"}
         if key is not None:
@@ -46,7 +48,9 @@ class SafeHttp:
             headers["Content-Type"] = "application/json"
             content = json.dumps(body).encode()
         try:
-            status, raw = self._send(method, url, headers, content, seconds)
+            status, raw = self._send(
+                method, url, headers, content, seconds, max_bytes or self._max_bytes
+            )
         except (httpcore.ConnectError, httpcore.ConnectTimeout, httpcore.UnsupportedProtocol):
             raise LlmError(Reason.UNREACHABLE) from None
         except (httpcore.NetworkError, httpcore.TimeoutException, httpcore.ProtocolError):
@@ -59,12 +63,22 @@ class SafeHttp:
             data = json.loads(raw)
         except ValueError:
             data = None
+        if isinstance(data, list):
+            data = {
+                "data": cast(list[Any], data)
+            }  # some providers list models without the usual wrapper
         if not isinstance(data, dict):
             raise LlmError(Reason.BAD_ANSWER, may_have_cost=True)
         return data  # pyright: ignore[reportUnknownVariableType]
 
     def _send(
-        self, method: str, url: str, headers: dict[str, str], content: bytes | None, seconds: float
+        self,
+        method: str,
+        url: str,
+        headers: dict[str, str],
+        content: bytes | None,
+        seconds: float,
+        max_bytes: int,
     ) -> tuple[int, bytes]:
         deadline = time.monotonic() + seconds
         timeout = {"connect": CONNECT_SECONDS, "read": seconds, "write": seconds, "pool": seconds}
@@ -81,7 +95,7 @@ class SafeHttp:
             received = bytearray()
             for chunk in response.iter_stream():
                 received += chunk
-                if len(received) > self._max_bytes:
+                if len(received) > max_bytes:
                     raise LlmError(Reason.BAD_ANSWER, may_have_cost=True)
                 if time.monotonic() > deadline:
                     raise LlmError(Reason.INTERRUPTED, may_have_cost=True)

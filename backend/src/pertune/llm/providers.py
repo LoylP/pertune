@@ -1,7 +1,10 @@
 """Provider kinds, prices, and which data each destination may receive."""
 
+import json
 from dataclasses import dataclass
 from enum import StrEnum
+from pathlib import Path
+from typing import Any, Literal
 
 from pertune.labels import Label
 
@@ -9,19 +12,50 @@ MILLION = 1_000_000
 
 
 class ProviderKind(StrEnum):
+    """How to treat a provider. Everything without special rules is CUSTOM."""
+
     GEMINI = "gemini"
     OPENROUTER = "openrouter"
     OLLAMA = "ollama"
     CUSTOM = "custom"
 
 
-# Starting addresses. Only Ollama's and custom ones can be changed, because the
-# rules below depend on knowing who receives the data.
-DEFAULT_ADDRESSES = {
-    ProviderKind.GEMINI: "https://generativelanguage.googleapis.com/v1beta/openai",
-    ProviderKind.OPENROUTER: "https://openrouter.ai/api/v1",
-    ProviderKind.OLLAMA: "http://127.0.0.1:11434",
-}
+@dataclass(frozen=True)
+class CatalogEntry:
+    """A provider the user can connect. Adding one is adding a line to providers.json."""
+
+    id: str
+    name: str
+    base_url: str | None = None
+    kind: ProviderKind = ProviderKind.CUSTOM
+    key: Literal["required", "optional", "none"] = "required"
+    key_url: str | None = None
+    # Runs on this machine, so its address can be changed but only to this machine.
+    local: bool = False
+    # False when the provider lists models even for a wrong key.
+    confirms_key: bool = True
+    models_path: str = "/models"
+    max_tokens_field: str = "max_tokens"
+    # Its name in the public price list.
+    prices: str | None = None
+
+    @property
+    def address_can_change(self) -> bool:
+        return self.local or self.base_url is None
+
+
+def _read_catalog() -> tuple[str, dict[str, CatalogEntry]]:
+    data: dict[str, Any] = json.loads(Path(__file__).with_name("providers.json").read_text("utf-8"))
+    entries = [
+        CatalogEntry(kind=ProviderKind(item.pop("kind", ProviderKind.CUSTOM)), **item)
+        for item in data["providers"]
+    ]
+    # Any other OpenAI-compatible service; the user types its name and address.
+    entries.append(CatalogEntry("custom", "Hãng khác", key="optional", confirms_key=False))
+    return data["prices_url"], {entry.id: entry for entry in entries}
+
+
+PRICES_URL, CATALOG = _read_catalog()
 
 
 @dataclass(frozen=True)
@@ -33,6 +67,13 @@ class Provider:
     has_key: bool = False
     # The user declared that this provider does not charge.
     free: bool = False
+    catalog: str = ""
+    name: str = ""
+
+    @property
+    def entry(self) -> CatalogEntry:
+        # An entry may disappear from the file in a later version.
+        return CATALOG.get(self.catalog or self.kind) or CATALOG["custom"]
 
 
 @dataclass(frozen=True)

@@ -1,11 +1,4 @@
-import type { Call, Kind, Model } from "../api/ai";
-
-export const KIND_NAMES: Record<Kind, string> = {
-  gemini: "Gemini",
-  openrouter: "OpenRouter",
-  ollama: "Ollama",
-  custom: "Địa chỉ tuỳ chỉnh",
-};
+import type { Call, Model } from "../api/ai";
 
 /** Every job that uses AI. The type makes a new job without a name an error. */
 export const PURPOSE_NAMES: Record<Call["purpose"], string> = {
@@ -20,8 +13,9 @@ export function monthName(month: string): string {
 const PROBLEMS: Record<string, string> = {
   "ai-off": "AI đang tắt. Bật lại ở đầu trang này.",
   "provider-off": "Hãng này đang tắt.",
+  "model-off": "Model này đang tắt. Bật lại ở trang của hãng, hoặc chọn model khác.",
   "label-refused": "Pertune chặn vì dữ liệu này không được gửi tới hãng này.",
-  "price-unknown": "Chưa biết giá của model này. Hãy khai giá hoặc cho biết đây là gói miễn phí.",
+  "price-unknown": "Chưa biết giá của model này. Hãy nhập giá ở trang của hãng, hoặc cho biết đây là gói miễn phí.",
   "over-limit": "Lời gọi này có thể vượt hạn mức tháng. Tăng hạn mức hoặc chọn model miễn phí.",
   "key-missing": "Chưa có key. Hãy nhập key trước.",
   "key-store-unavailable":
@@ -32,7 +26,7 @@ const PROBLEMS: Record<string, string> = {
   "no-credit": "Tài khoản ở hãng đã hết tiền.",
   "model-missing": "Hãng không có model này. Hãy chọn model khác.",
   "rate-limited": "Hãng đang giới hạn số lần gọi. Chờ một lúc rồi thử lại.",
-  unreachable: "Không kết nối được. Kiểm tra mạng, địa chỉ, hoặc chương trình Ollama đã mở chưa.",
+  unreachable: "Không kết nối được. Kiểm tra mạng, địa chỉ, hoặc chương trình chạy model trên máy đã mở chưa.",
   interrupted: "Mất kết nối khi đang chờ trả lời. Nếu model tính tiền, Pertune tạm tính mức cao nhất.",
   "provider-error": "Hãng đang gặp lỗi. Thử lại sau.",
   "bad-answer": "Hãng trả lời không đúng dạng.",
@@ -72,11 +66,41 @@ export function parseDollars(text: string): number | null {
   return Math.round(Number(plain) * 1_000_000);
 }
 
-export function modelNote(model: Model, kind: Kind): string {
-  const { price } = model;
-  if (model.on_this_machine) return "chạy trên máy này, miễn phí";
-  if (kind === "ollama") return "gửi dữ liệu ra ngoài máy";
-  if (!price) return "không rõ giá";
+/** Why a model or provider is in the "cannot be used" part of a list. */
+const SHORT: Record<string, string> = {
+  "ai-off": "AI đang tắt",
+  "provider-off": "hãng đang tắt",
+  "model-off": "bạn đã tắt",
+  "price-unknown": "chưa rõ giá",
+  "over-limit": "tính tiền, mà hạn mức tháng đang là 0",
+  "key-missing": "chưa có key",
+  "key-store-unavailable": "không đọc được kho khoá",
+  "bad-key": "key không đúng",
+  "no-credit": "tài khoản hết tiền",
+  "rate-limited": "hãng đang giới hạn số lần gọi",
+  "address-refused": "địa chỉ không được phép",
+  unreachable: "không kết nối được",
+};
+
+export function shortReason(problem: string): string {
+  return SHORT[problem] ?? "hãng đang gặp lỗi";
+}
+
+export function priceNote({ price, price_source: source, on_this_machine }: Model): string {
+  if (!price) return "chưa rõ giá";
   if (price.input === 0 && price.output === 0) return "miễn phí";
-  return `vào ${dollars(price.input)}, ra ${dollars(price.output)} mỗi triệu token`;
+  if (on_this_machine) return "miễn phí";
+  const from = { provider: "", user: ", giá bạn nhập", reference: ", giá tham khảo" };
+  return `vào ${dollars(price.input)}, ra ${dollars(price.output)} mỗi triệu token${from[source ?? "provider"]}`;
+}
+
+export function modelNote(model: Model): string {
+  const place = model.on_this_machine ? "chạy trên máy này" : "gửi dữ liệu ra ngoài";
+  return `${place}, ${priceNote(model)}`;
+}
+
+/** Every typed word must appear somewhere, in any order. */
+export function matches(search: string, ...texts: string[]): boolean {
+  const text = texts.join(" ").toLowerCase();
+  return search.toLowerCase().split(/\s+/).every((word) => text.includes(word));
 }

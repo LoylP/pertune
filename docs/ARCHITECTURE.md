@@ -31,7 +31,7 @@ web ---> api ---> collect ---> cards ---> store <--- learn, tasks
 | `api` | API, phiên, kiểm tra Host và Origin | 127.0.0.1 | Có |
 | `collect` | Chạy engine, gọi API xếp hạng, chuẩn hoá thành `Item` | Có | Không |
 | `cards` | Gộp trùng, gom câu chuyện, xếp hạng, tạo thẻ | Qua `llm` | Chỉ ở phần xếp hạng, tách khỏi phần gọi LLM |
-| `llm` | Cổng LLM duy nhất, giữ key | Chỉ hãng đã cấu hình | Không |
+| `llm` | Cổng LLM duy nhất, giữ key | Hãng đã cấu hình, và bảng giá công khai models.dev | Không |
 | `learn` | Quan sát, phát hiện lệch, đề xuất | Không | Có |
 | `tasks` | Task, ý tưởng, so khớp | Không | Có |
 | `labels` | Nhãn PUBLIC, TOPIC, PRIVATE dùng chung ([quyết định 0001](decisions/0001-module-labels.md)) | Không | Không |
@@ -50,7 +50,8 @@ Không phần nào có đủ ba khả năng: đọc dữ liệu riêng tư, đ�
 | PRIVATE | Hành vi, mục tiêu, task, ý tưởng, sở thích | Không | Không, đến khi có quyết định mới |
 
 - Cổng LLM từ chối trước khi mở kết nối nếu nhãn thiếu hoặc không hợp. Model dự phòng chịu cùng quy tắc.
-- Gemini miễn phí chỉ nhận PUBLIC, vì Google có thể dùng dữ liệu gói này để cải thiện sản phẩm.
+- Mọi hãng trên mạng trừ OpenRouter chỉ nhận PUBLIC. Riêng Gemini miễn phí: Google có thể dùng dữ liệu gói này để cải thiện sản phẩm.
+- Danh mục hãng nằm ở `llm/providers.json`. Giá tham khảo từ models.dev chỉ thành số, không bao giờ thành địa chỉ hay cấu hình.
 - OpenRouter: gửi `provider.zdr: true` và `provider.data_collection: "deny"` khi có dữ liệu TOPIC.
 - Câu "vì sao hiện cho bạn" tạo trên máy bằng quy tắc.
 - Câu tìm kiếm phải ra Internet, nên app hiện nội dung trước khi gửi.

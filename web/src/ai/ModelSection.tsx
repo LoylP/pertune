@@ -1,73 +1,88 @@
-import { useState, type FormEvent } from "react";
+import { useState } from "react";
 
-import { ai, type AiSettings, type TryResult } from "../api/ai";
-import { Button, Field, Problem, Section } from "../ui";
-import { dollars, explain, KIND_NAMES, parseDollars } from "./text";
+import { ai, type AiSettings, type Choice, type Models, type TryResult } from "../api/ai";
+import { Button, Problem, Section } from "../ui";
+import type { Props } from "./AiSection";
+import { ModelPicker } from "./ModelPicker";
+import { dollars, explain, shortReason } from "./text";
 import { useAction } from "./useAction";
 
-type Props = {
-  settings: AiSettings;
-  update: (settings: AiSettings) => void;
-  onCall: () => void;
-};
-
-export function ModelSection({ settings, update, onCall }: Props) {
-  const { default_model: chosen, providers } = settings;
-  const provider = providers.find(({ id }) => id === chosen?.provider_id);
+export function ModelSection({ settings, update, state, onCall }: Props & { onCall: () => void }) {
+  const { problem, run } = useAction();
+  const { models, connecting } = state;
+  const chosen = settings.default_model;
+  if (!models) return null;
+  const trouble = chosen && !connecting.has(chosen.provider_id) && defaultTrouble(models, chosen);
 
   return (
-    <Section id="model" title="Model đang dùng">
-      {provider && chosen ? (
-        <>
-          <p className="mt-2 wrap-anywhere">
-            <strong>{chosen.model}</strong> của {KIND_NAMES[provider.kind]}
-          </p>
-          <TryModel key={`${provider.id} ${chosen.model}`} onCall={onCall} />
-          {!provider.free && provider.kind !== "openrouter" && (
-            <PriceForm
-              key={`price ${provider.id} ${chosen.model}`}
-              providerId={provider.id}
-              model={chosen.model}
-              price={settings.declared_price}
-              local={provider.kind === "ollama"}
-              update={update}
-            />
-          )}
-        </>
-      ) : (
-        <p className="mt-2">
-          Chưa chọn model nào. Thêm một hãng ở trên, rồi chọn từ danh sách hiện ra.
-        </p>
-      )}
+    <Section id="model" title="Model">
+      <div className="mt-3">
+        <ModelPicker
+          label="Model mặc định"
+          models={models}
+          chosen={chosen}
+          choose={(choice) => void run(() => ai.setDefault(choice), update)}
+        />
+      </div>
+      {trouble && <Problem>Model mặc định không dùng được: {trouble}. Hãy chọn model khác.</Problem>}
+      {problem && <Problem>{explain(problem)}</Problem>}
+      <TryModel models={models} settings={settings} onCall={onCall} />
     </Section>
   );
 }
 
-function TryModel({ onCall }: { onCall: () => void }) {
-  const { busy, problem, run } = useAction();
-  const [result, setResult] = useState<TryResult>();
+function defaultTrouble(models: Models, chosen: Choice): string | undefined {
+  const provider = models.providers.find(({ provider_id }) => provider_id === chosen.provider_id);
+  if (!provider) return undefined;
+  if (provider.problem) return shortReason(provider.problem);
+  if (!provider.loaded) return undefined;
+  const model = provider.models.find(({ id }) => id === chosen.model);
+  if (!model) return "hãng không còn model này";
+  return model.problem ? shortReason(model.problem) : undefined;
+}
 
-  async function start() {
+function TryModel(props: { models: Models; settings: AiSettings; onCall: () => void }) {
+  const { models, settings, onCall } = props;
+  const { busy, problem, run } = useAction();
+  const [other, setOther] = useState<Choice>();
+  const [result, setResult] = useState<TryResult>();
+  // Forget a choice whose provider has been removed.
+  const known = models.providers.some(({ provider_id }) => provider_id === other?.provider_id);
+  const chosen = (known && other) || settings.default_model;
+
+  async function start(choice: Choice) {
     setResult(undefined);
-    await run(ai.tryModel, setResult);
+    await run(() => ai.tryModel(choice), setResult);
     onCall();
   }
 
   return (
-    <div className="mt-4">
-      <Button onClick={() => void start()} disabled={busy}>
-        Thử model
-      </Button>
-      {!result && (
-        <span className="ml-3 text-base text-muted">
-          {busy ? "Đang chờ trả lời, có thể mất một hai phút…" : "Gửi một câu mẫu công khai."}
-        </span>
-      )}
+    <div className="mt-6">
+      <ModelPicker
+        label="Model để thử, không đổi model mặc định"
+        models={models}
+        chosen={chosen}
+        choose={(choice) => {
+          setResult(undefined);
+          setOther(choice);
+        }}
+        disabled={busy}
+      />
+      <div className="mt-3">
+        <Button onClick={() => chosen && void start(chosen)} disabled={busy || !chosen}>
+          Thử model
+        </Button>
+        {!result && (
+          <span className="ml-3 text-base text-muted">
+            {busy ? "Đang chờ trả lời, có thể mất một hai phút…" : "Gửi một câu mẫu công khai."}
+          </span>
+        )}
+      </div>
       {problem && <Problem>{explain(problem)}</Problem>}
       <div role="status">
         {result && (
           <dl className="mt-3 border-l-2 border-rule pl-4 text-base">
-            <dt className="text-muted">Đã gửi</dt>
+            <dt className="text-muted">Đã gửi tới {result.model}</dt>
             <dd>{result.prompt}</dd>
             <dt className="mt-2 text-muted">Trả lời</dt>
             <dd className="whitespace-pre-wrap wrap-anywhere">{result.answer}</dd>
@@ -80,59 +95,5 @@ function TryModel({ onCall }: { onCall: () => void }) {
         )}
       </div>
     </div>
-  );
-}
-
-function PriceForm(props: {
-  providerId: string;
-  model: string;
-  price: AiSettings["declared_price"];
-  local: boolean;
-  update: Props["update"];
-}) {
-  const { price } = props;
-  const { busy, problem, run } = useAction();
-  const [invalid, setInvalid] = useState(false);
-  const shown = (amount?: number) => (amount === undefined ? "" : String(amount / 1_000_000));
-
-  function save(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    const form = new FormData(event.currentTarget);
-    const input = parseDollars(String(form.get("input")));
-    const output = parseDollars(String(form.get("output")));
-    setInvalid(input === null || output === null);
-    if (input === null || output === null) return;
-    void run(
-      () => ai.declarePrice(props.providerId, { model: props.model, input, output }),
-      props.update,
-    );
-  }
-
-  return (
-    <details className="mt-4 text-base">
-      <summary className="cursor-pointer">
-        {price
-          ? `Giá bạn đã khai: vào ${dollars(price.input)}, ra ${dollars(price.output)} mỗi triệu token`
-          : "Khai giá của model này"}
-      </summary>
-      <p className="mt-2 text-muted">
-        {props.local
-          ? "Chỉ cần với model Ollama trên mây. Model chạy trên máy này không tính tiền."
-          : "Hãng không cho Pertune biết giá. Xem bảng giá của hãng rồi nhập vào đây, tính bằng USD cho một triệu token."}
-      </p>
-      <form onSubmit={save} className="mt-2">
-        <div className="grid grid-cols-2 gap-3">
-          <Field label="Giá đầu vào" name="input" inputMode="decimal" defaultValue={shown(price?.input)} required />
-          <Field label="Giá đầu ra" name="output" inputMode="decimal" defaultValue={shown(price?.output)} required />
-        </div>
-        <div className="mt-2">
-          <Button type="submit" disabled={busy}>
-            Lưu giá
-          </Button>
-        </div>
-      </form>
-      {invalid && <Problem>Giá phải là một số, ví dụ 0,3.</Problem>}
-      {problem && <Problem>{explain(problem)}</Problem>}
-    </details>
   );
 }

@@ -4,7 +4,7 @@ from pathlib import Path
 
 import pytest
 
-from pertune.store import AiStore, Database, NewCall, ProviderRow
+from pertune.store import AiStore, Database, ModelRow, NewCall, ProviderRow
 from pertune.store import ai as ai_module
 from pertune.store.migrations import MIGRATIONS
 
@@ -109,3 +109,39 @@ def test_calls_from_the_previous_version_are_sorted_correctly(tmp_path: Path) ->
             )
     (line,) = AiStore(Database(tmp_path)).usage("2026-12")
     assert (line.calls, line.blocked, line.purpose) == (1, 1, "try")
+
+
+def test_everything_from_the_previous_version_survives(tmp_path: Path) -> None:
+    old = Database(tmp_path, MIGRATIONS[:3])
+    with old.transaction() as db:
+        for kind in ("gemini", "custom"):
+            db.execute(
+                "INSERT INTO providers VALUES (?, ?, 'https://ai.example/v1', 1, 1, 0)",
+                (kind, kind),
+            )
+        db.execute("INSERT INTO declared_prices VALUES ('gemini', 'm', 1, 2)")
+        db.execute("INSERT INTO settings VALUES ('default_provider', 'gemini')")
+        db.execute("INSERT INTO settings VALUES ('default_model', 'm')")
+        db.execute(
+            """INSERT INTO llm_calls (started_at, month, provider_kind, model, label, outcome,
+               cost, estimated) VALUES ('t', '2026-12', 'gemini', 'm', 'public', 'ok', 0, 0)"""
+        )
+    store = AiStore(Database(tmp_path))
+    gemini, custom = store.providers()
+    assert (gemini.catalog, gemini.name, gemini.has_key) == ("gemini", "Gemini", True)
+    assert (custom.catalog, custom.name) == ("custom", "https://ai.example/v1")
+    assert store.default_model() == ("gemini", "m")
+    assert store.declared_price("gemini", "m") == (1, 2)
+    assert store.usage("2026-12")[0].provider_name == "Gemini"
+
+
+def test_a_late_answer_for_an_old_address_is_ignored(store: AiStore) -> None:
+    asked = ProviderRow("p1", "custom", "https://one.example", True, False, False)
+    store.save_provider(asked)
+    store.save_provider(ProviderRow("p1", "custom", "https://two.example", True, False, False))
+    store.save_models(asked, [ModelRow("m", "m", None, False)])
+    store.save_problem(asked, "bad-key")
+    assert store.models("p1") == []
+    assert store.providers()[0].problem is None
+    store.delete_provider("p1")
+    store.save_models(asked, [ModelRow("m", "m", None, False)])

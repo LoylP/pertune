@@ -45,4 +45,42 @@ MIGRATIONS: tuple[Migration, ...] = (
            'label-refused', 'price-unknown', 'over-limit', 'key-missing',
            'key-store-unavailable')""",
     ),
+    (
+        # Which entry of the provider list it came from, and what the user calls it.
+        "ALTER TABLE providers ADD COLUMN catalog TEXT NOT NULL DEFAULT 'custom'",
+        "ALTER TABLE providers ADD COLUMN name TEXT NOT NULL DEFAULT ''",
+        # When its models were last asked for, and what went wrong then.
+        "ALTER TABLE providers ADD COLUMN loaded_at REAL",
+        "ALTER TABLE providers ADD COLUMN problem TEXT",
+        """UPDATE providers SET catalog = kind, name = CASE kind WHEN 'gemini' THEN 'Gemini'
+           WHEN 'openrouter' THEN 'OpenRouter' WHEN 'ollama' THEN 'Ollama' ELSE base_url END""",
+        # The log keeps the name, so it stays readable after a provider is removed.
+        "ALTER TABLE llm_calls ADD COLUMN provider_name TEXT NOT NULL DEFAULT ''",
+        """UPDATE llm_calls SET provider_name = CASE provider_kind WHEN 'gemini' THEN 'Gemini'
+           WHEN 'openrouter' THEN 'OpenRouter' WHEN 'ollama' THEN 'Ollama'
+           ELSE 'Địa chỉ tuỳ chỉnh' END""",
+        """CREATE TABLE models (
+            provider_id TEXT NOT NULL REFERENCES providers (id) ON DELETE CASCADE,
+            model TEXT NOT NULL,
+            name TEXT NOT NULL,
+            input INTEGER,
+            output INTEGER,
+            on_this_machine INTEGER NOT NULL,
+            PRIMARY KEY (provider_id, model)
+        ) STRICT""",
+        # Only what the user turned off, so new models are on by themselves.
+        """CREATE TABLE models_off (
+            provider_id TEXT NOT NULL REFERENCES providers (id) ON DELETE CASCADE,
+            model TEXT NOT NULL,
+            PRIMARY KEY (provider_id, model)
+        ) STRICT""",
+        """CREATE TABLE reference_prices (
+            source TEXT NOT NULL,
+            model TEXT NOT NULL,
+            input INTEGER,
+            output INTEGER,
+            writes_text INTEGER NOT NULL,
+            PRIMARY KEY (source, model)
+        ) STRICT""",
+    ),
 )

@@ -16,9 +16,13 @@ export function Button(props: ComponentProps<"button">) {
     <button
       type="button"
       {...props}
-      className="cursor-pointer rounded border border-ink px-3 py-1 text-base font-medium disabled:cursor-default disabled:border-rule disabled:text-muted"
+      className="shrink-0 cursor-pointer rounded border border-ink px-3 py-1 text-base font-medium disabled:cursor-default disabled:border-rule disabled:text-muted"
     />
   );
+}
+
+export function Link(props: ComponentProps<"a">) {
+  return <a {...props} className="underline underline-offset-4" />;
 }
 
 export function Field(props: ComponentProps<"input"> & { label: string }) {

@@ -3,7 +3,7 @@ import { useCallback, useEffect, useState } from "react";
 import { ai, type AiSettings, type Call, type UsageLine, type UsageReport } from "../api/ai";
 import { NoSession } from "../NoSession";
 import { Problem, Section } from "../ui";
-import { dollars, explain, KIND_NAMES, monthName, outcome, PURPOSE_NAMES } from "./text";
+import { dollars, explain, monthName, outcome, PURPOSE_NAMES } from "./text";
 
 type Loaded = { report: UsageReport; settings: AiSettings; calls: Call[] };
 
@@ -87,11 +87,11 @@ function Report({ report, settings, calls, choose }: Loaded & { choose: (month: 
           <Section id="by-model" title="Theo model">
             <Table
               first="Model"
-              rows={group(lines, (line) => `${line.provider_kind} ${line.model}`)}
+              rows={group(lines, (line) => `${line.provider_name} ${line.model}`)}
               name={(line) => (
                 <>
                   {line.model}
-                  <span className="block text-muted">{KIND_NAMES[line.provider_kind]}</span>
+                  <span className="block text-muted">{line.provider_name}</span>
                 </>
               )}
             />
@@ -152,7 +152,7 @@ function Table(props: {
         </thead>
         <tbody>
           {props.rows.map((line) => (
-            <tr key={`${line.provider_kind} ${line.model} ${line.purpose}`} className="border-b border-rule">
+            <tr key={`${line.provider_name} ${line.model} ${line.purpose}`} className="border-b border-rule">
               <th scope="row" className="min-w-32 py-2 text-left align-top font-normal wrap-anywhere">
                 {props.name(line)}
               </th>
@@ -181,7 +181,7 @@ function Log({ calls }: { calls: Call[] }) {
             <span className={call.outcome === "ok" ? "" : "text-alert"}>{outcome(call.outcome)}</span>
             <span className="block text-muted">
               {new Date(call.started_at).toLocaleString("vi-VN")} · {PURPOSE_NAMES[call.purpose]} ·{" "}
-              {KIND_NAMES[call.provider_kind]} · {call.model} · {cost(call)}
+              {call.provider_name} · {call.model} · {cost(call)}
             </span>
           </li>
         ))}

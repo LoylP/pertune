@@ -7,6 +7,7 @@ class Reason(StrEnum):
     # Refused before anything was sent
     AI_OFF = "ai-off"
     PROVIDER_OFF = "provider-off"
+    MODEL_OFF = "model-off"
     LABEL_REFUSED = "label-refused"
     PRICE_UNKNOWN = "price-unknown"
     OVER_LIMIT = "over-limit"

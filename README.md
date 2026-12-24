@@ -4,7 +4,7 @@
 
 Pertune biến những gì đang xảy ra trong AI thành quyết định và hành động cho riêng bạn, trong khoảng 5 phút mỗi ngày.
 
-> Trạng thái: đang làm M1. Đã có Settings để kết nối và thử AI, chưa thu thập tin. Xem [lộ trình](docs/PRODUCT.md#lộ-trình).
+> Trạng thái: đã xong M1. Đã có Settings để kết nối và thử AI, chưa thu thập tin. Xem [lộ trình](docs/PRODUCT.md#lộ-trình).
 
 ## Chạy thử
 
@@ -24,11 +24,15 @@ Dữ liệu nằm ngoài repo: `~/Library/Application Support/pertune/` trên ma
 
 ## Kết nối AI
 
-Vào **Settings** và thêm một hãng. Nhập địa chỉ hoặc key xong, danh sách model tự hiện ra: chọn một model rồi bấm **Thử model**.
+Vào **Settings**, chọn một hãng trong mục **Thêm hãng**, nhập key rồi bấm **Kết nối**. Model của hãng tự hiện ra. Mọi chỗ cần chọn model đều liệt kê model đang dùng được của tất cả hãng đã kết nối.
 
-- **Ollama:** không cần key. Cài và mở [Ollama](https://ollama.com/) trước. Model có chữ `cloud` gửi dữ liệu ra ngoài máy; Settings ghi rõ model nào như vậy.
-- **Gemini, OpenRouter:** cần key. Hạn mức ban đầu là 0 USD, nên chỉ model miễn phí chạy được cho đến khi bạn nâng hạn mức.
-- **Địa chỉ khác:** dịch vụ bất kỳ tương thích OpenAI, qua HTTPS hoặc trên chính máy này.
+- **Trên máy:** Ollama hoặc LM Studio, không cần key. Mở chương trình đó trước. Model Ollama có chữ `cloud` gửi dữ liệu ra ngoài máy; Settings ghi rõ model nào như vậy.
+- **Trên mạng:** OpenAI, Anthropic, Gemini, OpenRouter, DeepSeek và nhiều hãng khác. Hạn mức ban đầu là 0 USD, nên model tính tiền chỉ chạy được khi bạn nâng hạn mức.
+- **Hãng khác:** nơi bất kỳ tương thích OpenAI, qua HTTPS hoặc trên chính máy này.
+
+Nhiều hãng không cho biết giá qua API. Khi đó Pertune dùng giá tham khảo từ [models.dev](https://models.dev), có thể sai, và bạn sửa được. Pertune chỉ tải danh sách chung, không gửi tên hãng hay model bạn dùng.
+
+Muốn thêm một hãng vào danh mục: thêm một dòng vào `backend/src/pertune/llm/providers.json`.
 
 Trang **Mức dùng AI** cho xem token và chi phí theo tháng, theo từng model và từng việc.
 
