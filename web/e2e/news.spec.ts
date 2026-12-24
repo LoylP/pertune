@@ -11,8 +11,8 @@ test("news arrives although one source fails, and can be searched", async ({ pag
     if (new URL(request.url()).origin !== pertune.url) outside.push(request.url());
   });
   await page.goto(pertune.launchUrl);
-  await expect(page.getByText("Chưa lấy tin lần nào.")).toBeVisible();
   await open(page, "Tin mới");
+  await expect(page.getByText("Chưa tải lần nào.")).toBeVisible();
   await expect(page.getByText(/Chưa có tin nào/)).toBeVisible();
 
   const collect = page.getByRole("button", { name: "Lấy tin ngay" });

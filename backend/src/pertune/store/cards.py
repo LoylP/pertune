@@ -1,0 +1,151 @@
+"""The profile, the cards that were shown, and what the user did with them. All private."""
+
+import json
+import sqlite3
+from collections.abc import Sequence
+from dataclasses import dataclass
+from typing import Any, Literal
+
+from pertune.store.database import Database
+
+Mark = Literal["opened", "skipped", "followed", "briefed"]
+
+
+@dataclass(frozen=True)
+class NewCard:
+    keys: list[str]
+    link: str
+    title: str
+    excerpt: str
+    sources: list[str]
+    published_at: float
+    dated: bool
+    need: str
+    why: str
+    detail: str
+
+
+@dataclass(frozen=True)
+class CardRow(NewCard):
+    id: int
+    day: str
+    skipped: bool
+    followed: bool
+
+
+@dataclass(frozen=True)
+class Activity:
+    days: int
+    shown: int
+    opened: int
+    briefed: int
+
+
+class CardStore:
+    def __init__(self, database: Database) -> None:
+        self._database = database
+
+    def profile(self) -> Any | None:
+        with self._database.transaction() as db:
+            row = db.execute("SELECT content FROM profile").fetchone()
+        return json.loads(row["content"]) if row else None
+
+    def save_profile(self, content: Any) -> None:
+        with self._database.transaction() as db:
+            db.execute("INSERT OR REPLACE INTO profile VALUES (1, ?)", (json.dumps(content),))
+
+    def forget(self) -> None:
+        """The profile, every card and everything done with them."""
+        with self._database.transaction() as db:
+            db.execute("PRAGMA secure_delete = ON")
+            db.execute("DELETE FROM profile")
+            db.execute("DELETE FROM cards")
+
+    def add_day(self, day: str, cards: Sequence[NewCard]) -> None:
+        """Does nothing when this day already has its cards."""
+        with self._database.transaction() as db:
+            if db.execute("SELECT 1 FROM cards WHERE day = ?", (day,)).fetchone():
+                return
+            db.executemany(
+                """INSERT INTO cards (day, place, keys, link, title, excerpt, sources,
+                     published_at, dated, need, why, detail)
+                   VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""",
+                [
+                    (
+                        day,
+                        place,
+                        json.dumps(card.keys),
+                        card.link,
+                        card.title,
+                        card.excerpt,
+                        json.dumps(card.sources),
+                        card.published_at,
+                        card.dated,
+                        card.need,
+                        card.why,
+                        card.detail,
+                    )
+                    for place, card in enumerate(cards)
+                ],
+            )
+
+    def day(self, day: str) -> list[CardRow]:
+        return self._cards("day = ? ORDER BY place", (day,))
+
+    def card(self, card_id: int) -> CardRow | None:
+        return next(iter(self._cards("id = ?", (card_id,))), None)
+
+    def followed(self) -> list[CardRow]:
+        return self._cards("followed_at IS NOT NULL ORDER BY followed_at DESC", ())
+
+    def before(self, day: str, limit: int) -> list[CardRow]:
+        return self._cards("day < ? ORDER BY day DESC, place LIMIT ?", (day, limit))
+
+    def shown_keys(self) -> set[str]:
+        with self._database.transaction() as db:
+            rows = db.execute("SELECT DISTINCT value FROM cards, json_each(cards.keys)").fetchall()
+        return {row[0] for row in rows}
+
+    def mark(self, card_id: int, mark: Mark, at: float | None) -> None:
+        """The first time counts. None takes the mark away."""
+        column = f"{mark}_at"
+        with self._database.transaction() as db:
+            db.execute(
+                f"UPDATE cards SET {column} = iif(? IS NULL, NULL, ifnull({column}, ?)) "  # noqa: S608
+                "WHERE id = ?",
+                (at, at, card_id),
+            )
+
+    def activity(self, since_day: str) -> Activity:
+        with self._database.transaction() as db:
+            row = db.execute(
+                """SELECT count(DISTINCT iif(opened_at OR skipped_at OR followed_at OR briefed_at,
+                       day, NULL)), count(*), count(opened_at), count(briefed_at)
+                   FROM cards WHERE day >= ?""",
+                (since_day,),
+            ).fetchone()
+        return Activity(*row)
+
+    def _cards(self, where: str, values: tuple[Any, ...]) -> list[CardRow]:
+        with self._database.transaction() as db:
+            rows = db.execute(f"SELECT * FROM cards WHERE {where}", values).fetchall()  # noqa: S608
+        return [_card(row) for row in rows]
+
+
+def _card(row: sqlite3.Row) -> CardRow:
+    return CardRow(
+        keys=json.loads(row["keys"]),
+        link=row["link"],
+        title=row["title"],
+        excerpt=row["excerpt"],
+        sources=json.loads(row["sources"]),
+        published_at=row["published_at"],
+        dated=bool(row["dated"]),
+        need=row["need"],
+        why=row["why"],
+        detail=row["detail"],
+        id=row["id"],
+        day=row["day"],
+        skipped=row["skipped_at"] is not None,
+        followed=row["followed_at"] is not None,
+    )

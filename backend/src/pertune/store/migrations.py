@@ -141,4 +141,64 @@ MIGRATIONS: tuple[Migration, ...] = (
         # Ask for everything again, so recent articles get their mark.
         "UPDATE sources SET etag = NULL, modified = NULL",
     ),
+    (
+        # The longer text some feeds carry, for writing cards. Never exported.
+        "ALTER TABLE news ADD COLUMN body TEXT NOT NULL DEFAULT ''",
+        "UPDATE sources SET etag = NULL, modified = NULL",
+        # What the user told Pertune about themselves, as JSON. Private.
+        """CREATE TABLE profile (
+            id INTEGER PRIMARY KEY CHECK (id = 1),
+            content TEXT NOT NULL
+        ) STRICT""",
+        # Cards as they were shown, so they outlive the news. Times are what the user did. Private.
+        """CREATE TABLE cards (
+            id INTEGER PRIMARY KEY,
+            day TEXT NOT NULL,
+            place INTEGER NOT NULL,
+            keys TEXT NOT NULL,
+            link TEXT NOT NULL,
+            title TEXT NOT NULL,
+            excerpt TEXT NOT NULL,
+            sources TEXT NOT NULL,
+            published_at REAL NOT NULL,
+            dated INTEGER NOT NULL,
+            need TEXT NOT NULL,
+            why TEXT NOT NULL,
+            detail TEXT NOT NULL,
+            opened_at REAL,
+            skipped_at REAL,
+            followed_at REAL,
+            briefed_at REAL,
+            UNIQUE (day, place)
+        ) STRICT""",
+        # Made from public news only, the same for everyone. Without a title: tried, not usable.
+        """CREATE TABLE written (
+            key TEXT PRIMARY KEY,
+            title TEXT,
+            point TEXT,
+            model TEXT NOT NULL,
+            at REAL NOT NULL
+        ) STRICT""",
+        """CREATE TABLE stories (
+            id INTEGER PRIMARY KEY,
+            at REAL NOT NULL,
+            model TEXT NOT NULL,
+            content TEXT NOT NULL
+        ) STRICT""",
+        """CREATE TABLE ai_jobs (
+            job TEXT PRIMARY KEY,
+            enabled INTEGER NOT NULL DEFAULT 0,
+            provider_id TEXT,
+            model TEXT,
+            last_at REAL,
+            problem TEXT
+        ) STRICT""",
+        """CREATE TABLE grades (
+            job TEXT NOT NULL,
+            provider_id TEXT NOT NULL REFERENCES providers (id) ON DELETE CASCADE,
+            model TEXT NOT NULL,
+            content TEXT NOT NULL,
+            PRIMARY KEY (job, provider_id, model)
+        ) STRICT""",
+    ),
 )

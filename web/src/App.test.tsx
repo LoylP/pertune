@@ -8,7 +8,11 @@ type Answers = Record<string, () => Response>;
 
 const running: Answers = {
   "/api/status": () => Response.json({ name: "Pertune", version: "9.8.7" }),
+  "/api/today": () =>
+    Response.json({ state: "welcome", day: "2026-01-02", news_at: null, cards: [] }),
+  "/api/pipelines": () => Response.json([]),
 };
+const HOME = { name: "Hôm nay", level: 1 } as const;
 
 function answer(answers: Answers) {
   const fetch = vi.fn(async (input: Request | string) => {
@@ -38,7 +42,8 @@ function system(disk_encryption: string): Answers {
       Response.json({ providers: [], prices_at: null, prices_stale: false }),
     "/api/ai/calls": () => Response.json([]),
     "/api/sources": () => Response.json([]),
-    "/api/pipelines": () => Response.json([]),
+    "/api/profile": () => Response.json({ profile: null }),
+    "/api/writing": () => Response.json({ jobs: [], grading: null, per_day: 24 }),
     "/api/system": () => Response.json({ data_dir: "/home/demo/pertune", disk_encryption }),
   };
 }
@@ -53,12 +58,19 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-test("shows the version and is honest about what is missing", async () => {
+test("asks a new user to introduce themselves instead of making up cards", async () => {
   answer(running);
   render(<App />);
-  expect(await screen.findByText("Đang chạy")).toBeTruthy();
-  expect(screen.getByText("Phiên bản 9.8.7")).toBeTruthy();
-  expect(screen.getByText(/chưa có thẻ/)).toBeTruthy();
+  expect(await screen.findByRole("link", { name: "Bắt đầu" })).toBeTruthy();
+  expect(screen.getByRole("heading", HOME)).toBeTruthy();
+  expect(screen.queryByText("Hết thẻ hôm nay.")).toBeNull();
+});
+
+test("Settings shows that Pertune runs, and its version", async () => {
+  window.location.hash = "#/settings";
+  answer(system("on"));
+  render(<App />);
+  expect(await screen.findByText("Pertune đang chạy, phiên bản 9.8.7")).toBeTruthy();
 });
 
 test.each<[string, Answers]>([
@@ -69,7 +81,7 @@ test.each<[string, Answers]>([
   render(<App />);
   expect(await screen.findByText("Mất kết nối")).toBeTruthy();
   expect(screen.getByText("make app")).toBeTruthy();
-  expect(screen.queryByText("Đang chạy")).toBeNull();
+  expect(screen.queryByRole("heading", HOME)).toBeNull();
 });
 
 test("recovers when the user tries again", async () => {
@@ -78,7 +90,7 @@ test("recovers when the user tries again", async () => {
   const retry = await screen.findByRole("button", { name: "Thử lại" });
   answer(running);
   fireEvent.click(retry);
-  expect(await screen.findByText("Đang chạy")).toBeTruthy();
+  expect(await screen.findByRole("heading", HOME)).toBeTruthy();
 });
 
 test.each([

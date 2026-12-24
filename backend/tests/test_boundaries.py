@@ -39,6 +39,8 @@ VIOLATIONS: list[tuple[str, dict[str, str]]] = [
     ("ranking-has-no-llm", {"cards/rank": "import pertune.llm"}),
     ("writing-has-no-private-data", {"cards/write": "import pertune.learn"}),
     ("mcp-stands-alone", {"mcp": "import pertune.store"}),
+    ("ai-jobs-know-no-user", {"api/writing": "from pertune.store.cards import CardStore"}),
+    ("ai-jobs-know-no-user", {"api/writing": "from pertune.cards.rank import Profile"}),
     ("mcp-opens-no-connections", {"mcp": "import httpx2"}),
     ("mcp-opens-no-connections", {"mcp": "import subprocess"}),
     ("labels-stay-neutral", {"labels": "import pertune.store"}),
@@ -99,7 +101,8 @@ def test_current_code_respects_every_boundary(copy: Path) -> None:
 )
 def test_violation_is_caught(copy: Path, contract: str, edits: dict[str, str]) -> None:
     for module, line in edits.items():
-        with (copy / "src" / "pertune" / module / "__init__.py").open("a") as file:
+        path = copy / "src" / "pertune" / module
+        with (path / "__init__.py" if path.is_dir() else path.with_suffix(".py")).open("a") as file:
             file.write(f"\n{line}\n")
 
     result = run_linter(copy)

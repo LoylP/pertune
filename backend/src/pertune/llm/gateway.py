@@ -40,6 +40,9 @@ class Purpose(StrEnum):
     """Every job that uses an LLM. Adding one here makes it visible on the usage page."""
 
     TRY = "try"
+    CARDS = "cards"
+    STORIES = "stories"
+    GRADE = "grade"
 
 
 @dataclass(frozen=True)

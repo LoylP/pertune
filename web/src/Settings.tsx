@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 
 import { AiSection } from "./ai/AiSection";
 import { type Failure, fetchSystem, type System } from "./api/client";
+import { ProfilePage, ProfileSection } from "./cards/Profile";
 import { ClaudeSection } from "./ClaudeSection";
 import { NewsSection } from "./news/NewsSection";
 import { PipelinesPage } from "./news/Pipelines";
@@ -9,7 +10,7 @@ import { SourcesPage } from "./news/Sources";
 import { NoSession } from "./NoSession";
 import { Problem, Section } from "./ui";
 
-export function Settings({ address }: { address: string }) {
+export function Settings({ address, version }: { address: string; version: string }) {
   const [system, setSystem] = useState<System | Failure>();
 
   const lost = useCallback(() => setSystem("no-session"), []);
@@ -24,7 +25,12 @@ export function Settings({ address }: { address: string }) {
 
   return (
     <>
-      {address === "#/settings" && <h1 className="text-2xl font-semibold">Settings</h1>}
+      {address === "#/settings" && (
+        <>
+          <h1 className="text-2xl font-semibold">Settings</h1>
+          <p className="text-base text-muted">Pertune đang chạy, phiên bản {version}</p>
+        </>
+      )}
       {system === undefined && <p className="mt-4">Đang tải…</p>}
       {system === "offline" && (
         <Problem>Không tải được Settings. Hãy tải lại trang.</Problem>
@@ -32,12 +38,17 @@ export function Settings({ address }: { address: string }) {
       {system === "no-session" && <NoSession />}
       {typeof system === "object" && (
         <>
-          {address === "#/settings/sources" ? (
+          {address === "#/settings/profile" ? (
+            <ProfilePage />
+          ) : address === "#/settings/sources" ? (
             <SourcesPage />
           ) : address === "#/settings/pipelines" ? (
             <PipelinesPage />
           ) : (
-            <AiSection address={address} lost={lost} />
+            <>
+              {address === "#/settings" && <ProfileSection />}
+              <AiSection address={address} lost={lost} />
+            </>
           )}
           {address === "#/settings" && (
             <>

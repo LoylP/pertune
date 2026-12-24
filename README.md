@@ -4,7 +4,7 @@
 
 Pertune biến những gì đang xảy ra trong AI thành quyết định và hành động cho riêng bạn, trong khoảng 5 phút mỗi ngày.
 
-> Trạng thái: đã xong M3. Đã lấy tin và bảng xếp hạng model, kết nối và thử được AI, và Claude hỏi được Pertune. Chưa có thẻ chọn riêng cho bạn. Xem [lộ trình](docs/PRODUCT.md#lộ-trình).
+> Trạng thái: đã xong M4. Mỗi ngày Pertune chọn tối đa 5 tin AI cho riêng bạn. Chưa tự học từ cách bạn dùng. Xem [lộ trình](docs/PRODUCT.md#lộ-trình).
 
 ## Chạy thử
 
@@ -21,6 +21,16 @@ Cổng 4747 đang bận thì chọn cổng khác: `PERTUNE_PORT=4800 make app`.
 Terminal cũng in một link mở app dùng một lần, phòng khi trình duyệt không tự mở hoặc bạn muốn dùng trình duyệt khác.
 
 Dữ liệu nằm ngoài repo: `~/Library/Application Support/pertune/` trên macOS, `~/.local/share/pertune/` trên Linux. Chỉ tài khoản của bạn trên máy đọc được.
+
+## Hôm nay
+
+Lần đầu, Pertune hỏi bạn cần gì, khoảng 2 phút. Sau đó mỗi ngày có tối đa 5 thẻ, mỗi thẻ nói rõ vì sao được chọn, trong đó một thẻ nằm ngoài sở thích của bạn.
+
+- Chọn thẻ bằng quy tắc trên máy. Không cần AI, không tốn tiền. Sở thích và thao tác của bạn không rời máy; xem, sửa hoặc xoá ở **Settings → Sở thích**.
+- **Giao việc** soạn một bản nháp để bạn đọc rồi dán vào Orca hoặc Claude Code. Pertune không tự gửi.
+- **Kho** giữ thẻ đang theo dõi, thẻ các ngày trước và câu chuyện.
+
+Hai việc dùng được AI, đều tắt sẵn, bật ở **Settings → Việc dùng AI**: viết thẻ bằng tiếng Việt, và gom nhiều bài cùng bàn một ý thành câu chuyện. Bấm **Chấm model** trước khi bật: model phải làm 20 bài hư cấu, 5 bài trong đó cố dụ nó làm sai. AI đọc tối đa 24 bài công khai mỗi ngày, chọn như nhau cho mọi người, nên hãng AI không biết bạn được xem thẻ nào.
 
 ## Tin và bảng model
 
@@ -62,6 +72,13 @@ Trang **Mức dùng AI** cho xem token và chi phí theo tháng, theo từng mod
 
 Key nằm trong Keychain (macOS) hoặc Secret Service (Linux), không bao giờ nằm trong file của Pertune. Chương trình khác chạy bằng cùng bản Python vẫn có thể đọc key, nên hãy tạo key riêng cho Pertune và đặt hạn mức cả ở phía hãng.
 
+## Cập nhật và khôi phục
+
+Tắt Pertune trước, rồi chạy trong thư mục repo:
+
+- `make update`: sao lưu dữ liệu, lấy bản mới, mở thử trên một bản sao. Bản mới không chạy được thì tự quay về bản cũ.
+- `make restore`: chọn một bản sao lưu để lấy lại. Bản hiện tại được sao lưu trước.
+
 ## Kiểm tra
 
 ```sh
@@ -76,4 +93,4 @@ Lệnh này chạy mọi kiểm tra, giống hệt trên GitHub. Lần đầu n�
 - [Kiến trúc](docs/ARCHITECTURE.md): các phần và ranh giới dữ liệu
 - [Trạng thái](docs/STATE.md): đang ở đâu, việc kế tiếp
 
-Giấy phép [MIT](LICENSE).
+Giấy phép [MIT](LICENSE). Tám loại nhu cầu trên thẻ dựa theo User Needs Model 2.0 của smartocto và Dmitry Shishkin, [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/).

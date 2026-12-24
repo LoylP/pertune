@@ -98,6 +98,18 @@ def test_busy_port_is_explained(web_dir: Path, port: int, address: str) -> None:
     assert "Traceback" not in errors
 
 
+def test_two_apps_do_not_share_the_data(web_dir: Path, port: int) -> None:
+    with pertune(web_dir, port):
+        wait_until_ready(port)
+        with main.bind(0) as free:
+            other = free.getsockname()[1]
+        with pertune(web_dir, other) as second:
+            _, errors = second.communicate(timeout=15)
+    assert second.returncode != 0
+    assert "Pertune đang mở với dữ liệu này" in errors
+    assert "Traceback" not in errors
+
+
 def test_listens_on_loopback_only(port: int) -> None:
     with main.bind(port) as listener:
         assert listener.getsockname() == ("127.0.0.1", port)

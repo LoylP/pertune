@@ -8,6 +8,7 @@ import { ProviderPage } from "./ProviderPage";
 import { Providers } from "./Providers";
 import { dollars, explain, parseDollars } from "./text";
 import { useAction } from "../useAction";
+import { WritingSection } from "./WritingSection";
 import { type ModelsState, useModels } from "./useModels";
 
 export type Props = {
@@ -57,6 +58,7 @@ export function AiSection({ address, lost }: { address: string; lost: () => void
       <Switch {...props} />
       <Providers {...props} />
       <ModelSection {...props} onCall={() => void refresh()} />
+      <WritingSection {...props} />
       <Limit {...props} />
     </>
   );
@@ -78,7 +80,8 @@ function Switch({ settings, update }: Props) {
         />
       </div>
       <p className="mt-2 text-base text-muted">
-        Hiện chỉ có nút Thử model dùng AI. Dữ liệu riêng tư của bạn không bao giờ được gửi
+        AI chỉ dùng cho viết thẻ và gom câu chuyện, khi bạn bật ở dưới, cùng nút Thử model và Chấm
+        model. Dữ liệu riêng tư của bạn không bao giờ được gửi
         cho AI, kể cả AI chạy trên máy này.
       </p>
       {problem && <Problem>{explain(problem)}</Problem>}

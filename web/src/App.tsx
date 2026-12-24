@@ -1,13 +1,13 @@
 import { useCallback, useEffect, useState, useSyncExternalStore } from "react";
 
+import { Library } from "./cards/Library";
+import { Today } from "./cards/Today";
+import { Welcome } from "./cards/Welcome";
 import { Usage } from "./ai/Usage";
 import { fetchStatus, type Status } from "./api/client";
 import { News } from "./news/News";
 import { Rankings } from "./news/Rankings";
-import { moment } from "./news/text";
-import { usePipelines } from "./news/usePipelines";
 import { Settings } from "./Settings";
-import { Link } from "./ui";
 
 const CHECK_EVERY_MS = 5000;
 
@@ -26,7 +26,7 @@ export function App() {
   const [status, setStatus] = useState<Status | null>();
   const address = useAddress();
   const page =
-    ["#/news", "#/models", "#/usage", "#/settings"].find((known) => address.startsWith(known)) ??
+    ["#/welcome", "#/library", "#/news", "#/models", "#/usage", "#/settings"].find((known) => address.startsWith(known)) ??
     "#/";
 
   const check = useCallback(async () => {
@@ -46,7 +46,10 @@ export function App() {
         <p className="text-4xl font-semibold tracking-tight">Pertune</p>
         <nav aria-label="Các trang" className="flex flex-wrap gap-x-6 gap-y-1 text-base">
           <NavLink href="#/" current={page === "#/"}>
-            Trang đầu
+            Hôm nay
+          </NavLink>
+          <NavLink href="#/library" current={page === "#/library"}>
+            Kho
           </NavLink>
           <NavLink href="#/news" current={page === "#/news"}>
             Tin mới
@@ -65,11 +68,13 @@ export function App() {
       <main className="mt-8">
         {status === undefined && <p>Đang kết nối…</p>}
         {status === null && <Disconnected retry={() => void check()} />}
-        {status && page === "#/" && <Home version={status.version} />}
+        {status && page === "#/" && <Today />}
+        {status && page === "#/welcome" && <Welcome />}
+        {status && page === "#/library" && <Library />}
         {status && page === "#/news" && <News />}
         {status && page === "#/models" && <Rankings address={address} />}
         {status && page === "#/usage" && <Usage />}
-        {status && page === "#/settings" && <Settings address={address} />}
+        {status && page === "#/settings" && <Settings address={address} version={status.version} />}
       </main>
     </div>
   );
@@ -84,40 +89,6 @@ function NavLink(props: { href: string; current: boolean; children: string }) {
     >
       {props.children}
     </a>
-  );
-}
-
-function Home({ version }: { version: string }) {
-  const pipeline = usePipelines().get("news");
-  const last = pipeline?.runs.find((run) => run.outcome === "ok" || run.outcome === "partial");
-  return (
-    <>
-      <h1 className="text-2xl font-semibold">Đang chạy</h1>
-      <p className="text-muted">Phiên bản {version}</p>
-      {pipeline && (
-        <p className="mt-4">
-          {last
-            ? `Lấy tin lần cuối lúc ${moment(last.started_at)}, thêm ${last.added} tin.`
-            : pipeline.running
-              ? "Đang lấy tin lần đầu, mất khoảng 10 giây."
-              : "Chưa lấy tin lần nào."}
-        </p>
-      )}
-      <ul className="mt-4 grid gap-2">
-        <li>
-          <Link href="#/news">Tin mới</Link>: tin gốc từ các nguồn bạn bật.
-        </li>
-        <li>
-          <Link href="#/models">Model mạnh</Link>: bảng xếp hạng theo từng loại việc.
-        </li>
-        <li>
-          <Link href="#/settings">Settings</Link>: nguồn tin, pipeline và AI.
-        </li>
-      </ul>
-      <p className="mt-6 text-base text-muted">
-        Pertune chưa chọn tin cho riêng bạn: chưa có thẻ, chưa tóm tắt.
-      </p>
-    </>
   );
 }
 

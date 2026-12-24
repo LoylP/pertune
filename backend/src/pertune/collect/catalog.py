@@ -16,6 +16,8 @@ class Preset(BaseModel):
     kind: Kind = "feed"
     enabled: bool = True
     words: list[str] = []
+    # What its articles usually offer a reader; see pertune.cards.article.
+    need: str = "update"
 
 
 class BoardInfo(BaseModel):

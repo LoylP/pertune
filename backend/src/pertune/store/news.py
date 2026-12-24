@@ -33,6 +33,7 @@ class NewNews:
     published_at: float
     dated: bool
     label: str
+    body: str = ""
 
 
 @dataclass(frozen=True)
@@ -43,6 +44,19 @@ class NewsRow:
     published_at: float
     dated: bool
     sources: list[str]
+
+
+@dataclass(frozen=True)
+class ArticleRow:
+    key: str
+    link: str
+    title: str
+    excerpt: str
+    body: str
+    published_at: float
+    dated: bool
+    source_ids: tuple[str, ...]
+    sources: tuple[str, ...]
 
 
 @dataclass(frozen=True)
@@ -175,11 +189,13 @@ class NewsStore:
                 db.execute(
                     # Once a source of Pertune has the article, use its text, so nothing from
                     # the user's own source is left in what may be shared.
-                    """INSERT INTO news (same, link, title, excerpt, published_at, dated, label)
-                       VALUES (?, ?, ?, ?, ?, ?, ?) ON CONFLICT (same) DO UPDATE SET
+                    """INSERT INTO news
+                         (same, link, title, excerpt, published_at, dated, label, body)
+                       VALUES (?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT (same) DO UPDATE SET
                          link = excluded.link, title = excluded.title,
                          excerpt = excluded.excerpt, published_at = excluded.published_at,
-                         dated = excluded.dated, label = excluded.label
+                         dated = excluded.dated, label = excluded.label,
+                         body = excluded.body
                        WHERE ? AND NOT EXISTS (SELECT 1 FROM news_sources
                                                WHERE news_id = news.id AND shareable = 1)""",
                     (
@@ -190,9 +206,16 @@ class NewsStore:
                         item.published_at,
                         item.dated,
                         item.label,
+                        item.body,
                         shareable,
                     ),
                 )
+                if shareable and item.body:
+                    # Articles from before longer texts were kept, or from a source without one.
+                    db.execute(
+                        "UPDATE news SET body = ? WHERE same = ? AND body = ''",
+                        (item.body, item.same),
+                    )
                 db.execute(
                     """INSERT INTO news_sources (news_id, source_id, shareable)
                        SELECT id, ?, ? FROM news WHERE same = ? ON CONFLICT DO UPDATE
@@ -204,6 +227,35 @@ class NewsStore:
     def delete_older(self, than: float) -> None:
         with self._database.transaction() as db:
             db.execute("DELETE FROM news WHERE published_at < ?", (than,))
+
+    def articles(self, since: float, *, public_only: bool) -> list[ArticleRow]:
+        """`public_only` leaves out everything that says something about the user."""
+        shared = "AND ns.shareable = 1 AND s.own = 0" if public_only else ""
+        label = "AND n.label = 'public'" if public_only else ""
+        with self._database.transaction() as db:
+            rows = db.execute(
+                f"""SELECT n.same, n.link, n.title, n.excerpt, n.body, n.published_at, n.dated,
+                      json_group_array(s.id) AS ids, json_group_array(s.name) AS names
+                    FROM news n JOIN news_sources ns ON ns.news_id = n.id
+                    JOIN sources s ON s.id = ns.source_id
+                    WHERE n.published_at >= ? {shared} {label}
+                    GROUP BY n.id ORDER BY n.same""",  # noqa: S608
+                (since,),
+            ).fetchall()
+        return [
+            ArticleRow(
+                row["same"],
+                row["link"],
+                row["title"],
+                row["excerpt"],
+                row["body"],
+                row["published_at"],
+                bool(row["dated"]),
+                tuple(sorted(json.loads(row["ids"]))),
+                tuple(sorted(json.loads(row["names"]))),
+            )
+            for row in rows
+        ]
 
     def news(self, source_id: str | None, search: str, skip: int, limit: int) -> list[NewsRow]:
         """Newest first. Every searched word must appear somewhere."""

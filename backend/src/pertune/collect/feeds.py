@@ -12,6 +12,7 @@ import feedparser  # pyright: ignore[reportMissingTypeStubs]
 
 from pertune import net
 from pertune.collect.model import (
+    MAX_BODY,
     MAX_EXCERPT,
     MAX_TITLE,
     CollectError,
@@ -117,6 +118,8 @@ def _entry(entry: Any, base: str, now: float) -> Item | None:
     title = shorten(title, MAX_TITLE) or shorten(excerpt, 80)
     if link is None or not title:
         return None
+    texts = [str(part.get("value") or "") for part in entry.get("content", [])]
+    full = plain(max([*texts, str(entry.get("summary") or "")], key=len), MAX_BODY)
     excerpt = excerpt.removeprefix(title).lstrip(" :.-–—")
     # Asking for a missing "updated" gives the published date, with a warning.
     found = next((entry[k] for k in ("published_parsed", "updated_parsed") if k in entry), None)
@@ -129,6 +132,7 @@ def _entry(entry: Any, base: str, now: float) -> Item | None:
         same=link[1],
         title=title,
         excerpt=excerpt,
+        body=full if len(full) > len(excerpt) else "",
         published_at=now if when is None else min(when, now),
         dated=when is not None,
     )

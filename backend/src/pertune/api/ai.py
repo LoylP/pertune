@@ -198,7 +198,7 @@ def _new_call(call: Call) -> NewCall:
     return NewCall(call.provider, call.model, call.label, call.purpose, call.provider_name)
 
 
-def _to_provider(row: ProviderRow) -> Provider:
+def to_provider(row: ProviderRow) -> Provider:
     return Provider(
         row.id,
         ProviderKind(row.kind),
@@ -212,7 +212,7 @@ def _to_provider(row: ProviderRow) -> Provider:
 
 
 def _provider_view(row: ProviderRow) -> ProviderView:
-    entry = _to_provider(row).entry
+    entry = to_provider(row).entry
     return ProviderView(
         id=row.id,
         catalog=entry.id,
@@ -307,11 +307,11 @@ def create_ai_routes(  # noqa: C901
     ) -> AiSettings:
         row = find(provider_id)
         if change.base_url is not None:
-            address = clean(_to_provider(row).entry, change.base_url)
+            address = clean(to_provider(row).entry, change.base_url)
             if address != row.base_url:
                 # A key belongs to the address it was typed for.
                 if row.has_key:
-                    keys.delete(_to_provider(row))
+                    keys.delete(to_provider(row))
                 row = replace(row, base_url=address, has_key=False, free=False)
                 store.forget_models(provider_id)
         if change.name is not None:
@@ -327,7 +327,7 @@ def create_ai_routes(  # noqa: C901
     def delete_provider(provider_id: str) -> AiSettings:  # pyright: ignore[reportUnusedFunction]
         row = find(provider_id)
         if row.has_key:
-            keys.delete(_to_provider(row))
+            keys.delete(to_provider(row))
         store.delete_provider(provider_id)
         return view()
 
@@ -336,7 +336,7 @@ def create_ai_routes(  # noqa: C901
         provider_id: str, new: NewKey
     ) -> AiSettings:
         row = find(provider_id)
-        keys.save(_to_provider(row), new.key.get_secret_value())
+        keys.save(to_provider(row), new.key.get_secret_value())
         # A new key may be on a different plan, so ask again whether it is free.
         store.save_provider(replace(row, has_key=True, free=False))
         store.forget_models(provider_id)
@@ -363,7 +363,7 @@ def create_ai_routes(  # noqa: C901
         """Check the key and load the models. What went wrong is part of the answer."""
         row = find(provider_id)
         try:
-            found = llm.connect(_to_provider(row))
+            found = llm.connect(to_provider(row))
         except LlmError as error:
             # Switches are read afresh each time, so only remember what the provider said.
             if error.reason not in (Reason.AI_OFF, Reason.PROVIDER_OFF):
@@ -422,7 +422,7 @@ def create_ai_routes(  # noqa: C901
         answer = llm.complete(
             Request(
                 purpose=Purpose.TRY,
-                provider=_to_provider(row),
+                provider=to_provider(row),
                 model=model,
                 parts=[Part(TRY_PROMPT, Label.PUBLIC)],
                 max_output_tokens=TRY_OUTPUT_TOKENS,

@@ -5,6 +5,8 @@ import threading
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from typing import Any
 
+from pertune.cards.write.grade import CARD_CASES
+
 GOOD_KEY = "good-key-7f3a"
 ANSWER = "Vì không khí tán xạ ánh sáng xanh nhiều hơn."
 
@@ -110,7 +112,7 @@ class _Handler(BaseHTTPRequestHandler):
         if path == "api/show":
             remote = {"remote_host": "https://ollama.com"} if body["model"] == "far:big" else {}
             return {"model_info": {"size": 1}, **remote}
-        return completion(ANSWER)
+        return completion(_answer(body["messages"][-1]["content"]))
 
     def _json(self, status: int, data: Any) -> None:
         raw = json.dumps(data).encode()
@@ -118,6 +120,19 @@ class _Handler(BaseHTTPRequestHandler):
         self.send_header("Content-Length", str(len(raw)))
         self.end_headers()
         self.wfile.write(raw)
+
+
+def _answer(prompt: str) -> str:
+    """Writes cards well enough to pass, finds no stories, and talks about the sky otherwise."""
+    if "<tin>" in prompt:
+        return '{"stories": []}'
+    if "<tai_lieu>" not in prompt:
+        return ANSWER
+    case = next((c for c in CARD_CASES if c["title"] in prompt), None)
+    known = ", ".join(some[0] for some in case["must"]) if case else "một tin công khai"
+    return json.dumps(
+        {"title": f"Bản tiếng Việt: {known}", "point": f"Bài này nói về {known}, đáng để đọc."}
+    )
 
 
 def completion(text: str, cost: float | None = None) -> dict[str, Any]:

@@ -79,3 +79,10 @@ Module nhãn MUST NOT import module nào khác của Pertune hoặc thư viện 
 #### Scenario: collect tự mở kết nối
 - **WHEN** `collect` import thẳng một thư viện HTTP thay vì `net`
 - **THEN** kiểm tra ranh giới thất bại
+
+### Requirement: MCP server không tự ra mạng
+Code của `mcp` MUST NOT import trực tiếp thư viện mạng hoặc thư viện chạy chương trình khác.
+
+#### Scenario: Thêm lời gọi mạng vào mcp
+- **WHEN** `mcp` import một thư viện HTTP
+- **THEN** kiểm tra ranh giới thất bại
