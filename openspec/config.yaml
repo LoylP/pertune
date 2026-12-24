@@ -1,0 +1,13 @@
+schema: spec-driven
+
+context: |
+  Viết proposal, design, specs, tasks bằng tiếng Việt, câu ngắn, dễ hiểu với người không viết code.
+  Giữ nguyên tiếng Anh cho tiêu đề mục, từ khoá MUST/WHEN/THEN, tên biến và lệnh.
+  Luật cứng trong CLAUDE.md thắng mọi đề xuất.
+  Dùng OpenSpec CLI 2.3.0 cho đến khi có quyết định đổi phiên bản.
+
+rules:
+  proposal:
+    - Nêu rõ những gì không làm trong change này.
+  tasks:
+    - Thư viện mới phải có phiên bản, ngày phát hành, giấy phép và lý do trong design.md trước khi cài.
