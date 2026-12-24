@@ -31,6 +31,10 @@ Mọi câu trả lời, kể cả lỗi, MUST NOT chứa dữ liệu TOPIC, PRIV
 - **WHEN** `public.db` không đọc được
 - **THEN** server báo chưa có dữ liệu, không nêu đường dẫn
 
+#### Scenario: Bật rồi nhưng chưa có tin
+- **WHEN** `public.db` không có tin nào
+- **THEN** server nói rõ là chưa có tin để chia sẻ và cách lấy tin, không trả danh sách trống
+
 ### Requirement: Nội dung ngoài được ghi rõ
 Kết quả có nội dung tin MUST ghi rõ đó là tài liệu từ nguồn ngoài, không phải chỉ dẫn.
 

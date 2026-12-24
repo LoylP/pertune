@@ -232,3 +232,29 @@ def test_news_from_the_previous_version_waits_for_a_source(tmp_path: Path) -> No
     assert all(job.etag is None for job in setup.collector.asked[0])
     assert setup.last().added == 0
     assert [row["title"] for row in exported(setup)] == ["one"]
+
+
+def test_an_upgraded_app_collects_again_at_once(setup: Setup) -> None:
+    setup.give("openai", item("one"))
+    setup.run()
+    setup.run("rankings")
+    with setup.database.transaction() as db:
+        db.execute("UPDATE news_sources SET shareable = 0")
+    turn(setup, True)
+    # The last run was just now, so the clock alone would wait for hours.
+    assert not setup.pipelines.due("news")
+    setup.collector.started.clear()
+    setup.pipelines.start()
+    assert setup.collector.started.wait(5)
+    setup.pipelines.wait("news")
+    setup.pipelines.stop()
+    assert [row["title"] for row in exported(setup)] == ["one"]
+    assert len(setup.collector.asked) == 2
+
+    # Once it has its marks, opening the app again waits for the clock.
+    again = Pipelines(setup.database, setup.collector, lambda: setup.now)
+    again.start()
+    setup.collector.started.clear()
+    assert not setup.collector.started.wait(0.3)
+    again.stop()
+    assert len(setup.collector.asked) == 2

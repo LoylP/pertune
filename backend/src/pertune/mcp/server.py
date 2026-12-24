@@ -20,7 +20,13 @@ MADE_UP = (
 )
 NO_DATA = (
     "Pertune đang tắt chia sẻ hoặc chưa có dữ liệu. "
-    "Người dùng cần mở Pertune, vào Settings, mục Claude, rồi bật Cho Claude hỏi Pertune."
+    "Người dùng cần mở Pertune, vào Settings, mục Claude, rồi bật Cho Claude hỏi Pertune. "
+    "Hãy nói điều này với người dùng trước khi trả lời bằng nguồn khác."
+)
+NO_NEWS = (
+    "Pertune chưa có tin nào để chia sẻ. Điều này không có nghĩa là không có tin mới. "
+    "Người dùng cần mở Pertune, vào trang Tin mới và bấm Lấy tin ngay. "
+    "Hãy nói điều này với người dùng trước khi trả lời bằng nguồn khác."
 )
 INSTRUCTIONS = (
     "Pertune thu thập tin về AI và bảng xếp hạng model trên máy của người dùng. "
@@ -168,9 +174,12 @@ def create_server(library: Library) -> MCPServer:
 
 def _news(library: Library, error: type[ToolError | ResourceError]) -> list[Article]:
     try:
-        return library.news()
+        articles = library.news()
     except NoData:
         raise error(NO_DATA) from None
+    if not articles:
+        raise error(NO_NEWS)
+    return articles
 
 
 def _search(articles: list[Article], words: list[str], since: datetime | None) -> list[Article]:

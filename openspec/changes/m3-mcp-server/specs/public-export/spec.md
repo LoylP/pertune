@@ -31,6 +31,10 @@ Việc xuất MUST tắt mặc định. Tắt đi MUST xoá `public.db`.
 - **WHEN** người dùng tắt công tắc
 - **THEN** `public.db` không còn, và Claude nhận thông báo là Pertune đang tắt chia sẻ
 
+#### Scenario: Vừa nâng cấp từ bản chưa có chia sẻ
+- **WHEN** app mở lại mà chưa tin nào được đánh dấu chia sẻ
+- **THEN** app lấy tin lại ngay, không chờ tới lịch
+
 ### Requirement: File luôn đọc được
 App MUST thay `public.db` trong một bước, với quyền chỉ chủ máy đọc được.
 

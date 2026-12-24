@@ -111,6 +111,12 @@ class NewsStore:
             )
         return True
 
+    def lacks_shareable(self) -> bool:
+        """There is news, but none of it may be shared."""
+        with self._database.transaction() as db:
+            row = db.execute("SELECT count(*), max(shareable) FROM news_sources").fetchone()
+        return row[0] > 0 and not row[1]
+
     def change_source(self, source_id: str, enabled: bool, words: list[str]) -> None:
         text = json.dumps(words)
         with self._database.transaction() as db:

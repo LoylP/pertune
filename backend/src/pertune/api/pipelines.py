@@ -125,6 +125,8 @@ class Pipelines:
         """Keep looking for pipelines whose time has come."""
 
         def look() -> None:
+            if self._nothing_marked():
+                self.run("news")
             while True:
                 for pipeline in self.every:
                     if self.due(pipeline):
@@ -133,6 +135,14 @@ class Pipelines:
                     return
 
         Thread(target=look, daemon=True).start()
+
+    def _nothing_marked(self) -> bool:
+        """News from before sharing existed. Without this Claude would see none for hours."""
+        return (
+            self.runs.enabled("news")
+            and self.news.lacks_shareable()
+            and any(row.enabled and is_shareable(row) for row in self.news.sources())
+        )
 
     def stop(self) -> None:
         self._stopping.set()

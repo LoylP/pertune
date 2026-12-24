@@ -232,3 +232,16 @@ def test_the_demo_says_it_is_made_up() -> None:
         assert board["models"]
 
     ask("--demo", questions)
+
+
+def test_an_empty_copy_is_not_mistaken_for_no_news(public: Path) -> None:
+    with closing(sqlite3.connect(public)) as db, db:
+        db.execute("DELETE FROM news")
+
+    async def questions(client: Client) -> None:
+        assert "Lấy tin ngay" in error(await client.call_tool("search_news", {}))
+        with pytest.raises(Exception, match="Lấy tin ngay"):
+            await client.read_resource("pertune://news/latest")
+        assert data(await client.call_tool("top_models", {"task": "webdev"}))["models"]
+
+    ask(str(public), questions)

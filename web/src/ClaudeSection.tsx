@@ -52,9 +52,9 @@ function WhatClaudeSees({ access }: { access: ClaudeAccess }) {
       <dd>
         Tin từ các nguồn có sẵn và bảng model.
         {access.enabled &&
-          (access.news + access.boards > 0
-            ? ` Hiện có ${access.news} tin và ${access.boards} bảng.`
-            : " Hiện chưa có gì, hãy bấm Lấy tin ngay ở trang Tin mới.")}
+          ` Hiện có ${access.news} tin và ${access.boards} bảng.${
+            access.news === 0 ? " Hãy bấm Lấy tin ngay ở trang Tin mới, rồi quay lại đây." : ""
+          }`}
       </dd>
       <dt className="mt-3 font-medium">Claude không thấy</dt>
       <dd>
