@@ -20,7 +20,7 @@ Duyệt một lần, làm liền tất cả trong một PR.
 ## 4. Hoàn tất
 - [x] 4.1 `make check`; hỏi thử bằng Claude Code thật với dữ liệu demo, không ghi vào cấu hình Claude của người dùng
 - [x] 4.2 Cập nhật README, `docs/ARCHITECTURE.md`, `docs/STATE.md`
-- [ ] 4.3 Người dùng tự kết nối Claude Code và hỏi thử với dữ liệu thật
+- [x] 4.3 Người dùng tự kết nối Claude Code và hỏi thử với dữ liệu thật
 
 ## Workflow follow-up
 - Người dùng thử và merge PR, rồi chạy `/openspec-archive-change`.
