@@ -1,12 +1,12 @@
 # Pertune: kiến trúc
 
-Trạng thái: thiết kế ban đầu, chưa có code. Cập nhật cùng lúc với code.
+Trạng thái: đang làm M1. Phần đã chạy được: xem `STATE.md`. Cập nhật cùng lúc với code.
 
 ## Lựa chọn chính
 | Phần | Chọn | Vì sao |
 |---|---|---|
 | Backend | Python, FastAPI | Các engine muốn tận dụng phần lớn viết bằng Python |
-| Giao diện | React, Vite, TypeScript, Tailwind, shadcn/ui | Build ra file tĩnh, backend phục vụ luôn. Người dùng chỉ bật một chương trình |
+| Giao diện | React, Vite, TypeScript, Tailwind. shadcn/ui: xem lại ở M4, theo [quyết định 0002](decisions/0002-chua-dung-shadcn.md) | Build ra file tĩnh, backend phục vụ luôn. Người dùng chỉ bật một chương trình |
 | Dữ liệu | SQLite | Một người dùng, một file, dễ sao lưu |
 | Kiểu dữ liệu | Client TypeScript sinh từ OpenAPI | Hai đầu không lệch nhau |
 | Lấy tin | Horizon (MIT) trong container, chỉ bước lấy tin | Không tự viết lại bộ thu thập |
@@ -34,6 +34,7 @@ web ---> api ---> collect ---> cards ---> store <--- learn, tasks
 | `llm` | Cổng LLM duy nhất, giữ key | Chỉ hãng đã cấu hình | Không |
 | `learn` | Quan sát, phát hiện lệch, đề xuất | Không | Có |
 | `tasks` | Task, ý tưởng, so khớp | Không | Có |
+| `labels` | Nhãn PUBLIC, TOPIC, PRIVATE dùng chung ([quyết định 0001](decisions/0001-module-labels.md)) | Không | Không |
 | `store` | SQLite, migration, sao lưu, xuất `public.db` | Không | Có |
 | `mcp` | MCP server chỉ đọc, chỉ mở `public.db` | Trả dữ liệu cho Claude | Không, không có đường tới CSDL chính |
 | `handoff` | Soạn bản giao việc, gọi Orca CLI, theo dõi PR | Qua Orca và GitHub CLI | Chỉ nội dung người dùng đã bấm gửi |

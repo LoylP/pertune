@@ -7,6 +7,7 @@
   --color-ink: light-dark(#23211c, #ece7db);
   --color-muted: light-dark(#5f5a4e, #aea795);
   --color-rule: light-dark(#d6cfbf, #3b382f);
+  --color-field: light-dark(#8a8372, #7d7665);
   --color-alert: light-dark(#9a2f16, #f0a184);
 
   --font-sans: system-ui, sans-serif;
