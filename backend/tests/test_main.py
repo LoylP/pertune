@@ -42,6 +42,7 @@ def pertune(web_dir: Path, port: int) -> Generator[subprocess.Popen[str]]:
             **os.environ,
             "PERTUNE_PORT": str(port),
             "PERTUNE_NO_BROWSER": "1",
+            "PERTUNE_NO_AUTORUN": "1",
             "PERTUNE_DATA_DIR": str(web_dir / "data"),
         },
         stdout=subprocess.PIPE,

@@ -1,16 +1,20 @@
 """One JSON request to a provider. No redirects, proxies, retries or raw errors."""
 
 import json
-import time
 from typing import Any, Protocol, cast
 
-import httpcore
-
-from pertune.llm.address import CheckedNetwork
 from pertune.llm.errors import LlmError, Reason
+from pertune.net import Fault, NetError, send
 
 MAX_BYTES = 10_000_000
-CONNECT_SECONDS = 10
+
+# What went wrong on the way, and whether the provider may have charged anyway.
+FAULTS = {
+    Fault.ADDRESS_REFUSED: (Reason.ADDRESS_REFUSED, False),
+    Fault.UNREACHABLE: (Reason.UNREACHABLE, False),
+    Fault.INTERRUPTED: (Reason.INTERRUPTED, True),
+    Fault.TOO_BIG: (Reason.BAD_ANSWER, True),
+}
 
 
 class Http(Protocol):
@@ -48,13 +52,19 @@ class SafeHttp:
             headers["Content-Type"] = "application/json"
             content = json.dumps(body).encode()
         try:
-            status, raw = self._send(
-                method, url, headers, content, seconds, max_bytes or self._max_bytes
+            response = send(
+                method,
+                url,
+                headers=headers,
+                content=content,
+                seconds=seconds,
+                max_bytes=max_bytes or self._max_bytes,
+                local=True,
             )
-        except (httpcore.ConnectError, httpcore.ConnectTimeout, httpcore.UnsupportedProtocol):
-            raise LlmError(Reason.UNREACHABLE) from None
-        except (httpcore.NetworkError, httpcore.TimeoutException, httpcore.ProtocolError):
-            raise LlmError(Reason.INTERRUPTED, may_have_cost=True) from None
+        except NetError as error:
+            reason, may_have_cost = FAULTS[error.fault]
+            raise LlmError(reason, may_have_cost=may_have_cost) from None
+        status, raw = response.status, response.body
         if key is not None:
             # A provider may repeat the key. Drop it before anyone can see it.
             raw = raw.replace(key.encode(), b"[key]")
@@ -70,36 +80,6 @@ class SafeHttp:
         if not isinstance(data, dict):
             raise LlmError(Reason.BAD_ANSWER, may_have_cost=True)
         return data  # pyright: ignore[reportUnknownVariableType]
-
-    def _send(
-        self,
-        method: str,
-        url: str,
-        headers: dict[str, str],
-        content: bytes | None,
-        seconds: float,
-        max_bytes: int,
-    ) -> tuple[int, bytes]:
-        deadline = time.monotonic() + seconds
-        timeout = {"connect": CONNECT_SECONDS, "read": seconds, "write": seconds, "pool": seconds}
-        with (
-            httpcore.ConnectionPool(network_backend=CheckedNetwork()) as pool,
-            pool.stream(
-                method,
-                url,
-                headers=list(headers.items()),
-                content=content,
-                extensions={"timeout": timeout},
-            ) as response,
-        ):
-            received = bytearray()
-            for chunk in response.iter_stream():
-                received += chunk
-                if len(received) > max_bytes:
-                    raise LlmError(Reason.BAD_ANSWER, may_have_cost=True)
-                if time.monotonic() > deadline:
-                    raise LlmError(Reason.INTERRUPTED, may_have_cost=True)
-            return response.status, bytes(received)
 
 
 def _check_status(status: int, raw: bytes) -> None:

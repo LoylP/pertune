@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<feed xmlns="http://www.w3.org/2005/Atom">
+  <title>Sổ tay của Lan Demo</title>
+  <id>https://lan.example/</id>
+  <entry>
+    <title>Thử Sao Mai 2 trong một buổi chiều</title>
+    <id>1</id>
+    <link href="/thu-sao-mai-2" xml:base="https://lan.example/"/>
+    <updated>{{iso:5}}</updated>
+    <content type="html">Chạy ổn trên máy 16 GB, nhưng trả lời tiếng Việt còn vấp.</content>
+  </entry>
+  <entry>
+    <title>Demo Lab ra mắt model Sao Mai 2</title>
+    <id>2</id>
+    <link href="http://www.lab.example/sao-mai-2/"/>
+    <updated>{{iso:1}}</updated>
+    <summary>Đáng đọc.</summary>
+  </entry>
+</feed>

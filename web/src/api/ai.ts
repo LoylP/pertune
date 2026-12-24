@@ -1,4 +1,4 @@
-import { client } from "./client";
+import { client, settle } from "./client";
 import type { components } from "./schema";
 
 type Schemas = components["schemas"];
@@ -13,24 +13,6 @@ export type ProviderModels = Schemas["ProviderModels"];
 export type UsageLine = Schemas["UsageLine"];
 export type UsageReport = Schemas["UsageReport"];
 export type TryResult = Schemas["TryResult"];
-
-/** `problem` is one of the fixed words explained in ai/text.ts. */
-export type Result<T> = { data: T; problem?: undefined } | { data?: undefined; problem: string };
-
-async function settle<T>(
-  request: Promise<{ data?: T; error?: unknown; response: Response }>,
-): Promise<Result<T>> {
-  try {
-    const { data, error, response } = await request;
-    if (data !== undefined) return { data };
-    if (response.status === 401) return { problem: "no-session" };
-    if (response.status === 422) return { problem: "invalid-input" };
-    const detail = (error as { detail?: unknown } | undefined)?.detail;
-    return { problem: typeof detail === "string" ? detail : "app-error" };
-  } catch {
-    return { problem: "offline" };
-  }
-}
 
 const one = (provider_id: string) => ({ params: { path: { provider_id } } });
 

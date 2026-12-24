@@ -6,9 +6,9 @@ import { join } from "node:path";
 
 import { test as base } from "@playwright/test";
 
-type Pertune = { url: string; launchUrl: string; dataDir: string; fakeProvider: string };
+type Pertune = { url: string; launchUrl: string; dataDir: string; fakeProvider: string; fakeSite: string };
 
-/** A real Pertune with pretend AI providers, its own port and empty data folder, never the user's. */
+/** A real Pertune with pretend AI providers and news sites, its own port and empty data folder, never the user's. */
 export const test = base.extend<{ pertune: Pertune }>({
   // eslint-disable-next-line no-empty-pattern -- Playwright requires this form
   pertune: async ({}, provide, testInfo) => {
@@ -19,6 +19,7 @@ export const test = base.extend<{ pertune: Pertune }>({
         ...process.env,
         PERTUNE_PORT: String(port),
         PERTUNE_NO_BROWSER: "1",
+        PERTUNE_NO_AUTORUN: "1",
         PERTUNE_DATA_DIR: dataDir,
       },
     });
@@ -37,7 +38,8 @@ export const test = base.extend<{ pertune: Pertune }>({
         app.on("exit", () => reject(new Error(`Pertune stopped early:\n${output}`)));
       });
       const fakeProvider = /^fake provider: (\S+)$/m.exec(output)?.[1] ?? "";
-      await provide({ url: `http://127.0.0.1:${port}`, launchUrl, dataDir, fakeProvider });
+      const fakeSite = /^fake site: (\S+)$/m.exec(output)?.[1] ?? "";
+      await provide({ url: `http://127.0.0.1:${port}`, launchUrl, dataDir, fakeProvider, fakeSite });
     } finally {
       app.kill("SIGINT");
       await stopped;

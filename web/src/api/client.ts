@@ -38,3 +38,21 @@ export async function fetchSystem(): Promise<System | Failure> {
     return "offline";
   }
 }
+
+/** `problem` is one of the fixed words explained in a text.ts. */
+export type Result<T> = { data: T; problem?: undefined } | { data?: undefined; problem: string };
+
+export async function settle<T>(
+  request: Promise<{ data?: T; error?: unknown; response: Response }>,
+): Promise<Result<T>> {
+  try {
+    const { data, error, response } = await request;
+    if (data !== undefined) return { data };
+    if (response.status === 401) return { problem: "no-session" };
+    if (response.status === 422) return { problem: "invalid-input" };
+    const detail = (error as { detail?: unknown } | undefined)?.detail;
+    return { problem: typeof detail === "string" ? detail : "app-error" };
+  } catch {
+    return { problem: "offline" };
+  }
+}

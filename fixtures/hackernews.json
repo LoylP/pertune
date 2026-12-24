@@ -1,0 +1,7 @@
+{
+  "hits": [
+    {"objectID": "101", "title": "Show HN: An agent that waters my plants", "url": "https://plants.example/agent", "points": 240, "num_comments": 31, "created_at_i": {{unix:6}}},
+    {"objectID": "102", "title": "A history of paper maps", "url": "https://maps.example/", "points": 180, "num_comments": 12, "created_at_i": {{unix:7}}},
+    {"objectID": "103", "title": "Ask HN: Which local LLM do you use?", "points": 150, "num_comments": 90, "created_at_i": {{unix:8}}}
+  ]
+}

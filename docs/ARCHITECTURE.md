@@ -1,6 +1,6 @@
 # Pertune: kiến trúc
 
-Trạng thái: đang làm M1. Phần đã chạy được: xem `STATE.md`. Cập nhật cùng lúc với code.
+Trạng thái: đã có M0, M1, M2. Phần đã chạy được: xem `STATE.md`. Cập nhật cùng lúc với code.
 
 ## Lựa chọn chính
 | Phần | Chọn | Vì sao |
@@ -9,7 +9,7 @@ Trạng thái: đang làm M1. Phần đã chạy được: xem `STATE.md`. Cập
 | Giao diện | React, Vite, TypeScript, Tailwind. shadcn/ui: xem lại ở M4, theo [quyết định 0002](decisions/0002-chua-dung-shadcn.md) | Build ra file tĩnh, backend phục vụ luôn. Người dùng chỉ bật một chương trình |
 | Dữ liệu | SQLite | Một người dùng, một file, dễ sao lưu |
 | Kiểu dữ liệu | Client TypeScript sinh từ OpenAPI | Hai đầu không lệch nhau |
-| Lấy tin | Horizon (MIT) trong container, chỉ bước lấy tin | Không tự viết lại bộ thu thập |
+| Lấy tin | `feedparser` trong tiến trình riêng, theo [quyết định 0004](decisions/0004-doc-rss-truc-tiep.md) | Không cần Docker, thấy lỗi từng nguồn |
 | MCP server | SDK Python chính thức của MCP, STDIO | Dùng chung mã với backend. Chạy thành tiến trình riêng |
 | Giao việc | Orca CLI | Tạo worktree và mở Claude Code trong repo đích, không tự viết phần điều phối |
 | Tham khảo | fastapi/full-stack-fastapi-template (MIT) | Mượn cấu trúc. Không lấy Postgres, đăng nhập, email |
@@ -20,16 +20,18 @@ Mọi lựa chọn đều phải kiểm tra lại khi làm. Đổi thì ghi quy�
 ```
 web ---> api ---> collect ---> cards ---> store <--- learn, tasks
                      |           |          |            |
-                  engines       llm     public.db     handoff ---> Orca CLI ---> Claude Code ở repo khác
-                                 |          |
-                         hãng AI, Ollama   mcp ---> Claude
+                    net         llm     public.db     handoff ---> Orca CLI ---> Claude Code ở repo khác
+                     |           |          |
+          nguồn tin, bảng model  |         mcp ---> Claude
+                      net ---> hãng AI, Ollama
 ```
 
 | Module | Việc | Mạng | Dữ liệu riêng tư |
 |---|---|---|---|
 | `web` | Giao diện | Chỉ API trên máy | Chỉ hiển thị |
-| `api` | API, phiên, kiểm tra Host và Origin | 127.0.0.1 | Có |
-| `collect` | Chạy engine, gọi API xếp hạng, chuẩn hoá thành `Item` | Có | Không |
+| `api` | API, phiên, kiểm tra Host và Origin, lịch chạy pipeline | 127.0.0.1 | Có |
+| `collect` | Đọc nguồn tin và bảng xếp hạng trong tiến trình riêng, chuẩn hoá thành `Item` | Chỉ qua `net` | Chỉ địa chỉ nguồn cần đọc |
+| `net` | Luật kết nối: HTTPS, IP công khai, giới hạn thời gian và kích thước, kiểm tra từng lần chuyển hướng | Có | Không |
 | `cards` | Gộp trùng, gom câu chuyện, xếp hạng, tạo thẻ | Qua `llm` | Chỉ ở phần xếp hạng, tách khỏi phần gọi LLM |
 | `llm` | Cổng LLM duy nhất, giữ key | Hãng đã cấu hình, và bảng giá công khai models.dev | Không |
 | `learn` | Quan sát, phát hiện lệch, đề xuất | Không | Có |
@@ -54,6 +56,7 @@ Không phần nào có đủ ba khả năng: đọc dữ liệu riêng tư, đ�
 - Danh mục hãng nằm ở `llm/providers.json`. Giá tham khảo từ models.dev chỉ thành số, không bao giờ thành địa chỉ hay cấu hình.
 - OpenRouter: gửi `provider.zdr: true` và `provider.data_collection: "deny"` khi có dữ liệu TOPIC.
 - Câu "vì sao hiện cho bạn" tạo trên máy bằng quy tắc.
+- Nguồn tin người dùng tự thêm là PRIVATE vì nói lên sở thích. Địa chỉ chỉ được gửi tới chính trang đó, không vào nhật ký, không được xuất ra `public.db`.
 - Câu tìm kiếm phải ra Internet, nên app hiện nội dung trước khi gửi.
 
 ## MCP server
@@ -90,6 +93,5 @@ Thứ tự: kiểm tra đầu vào, kiểm tra nhãn, chạy trong giới hạn,
 - SemVer. Tag trên `main` khi CI xanh thì tạo bản phát hành. Cập nhật trên máy: sao lưu, lấy bản mới, migration, kiểm tra, lỗi thì khôi phục.
 
 ## Chưa kiểm chứng
-- Horizon có chạy riêng bước lấy tin mà không cần key LLM không.
 - Máy 16 GB RAM chạy Docker cùng Ollama có đủ nhanh không.
 - Orca CLI có gọi được từ tiến trình backend, và có báo khi agent làm xong không. Không thì theo dõi bằng PR trên GitHub.

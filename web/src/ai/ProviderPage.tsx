@@ -5,7 +5,7 @@ import { Button, Check, Field, Link, Problem, Section } from "../ui";
 import type { Props } from "./AiSection";
 import { ProviderModelList } from "./ProviderModelList";
 import { explain } from "./text";
-import { useAction } from "./useAction";
+import { useAction } from "../useAction";
 
 /** One connected provider: its key, address and models. */
 export function ProviderPage({ providerId, ...props }: Props & { providerId: string }) {

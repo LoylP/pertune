@@ -44,6 +44,16 @@ VIOLATIONS: list[tuple[str, dict[str, str]]] = [
     ("only-llm-reads-keys", {"api": "import keyring"}),
     ("nothing-imports-api", {"collect": "import pertune.api"}),
     ("api-makes-no-internet-calls", {"api": "import httpx"}),
+    ("api-makes-no-internet-calls", {"api": "import pertune.net"}),
+    ("private-data-has-no-network", {"store": "import pertune.net"}),
+    # Indirect: store -> cards -> net
+    (
+        "private-data-has-no-network",
+        {"store": "import pertune.cards", "cards": "import pertune.net"},
+    ),
+    ("net-stays-neutral", {"net": "import pertune.labels"}),
+    ("collect-connects-through-net", {"collect": "import httpcore"}),
+    ("collect-connects-through-net", {"collect": "import urllib.request"}),
 ]
 
 

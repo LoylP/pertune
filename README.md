@@ -4,7 +4,7 @@
 
 Pertune biến những gì đang xảy ra trong AI thành quyết định và hành động cho riêng bạn, trong khoảng 5 phút mỗi ngày.
 
-> Trạng thái: đã xong M1. Đã có Settings để kết nối và thử AI, chưa thu thập tin. Xem [lộ trình](docs/PRODUCT.md#lộ-trình).
+> Trạng thái: đã xong M2. Đã lấy tin và bảng xếp hạng model, kết nối và thử được AI. Chưa có thẻ chọn riêng cho bạn. Xem [lộ trình](docs/PRODUCT.md#lộ-trình).
 
 ## Chạy thử
 
@@ -21,6 +21,18 @@ Cổng 4747 đang bận thì chọn cổng khác: `PERTUNE_PORT=4800 make app`.
 Terminal cũng in một link mở app dùng một lần, phòng khi trình duyệt không tự mở hoặc bạn muốn dùng trình duyệt khác.
 
 Dữ liệu nằm ngoài repo: `~/Library/Application Support/pertune/` trên macOS, `~/.local/share/pertune/` trên Linux. Chỉ tài khoản của bạn trên máy đọc được.
+
+## Tin và bảng model
+
+Pertune tự lấy tin khi mở app, rồi mỗi 6 giờ khi còn mở. Phần này không dùng AI, không cần key, không tốn tiền.
+
+- **Tin mới:** tin gốc từ khoảng 20 nguồn có sẵn. Thêm nguồn trong Settings bằng cách dán địa chỉ trang web, RSS hoặc repo GitHub.
+- **Model mạnh:** 10 model đứng đầu cho từng loại việc, từ [Arena](https://arena.ai/leaderboard) (CC BY 4.0) và [Epoch AI](https://epoch.ai/eci) (CC BY).
+- **Settings → Pipeline:** lần chạy cuối, lỗi của từng nguồn, bật tắt và chạy lại.
+
+Mỗi nguồn thấy địa chỉ mạng của máy bạn, như khi bạn mở bằng trình duyệt. Pertune không gửi gì khác về bạn. Đừng thêm link RSS riêng có mã bí mật.
+
+Muốn thêm nguồn có sẵn: thêm một dòng vào `backend/src/pertune/collect/sources.json`.
 
 ## Kết nối AI
 

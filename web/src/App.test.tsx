@@ -37,6 +37,8 @@ function system(disk_encryption: string): Answers {
     "/api/ai/models": () =>
       Response.json({ providers: [], prices_at: null, prices_stale: false }),
     "/api/ai/calls": () => Response.json([]),
+    "/api/sources": () => Response.json([]),
+    "/api/pipelines": () => Response.json([]),
     "/api/system": () => Response.json({ data_dir: "/home/demo/pertune", disk_encryption }),
   };
 }
@@ -56,7 +58,7 @@ test("shows the version and is honest about what is missing", async () => {
   render(<App />);
   expect(await screen.findByText("Đang chạy")).toBeTruthy();
   expect(screen.getByText("Phiên bản 9.8.7")).toBeTruthy();
-  expect(screen.getByText(/chưa thu thập tin và chưa có thẻ/)).toBeTruthy();
+  expect(screen.getByText(/chưa có thẻ/)).toBeTruthy();
 });
 
 test.each<[string, Answers]>([

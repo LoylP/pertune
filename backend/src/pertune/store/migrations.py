@@ -83,4 +83,55 @@ MIGRATIONS: tuple[Migration, ...] = (
             PRIMARY KEY (source, model)
         ) STRICT""",
     ),
+    (
+        # Sources Pertune ships with, and the user's own ones. The own ones are private.
+        """CREATE TABLE sources (
+            id TEXT PRIMARY KEY,
+            name TEXT NOT NULL,
+            url TEXT NOT NULL,
+            kind TEXT NOT NULL,
+            own INTEGER NOT NULL,
+            enabled INTEGER NOT NULL,
+            words TEXT NOT NULL,
+            etag TEXT,
+            modified TEXT,
+            checked_at REAL,
+            problem TEXT
+        ) STRICT""",
+        # `same` is equal for two links to one article. Times are seconds since 1970.
+        """CREATE TABLE news (
+            id INTEGER PRIMARY KEY,
+            same TEXT NOT NULL UNIQUE,
+            link TEXT NOT NULL,
+            title TEXT NOT NULL,
+            excerpt TEXT NOT NULL,
+            published_at REAL NOT NULL,
+            dated INTEGER NOT NULL,
+            label TEXT NOT NULL
+        ) STRICT""",
+        "CREATE INDEX news_published ON news (published_at)",
+        """CREATE TABLE news_sources (
+            news_id INTEGER NOT NULL REFERENCES news (id) ON DELETE CASCADE,
+            source_id TEXT NOT NULL REFERENCES sources (id) ON DELETE CASCADE,
+            PRIMARY KEY (news_id, source_id)
+        ) STRICT""",
+        "CREATE INDEX news_sources_source ON news_sources (source_id)",
+        """CREATE TABLE boards (
+            id TEXT PRIMARY KEY,
+            published TEXT,
+            fetched_at REAL,
+            problem TEXT,
+            ranked TEXT NOT NULL
+        ) STRICT""",
+        """CREATE TABLE runs (
+            id INTEGER PRIMARY KEY,
+            pipeline TEXT NOT NULL,
+            started_at REAL NOT NULL,
+            ended_at REAL,
+            outcome TEXT NOT NULL,
+            total INTEGER NOT NULL DEFAULT 0,
+            failed INTEGER NOT NULL DEFAULT 0,
+            added INTEGER NOT NULL DEFAULT 0
+        ) STRICT""",
+    ),
 )
