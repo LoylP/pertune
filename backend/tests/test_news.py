@@ -6,13 +6,25 @@ from base64 import b64encode
 from pathlib import Path
 from threading import Event
 from typing import Any
+from urllib.parse import urlencode
 
 import httpx
 import pytest
 from test_api import call_app
 
 from pertune.api.pipelines import HOUR, KEEP_NEWS, Pipelines
-from pertune.collect import BOARDS, Board, Failure, FeedJob, Found, Item, Page, Ranked, SourceResult
+from pertune.collect import (
+    BOARDS,
+    Board,
+    Failure,
+    FeedJob,
+    Found,
+    Hit,
+    Item,
+    Page,
+    Ranked,
+    SourceResult,
+)
 from pertune.store import Database, NewNews, NewsStore
 from pertune.store.migrations import MIGRATIONS
 
@@ -38,6 +50,8 @@ class FakeCollector:
         self.boards_asked = 0
         self.page_answers: dict[str, Page] = {}
         self.pages_asked: list[list[str]] = []
+        self.searched: list[list[str]] = []
+        self.search_answer: list[Hit] | None = []
         self.gate = Event()
         self.gate.set()
         self.started = Event()
@@ -58,7 +72,11 @@ class FakeCollector:
         failure = self.board_failure
         return [Board(board_id=i, rows=[] if failure else rows, failure=failure) for i in ids]
 
-    def pages(self, links: list[str]) -> list[Page]:
+    def search(self, phrases: list[str]) -> list[Hit] | None:
+        self.searched.append(phrases)
+        return self.search_answer
+
+    def pages(self, links: list[str], *, pictures: bool = True) -> list[Page]:
         self.pages_asked.append(links)
         return [self.page_answers.get(link, Page(link=link)) for link in links]
 
@@ -88,7 +106,8 @@ class Setup:
         self.pipelines.wait(pipeline)
 
     def titles(self, source: str | None = None, search: str = "") -> list[str]:
-        return [row.title for row in self.store.news(source, search, 0, 50)]
+        params = {"search": search} | ({"source": source} if source else {})
+        return [row["title"] for row in self.call("GET", f"/api/news?{urlencode(params)}")["items"]]
 
     def last(self, pipeline: str = "news") -> Any:
         return self.pipelines.runs.recent(pipeline)[0]
@@ -127,7 +146,7 @@ def test_the_same_article_appears_once_with_all_its_sources(setup: Setup) -> Non
     setup.give("openai", item("one", "First title"))
     setup.give("verge", item("one", "Other title", link="https://a.example/one?ref=x"))
     setup.run()
-    [row] = setup.store.news(None, "", 0, 50)
+    [row] = setup.store.news(None)
     assert row.title == "First title"
     assert sorted(row.sources) == ["OpenAI", "The Verge, mục AI"]
     assert setup.titles("verge") == ["First title"]
@@ -366,7 +385,7 @@ def test_data_from_before_news_existed_is_kept(tmp_path: Path) -> None:
         db.execute("INSERT INTO settings VALUES ('monthly_limit', '5000000')")
     with sqlite3.connect(Database(tmp_path).path) as db:
         assert db.execute("SELECT value FROM settings").fetchall() == [("5000000",)]
-    assert NewsStore(Database(tmp_path)).news(None, "", 0, 10) == []
+    assert NewsStore(Database(tmp_path)).news(None) == []
 
 
 # Pages of articles

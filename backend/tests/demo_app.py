@@ -13,7 +13,7 @@ from memory_keys import MemoryKeys
 
 from pertune.api import main
 from pertune.collect import PRESETS, Collector
-from pertune.llm import CATALOG, ClaudeCode, gateway
+from pertune.llm import CATALOG, gateway
 
 PRESET_PATHS = {
     "openai": "/site/rss.xml",
@@ -29,8 +29,6 @@ if __name__ == "__main__":
         if entry.base_url:
             CATALOG[entry.id] = replace(entry, base_url=f"{fake.url}/{entry.id}")
     gateway.PRICES_URL = f"{fake.url}/prices/api.json"
-    claude = (sys.executable, str(Path(__file__).parent / "fake_claude.py"))
-    gateway.ClaudeCode = lambda: ClaudeCode(claude)
     site = FakeSite()
     print(f"fake site: {site.url}", flush=True)
     for preset in PRESETS:

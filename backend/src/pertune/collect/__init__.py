@@ -1,12 +1,13 @@
 """Collects news and model rankings from the Internet. Never sees private data stores."""
 
-from pertune.collect.catalog import BOARDS, PRESETS, BoardInfo, Preset
+from pertune.collect.catalog import BOARDS, PRESETS, SEARCHES, BoardInfo, Preset
 from pertune.collect.model import (
     Board,
     Failure,
     FeedJob,
     Found,
     FoundFeed,
+    Hit,
     Item,
     Page,
     Ranked,
@@ -17,6 +18,7 @@ from pertune.collect.process import Collector
 __all__ = [
     "BOARDS",
     "PRESETS",
+    "SEARCHES",
     "Board",
     "BoardInfo",
     "Collector",
@@ -24,6 +26,7 @@ __all__ = [
     "FeedJob",
     "Found",
     "FoundFeed",
+    "Hit",
     "Item",
     "Page",
     "Preset",

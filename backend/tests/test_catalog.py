@@ -9,9 +9,9 @@ from pertune.llm.providers import may_receive
 
 
 def test_every_entry_can_be_connected() -> None:
-    assert len(CATALOG) == 20
+    assert len(CATALOG) == 19
     for entry in CATALOG.values():
-        if entry.id in ("custom", "claude-code"):  # no address: the user's own, or a program
+        if entry.id == "custom":  # no address: the user's own
             continue
         assert entry.base_url
         assert clean_address(entry.base_url, only_this_machine=entry.local) == entry.base_url

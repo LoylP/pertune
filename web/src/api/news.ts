@@ -14,7 +14,7 @@ const source = (source_id: string) => ({ params: { path: { source_id } } });
 const pipeline = (pipeline_id: Pipeline["id"]) => ({ params: { path: { pipeline_id } } });
 
 export const news = {
-  list: (query: { source?: string; search?: string; skip?: number }) =>
+  list: (query: { source?: string; kind?: NewsItem["kind"]; search?: string; skip?: number }) =>
     settle(client.GET("/api/news", { params: { query } })),
   sources: () => settle(client.GET("/api/sources")),
   find: (address: string) => settle(client.POST("/api/sources/find", { body: { address } })),

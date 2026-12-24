@@ -1,0 +1,478 @@
+{
+ "id": "earning",
+ "name": {
+  "vi": "Kiếm tiền với AI",
+  "en": "Earning with AI"
+ },
+ "color": "tool",
+ "verdict": {
+  "vi": "Người có nghề biết dùng AI được trả cao hơn, nhưng phần lớn là số của chính sàn việc làm. Hãy thử nhỏ trước.",
+  "en": "People with a trade who use AI are paid more, but most numbers come from the job platforms. Try small first."
+ },
+ "words": [
+  "freelance",
+  "freelancer",
+  "Upwork",
+  "startup",
+  "jobs",
+  "SaaS"
+ ],
+ "updated": "2026-12-24",
+ "by": "Claude Opus 5.6",
+ "problems": [
+  {
+   "id": "add-ai-to-the-trade-you-have",
+   "ready": "try",
+   "title": {
+    "vi": "Đưa AI vào nghề đang có",
+    "en": "Add AI to the trade you have"
+   },
+   "about": {
+    "vi": "Nhận việc khó trong nghề, dùng AI để làm nhanh và sâu hơn.",
+    "en": "Take complex work in your field, use AI to go faster and deeper."
+   },
+   "hook": {
+    "vi": "Thêm 45%",
+    "en": "45% more"
+   },
+   "hook_note": {
+    "vi": "mỗi hợp đồng việc phức tạp có AI, số của Upwork",
+    "en": "per contract for complex AI work, by Upwork"
+   },
+   "advice": {
+    "vi": "Khách trả cho người chịu trách nhiệm kết quả, không trả cho việc biết dùng AI.",
+    "en": "Clients pay for someone who owns the result, not for knowing AI."
+   },
+   "good": [
+    {
+     "vi": "Rút ngắn phần chuẩn bị, tra cứu, bản nháp",
+     "en": "Shorten preparation, research, drafts"
+    }
+   ],
+   "careful": [
+    {
+     "vi": "Thay kinh nghiệm bạn chưa có",
+     "en": "Replace experience you lack"
+    }
+   ],
+   "ways": [
+    {
+     "title": {
+      "vi": "Gói dịch vụ có AI bên trong",
+      "en": "A service with AI inside"
+     },
+     "when": {
+      "vi": "Bán kết quả, không bán giờ",
+      "en": "Sell results, not hours"
+     },
+     "steps": [
+      {
+       "vi": "Chọn một việc bạn đã làm trên 10 lần",
+       "en": "Pick a job you have done 10 times"
+      },
+      {
+       "vi": "Đo thời gian trước và sau khi có AI",
+       "en": "Time it with and without AI"
+      },
+      {
+       "vi": "Chào giá theo kết quả cho 3 khách quen",
+       "en": "Offer a fixed price to 3 known clients"
+      }
+     ],
+     "tools": [
+      {
+       "name": "Claude, ChatGPT",
+       "note": {
+        "vi": "Làm bản nháp và tra cứu",
+        "en": "Drafts and research"
+       }
+      },
+      {
+       "name": "Lĩnh vực trong Pertune",
+       "note": {
+        "vi": "Xem bài toán nào đã làm được",
+        "en": "See which problems work now"
+       }
+      }
+     ],
+     "skill": "agent",
+     "evidence": [
+      {
+       "level": "vendor",
+       "says": {
+        "vi": "Người làm việc phức tạp với AI được trả hơn 45% mỗi hợp đồng so với năm trước. Dịch vụ chuyên môn có AI: thu nhập tăng 22%. Số của chính Upwork.",
+        "en": "Freelancers doing complex work with AI earned 45% more per contract than a year before. AI professional services: earnings up 22%. Upwork's own numbers."
+       },
+       "source": "Upwork, Staffing Industry Analysts",
+       "date": "2026-07",
+       "link": "https://www.staffingindustry.com/news/global-daily-news/skilled-ai-freelancing-becomes-more-abundant-lucrative"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "automation-for-small-companies",
+   "ready": "try",
+   "title": {
+    "vi": "Tự động hoá cho doanh nghiệp nhỏ",
+    "en": "Automation for small companies"
+   },
+   "about": {
+    "vi": "Nối các phần mềm sẵn có, bớt việc nhập tay.",
+    "en": "Connect existing software, cut manual entry."
+   },
+   "hook": {
+    "vi": "Thêm 52%",
+    "en": "52% more"
+   },
+   "hook_note": {
+    "vi": "tiền đăng tuyển cho dự án có AI, so với dự án cùng loại",
+    "en": "posted budget for AI projects versus similar ones"
+   },
+   "advice": {
+    "vi": "Dự án lớn hơn vì việc rộng hơn. Giá mỗi giờ gần như không đổi.",
+    "en": "Projects are bigger because there is more work. Hourly rates are similar."
+   },
+   "good": [
+    {
+     "vi": "Xử lý hoá đơn, biểu mẫu, báo cáo lặp lại",
+     "en": "Invoices, forms, repeated reports"
+    }
+   ],
+   "careful": [
+    {
+     "vi": "Chạy không ai trông khi dữ liệu đổi mẫu",
+     "en": "Run unattended when formats change"
+    }
+   ],
+   "ways": [
+    {
+     "title": {
+      "vi": "Bắt đầu từ một quy trình",
+      "en": "Start with one process"
+     },
+     "when": {
+      "vi": "Việc lặp lại ít nhất mỗi tuần",
+      "en": "Work repeated weekly"
+     },
+     "steps": [
+      {
+       "vi": "Ngồi xem khách làm một buổi",
+       "en": "Watch the client work for one session"
+      },
+      {
+       "vi": "Làm thử với dữ liệu giả",
+       "en": "Build a trial with fake data"
+      },
+      {
+       "vi": "Tính phí bảo trì hằng tháng",
+       "en": "Charge monthly maintenance"
+      }
+     ],
+     "tools": [
+      {
+       "name": "n8n",
+       "note": {
+        "vi": "Nối phần mềm, tự chạy trên máy chủ được",
+        "en": "Connects apps, can self-host"
+       }
+      },
+      {
+       "name": "Dify",
+       "note": {
+        "vi": "Dựng ứng dụng AI",
+        "en": "Build AI apps"
+       }
+      }
+     ],
+     "skill": "agent",
+     "evidence": [
+      {
+       "level": "vendor",
+       "says": {
+        "vi": "Tiền đăng tuyển cao hơn 52%, giờ làm nhiều hơn khoảng 41% trong 90 ngày đầu. Giá theo giờ chỉ lệch 1,5%. Báo cáo của OpenAI và Upwork.",
+        "en": "Posted budgets are 52% higher and hours about 41% more in the first 90 days. Hourly rates differ by only 1.5%. A report by OpenAI and Upwork."
+       },
+       "source": "OpenAI, Upwork",
+       "date": "2026-11",
+       "link": "https://cdn.openai.com/pdf/openai-upwork-full-report.pdf"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "freelance-ai-work",
+   "ready": "try",
+   "title": {
+    "vi": "Nhận việc tự do về AI",
+    "en": "Freelance AI work"
+   },
+   "about": {
+    "vi": "Dạy, tư vấn, viết yêu cầu, đánh giá model.",
+    "en": "Teach, advise, write prompts, evaluate models."
+   },
+   "hook": {
+    "vi": "Hai số trái nhau",
+    "en": "Two numbers disagree"
+   },
+   "hook_note": {
+    "vi": "Upwork: hơn 34% mỗi giờ. Nghiên cứu: giảm 5% thu nhập",
+    "en": "Upwork: 34% more an hour. Study: earnings down 5%"
+   },
+   "advice": {
+    "vi": "Sàn việc làm nói khá lên, nghiên cứu độc lập nói nghề dễ thay bằng AI bị giảm. Thử một việc nhỏ trước khi đổi nghề.",
+    "en": "The platform says pay is up, an independent study says exposed trades lost income. Try one small job before changing career."
+   },
+   "good": [
+    {
+     "vi": "Dễ vào nếu đã có nghề",
+     "en": "Easy entry with an existing trade"
+    }
+   ],
+   "careful": [
+    {
+     "vi": "Bền nếu chỉ bán kỹ năng viết yêu cầu",
+     "en": "Last long on prompt writing alone"
+    }
+   ],
+   "ways": [
+    {
+     "title": {
+      "vi": "Thử với 3 việc nhỏ",
+      "en": "Try 3 small jobs"
+     },
+     "when": {
+      "vi": "Đo giá thật bạn nhận được",
+      "en": "See the price you really get"
+     },
+     "steps": [
+      {
+       "vi": "Làm một mẫu công khai",
+       "en": "Publish one sample"
+      },
+      {
+       "vi": "Nhận 3 việc nhỏ",
+       "en": "Take 3 small jobs"
+      },
+      {
+       "vi": "Tính tiền mỗi giờ thật",
+       "en": "Work out your real hourly pay"
+      }
+     ],
+     "tools": [
+      {
+       "name": "Upwork",
+       "note": {
+        "vi": "Sàn quốc tế, có phí",
+        "en": "International, takes a fee"
+       }
+      }
+     ],
+     "skill": "general",
+     "evidence": [
+      {
+       "level": "vendor",
+       "says": {
+        "vi": "Người làm việc có AI được trả hơn 34% mỗi giờ. Upwork không nói rõ hai nhóm được so ra sao.",
+        "en": "People doing AI work earn 34% more an hour. Upwork does not explain how the groups were compared."
+       },
+       "source": "Upwork, Investing News",
+       "date": "2026-07",
+       "link": "https://investingnews.com/upwork-s-future-workforce-index-2026-how-ai-is-redefining-the-value-of-work-as-skilled-freelancing-accelerates/"
+      },
+      {
+       "level": "independent",
+       "says": {
+        "vi": "Ở nghề dễ bị AI thay, người làm tự do mất 2% hợp đồng và 5% thu nhập.",
+        "en": "In trades exposed to AI, freelancers lost 2% of contracts and 5% of earnings."
+       },
+       "source": "Brookings",
+       "date": "2025-07",
+       "link": "https://www.brookings.edu/articles/is-generative-ai-a-job-killer-evidence-from-the-freelance-market"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "sell-ai-made-content-and-images",
+   "ready": "wait",
+   "title": {
+    "vi": "Bán nội dung, hình ảnh làm bằng AI",
+    "en": "Sell AI-made content and images"
+   },
+   "about": {
+    "vi": "Bài viết, ảnh, video đơn giản làm hàng loạt.",
+    "en": "Simple articles, images and videos in bulk."
+   },
+   "hook": {
+    "vi": "Giảm 13%",
+    "en": "13% less"
+   },
+   "hook_note": {
+    "vi": "mỗi hợp đồng, dù số việc gần gấp đôi",
+    "en": "per contract, though demand nearly doubled"
+   },
+   "advice": {
+    "vi": "Nhiều việc hơn nhưng đông người hơn, nên giá xuống.",
+    "en": "More work, but more people too, so prices fall."
+   },
+   "good": [
+    {
+     "vi": "Làm quen công cụ, làm mẫu",
+     "en": "Learn the tools, make samples"
+    }
+   ],
+   "careful": [
+    {
+     "vi": "Thu nhập chính nếu không có gì riêng",
+     "en": "A main income without something of your own"
+    }
+   ],
+   "ways": [
+    {
+     "title": {
+      "vi": "Gắn với một ngành cụ thể",
+      "en": "Tie it to one industry"
+     },
+     "when": {
+      "vi": "Bán hiểu biết ngành",
+      "en": "Sell industry knowledge"
+     },
+     "steps": [
+      {
+       "vi": "Chọn ngành bạn hiểu",
+       "en": "Pick an industry you know"
+      },
+      {
+       "vi": "Làm 5 mẫu cho ngành đó",
+       "en": "Make 5 samples for it"
+      },
+      {
+       "vi": "Hỏi 5 người có trả tiền không",
+       "en": "Ask 5 people if they would pay"
+      }
+     ],
+     "tools": [
+      {
+       "name": "Canva, CapCut",
+       "note": {
+        "vi": "Dựng ảnh và video",
+        "en": "Images and video"
+       }
+      }
+     ],
+     "skill": "chat",
+     "evidence": [
+      {
+       "level": "independent",
+       "says": {
+        "vi": "Sau ChatGPT, việc đăng tuyển về viết và lập trình dễ tự động giảm 21%, về tạo ảnh giảm 17%.",
+        "en": "After ChatGPT, posts for writing and coding work that is easy to automate fell 21%, for image creation 17%."
+       },
+       "source": "CESifo Working Paper 11276",
+       "date": "2024",
+       "link": "https://econpapers.repec.org/RePEc:ces:ceswps:_11276"
+      },
+      {
+       "level": "vendor",
+       "says": {
+        "vi": "Việc sáng tạo có AI: giảm 13% mỗi hợp đồng, dù nhu cầu gần gấp đôi.",
+        "en": "Creative AI work: 13% less per contract, though demand nearly doubled."
+       },
+       "source": "Upwork, Staffing Industry Analysts",
+       "date": "2026-07",
+       "link": "https://www.staffingindustry.com/news/global-daily-news/skilled-ai-freelancing-becomes-more-abundant-lucrative"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "build-and-sell-a-small-app",
+   "ready": "wait",
+   "title": {
+    "vi": "Tự làm và bán phần mềm nhỏ",
+    "en": "Build and sell a small app"
+   },
+   "about": {
+    "vi": "Dùng AI viết ứng dụng rồi thu phí hằng tháng.",
+    "en": "Use AI to write an app and charge monthly."
+   },
+   "hook": {
+    "vi": "17,3%",
+    "en": "17.3%"
+   },
+   "hook_note": {
+    "vi": "ứng dụng thu phí mới đạt 1.000 USD mỗi tháng trong hai năm",
+    "en": "of new subscription apps reach $1,000 a month within two years"
+   },
+   "advice": {
+    "vi": "Phần lớn ứng dụng không tới được mức đó. Tìm khách trước, viết sau.",
+    "en": "Most apps never get that far. Find customers first, build later."
+   },
+   "good": [
+    {
+     "vi": "Có bản dùng thử trong vài ngày",
+     "en": "A working trial in days"
+    }
+   ],
+   "careful": [
+    {
+     "vi": "Tìm khách thay bạn",
+     "en": "Find customers for you"
+    }
+   ],
+   "ways": [
+    {
+     "title": {
+      "vi": "Bán trước khi làm",
+      "en": "Sell before you build"
+     },
+     "when": {
+      "vi": "Tránh làm thứ không ai cần",
+      "en": "Avoid building what nobody needs"
+     },
+     "steps": [
+      {
+       "vi": "Hỏi 10 người cùng nghề",
+       "en": "Ask 10 people in the trade"
+      },
+      {
+       "vi": "Nhận đặt cọc của 3 người",
+       "en": "Get deposits from 3"
+      },
+      {
+       "vi": "Lúc đó mới viết",
+       "en": "Only then build"
+      }
+     ],
+     "tools": [
+      {
+       "name": "Claude Code",
+       "note": {
+        "vi": "Viết phần mềm",
+        "en": "Writes the software"
+       }
+      }
+     ],
+     "skill": "webdev",
+     "evidence": [
+      {
+       "level": "vendor",
+       "says": {
+        "vi": "17,3% ứng dụng đạt 1.000 USD mỗi tháng, 4,6% đạt 10.000 USD, trong hai năm đầu. Chỉ tính ứng dụng thu phí mới, số của hãng bán công cụ thu phí.",
+        "en": "17.3% of apps reach $1,000 a month and 4.6% reach $10,000, within two years. New subscription apps only, from a seller of subscription tools."
+       },
+       "source": "RevenueCat",
+       "date": "2026",
+       "link": "https://www.revenuecat.com/state-of-subscription-apps/"
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}

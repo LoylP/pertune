@@ -31,8 +31,19 @@ class BoardInfo(BaseModel):
     note: str
 
 
+class SearchInfo(BaseModel):
+    """A place to search without a key. {phrase} is replaced."""
+
+    id: str
+    name: str
+    url: str
+
+
 _data = json.loads((Path(__file__).parent / "sources.json").read_text(encoding="utf-8"))
 PRESETS = TypeAdapter(list[Preset]).validate_python(_data["news"])
 BOARDS = {
     board.id: board for board in TypeAdapter(list[BoardInfo]).validate_python(_data["boards"])
+}
+SEARCHES = {
+    info.id: info for info in TypeAdapter(list[SearchInfo]).validate_python(_data["searches"])
 }

@@ -9,6 +9,7 @@ from typing import Any
 
 import httpx
 import pytest
+from fake_provider import field_answer
 from fastapi import FastAPI
 from test_cards import good_card
 from test_news import NOW, FakeCollector, item
@@ -21,7 +22,7 @@ from pertune.api.writing import Job, Writer, create_writing_routes
 from pertune.cards.write import PER_DAY
 from pertune.collect import PRESETS, Item, SourceResult
 from pertune.llm import Answer, KeyStore, LlmError, Purpose, Reason, Request, Usage
-from pertune.store import AiStore, Database, ModelRow, ProviderRow, WritingStore
+from pertune.store import AiStore, Database, LanguageStore, ModelRow, ProviderRow, WritingStore
 from pertune.store.cards import CardStore
 from pertune.store.migrations import MIGRATIONS
 
@@ -35,14 +36,21 @@ class FakeGateway:
     def __init__(self) -> None:
         self.asked: list[Request] = []
         self.error: Reason | None = None
-        self.answer = '{"title": "Bản tiếng Việt", "line": "Ý chính bằng tiếng Việt."}'
+        self.write_field = field_answer
+        self.answer = json.dumps({"title": "Bản tiếng Việt", "line": "Ý chính bằng tiếng Việt."})
 
     def complete(self, request: Request) -> Answer:
         self.asked.append(request)
         if self.error:
             raise LlmError(self.error)
         text = request.parts[0].text
-        answer = good_card(text, 0) if request.purpose is Purpose.GRADE else self.answer
+        match request.purpose:
+            case Purpose.GRADE:
+                answer = good_card(text, 0)
+            case Purpose.FIELDS:
+                answer = self.write_field(text)
+            case _:
+                answer = self.answer
         return Answer(answer, Usage(3, True, 100, 20))
 
     def texts(self) -> list[str]:
@@ -61,8 +69,14 @@ class Setup:
             ProviderRow("p1", "ollama", "http://127.0.0.1:1", True, False, False, "ollama", "Demo")
         )
         ai.save_models(ai.providers()[0], [ModelRow("demo", "Demo", (0, 0), True)])
+        languages = LanguageStore(self.database)
         self.writer = Writer(
-            self.pipelines.news, WritingStore(self.database), ai, self.gateway, lambda: self.now
+            self.pipelines.news,
+            WritingStore(self.database),
+            ai,
+            self.gateway,
+            languages,
+            lambda: self.now,
         )
         self.pipelines.writer = self.writer
         self.cards = CardStore(self.database)
@@ -305,7 +319,7 @@ def test_no_more_than_the_daily_number_and_nothing_twice(setup: Setup) -> None:
     assert len(set(setup.gateway.texts())) == len(setup.gateway.asked) == 56
 
 
-FULL = {
+FULL: dict[str, Any] = {
     "title": "Bản tiếng Việt",
     "line": "Ý chính bằng tiếng Việt.",
     "short": "Ý ngắn",
@@ -316,15 +330,24 @@ FULL = {
     "facts": [{"name": "Ai làm", "value": "Demo Lab"}],
     "keywords": ["demo"],
     "kind": "study",
+    "other": {
+        "language": "en",
+        "title": "The English words",
+        "text": "The main point in English.",
+        "value": "Worth a try.",
+        "points": ["One **idea** to remember."],
+    },
 }
 
 
 def test_everything_the_ai_wrote_reaches_the_page(setup: Setup) -> None:
     setup.run()
-    setup.gateway.answer = json.dumps(FULL)
+    other = {**FULL["other"], "line": FULL["other"]["text"]}
+    setup.gateway.answer = json.dumps({**FULL, "other": other})
     setup.turn_on()
     setup.call("PUT", "/profile", PROFILE)
     card = setup.today()[0]
+    assert card["language"] == "vi"
     assert {name: card[name] for name in FULL if name != "line"} == {
         name: value for name, value in FULL.items() if name != "line"
     }
@@ -361,7 +384,7 @@ def test_the_user_can_choose_not_to_wait(setup: Setup) -> None:
 
 def test_nobody_waits_for_an_ai_that_does_not_work(setup: Setup) -> None:
     setup.run()
-    setup.gateway.error = Reason.NOT_SIGNED_IN
+    setup.gateway.error = Reason.BAD_KEY
     setup.turn_on()
     setup.call("PUT", "/profile", PROFILE)
     assert setup.call("GET", "/today")["state"] == "ready"
@@ -553,3 +576,32 @@ def test_everything_from_the_previous_version_survives(tmp_path: Path) -> None:
     [row] = setup.pipelines.news.articles(0, public_only=True)
     assert row.body == "The whole article."
     assert Job.CARDS == "cards"
+
+
+def test_every_article_of_the_news_page_opens_as_a_card(setup: Setup) -> None:
+    setup.run()
+    setup.call("PUT", "/profile", PROFILE)
+    page = setup.today()
+    link = setup.pipelines.news.news("techcrunch")[0].link
+    card = setup.call("POST", "/cards", {"link": link})
+    assert card["link"] == link
+    assert setup.call("POST", "/cards", {"link": link})["id"] == card["id"]
+    assert setup.call("GET", f"/cards/{card['id']}") == card
+    setup.call("POST", "/cards", {"link": "https://elsewhere.example"}, expect=404)
+    # The page of the day stays as it was.
+    assert setup.today() == page
+    setup.call("POST", f"/cards/{card['id']}/mark", {"mark": "opened"})
+    assert card["id"] in [c["id"] for c in setup.call("GET", "/library")["seen"]]
+
+
+def test_an_update_leaves_nothing_of_claude_code_but_the_log(tmp_path: Path) -> None:
+    old = Database(tmp_path, MIGRATIONS[:8])
+    with old.transaction() as db:
+        columns = [row["name"] for row in db.execute("PRAGMA table_info(providers)")]
+        values = {"id": "c1", "kind": "claude-code", "catalog": "claude-code", "name": "Claude"}
+        row = [values.get(c, "" if c == "base_url" else 1) for c in columns]
+        db.execute(f"INSERT INTO providers VALUES ({', '.join('?' * len(row))})", row)  # noqa: S608
+        db.execute("UPDATE ai_jobs SET enabled = 1, provider_id = 'c1', model = 'opus'")
+    new = Database(tmp_path)
+    assert AiStore(new).providers() == []
+    assert not WritingStore(new).job("cards").enabled

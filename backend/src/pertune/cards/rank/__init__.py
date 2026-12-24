@@ -2,12 +2,20 @@
 
 import re
 from collections import Counter
-from collections.abc import Iterable, Mapping, Sequence, Set
+from collections.abc import Mapping, Sequence, Set
 from dataclasses import dataclass, field
 from enum import StrEnum
 
 from pertune.cards.article import Need
-from pertune.cards.topics import COMMON, Topic, likeness, loudness, vectors, word_set
+from pertune.cards.topics import (
+    COMMON,
+    Topic,
+    likeness,
+    loudness,
+    matching_words,
+    vectors,
+    word_set,
+)
 
 # The large boxes at the top, and all of them.
 LARGE = 5
@@ -30,6 +38,8 @@ class Why(StrEnum):
     FOLLOWED = "followed"
     LOUD = "loud"
     OUTSIDE = "outside"
+    # The user opened it from the news page.
+    OPENED = "opened"
 
 
 @dataclass(frozen=True)
@@ -47,11 +57,6 @@ class Pick:
     why: Why
     # The words that matched, or the title that is followed.
     detail: str = ""
-
-
-def matching_words(words: Iterable[str], text: str) -> list[str]:
-    """Which of these appear as whole words, ignoring case and a plural s."""
-    return [w for w in words if re.search(rf"(?<!\w){re.escape(w)}s?(?!\w)", text, re.IGNORECASE)]
 
 
 def suggest_words(tools: str, *texts: str) -> list[str]:

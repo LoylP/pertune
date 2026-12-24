@@ -96,6 +96,23 @@ class Page(BaseModel):
     failure: Failure | None = None
 
 
+class Hit(BaseModel):
+    """One page a search found, not read yet."""
+
+    link: Annotated[str, StringConstraints(pattern=r"^https://", max_length=2000)]
+    title: Annotated[str, StringConstraints(min_length=1, max_length=MAX_TITLE)]
+    text: Annotated[str, StringConstraints(max_length=MAX_BODY)] = ""
+    source: Annotated[str, StringConstraints(max_length=120)]
+    # YYYY-MM, or nothing.
+    date: Annotated[str, StringConstraints(pattern=r"^(\d{4}-\d{2})?$")] = ""
+
+
+class Hits(BaseModel):
+    place: str
+    hits: list[Hit] = []
+    failure: Failure | None = None
+
+
 class FoundFeed(BaseModel):
     url: str
     title: str
@@ -114,6 +131,10 @@ class Work(BaseModel):
     boards: list[str] = []
     find: str | None = None
     pages: list[str] = []
+    # Whether to load the pictures of these pages too.
+    pictures: bool = True
+    # Phrases the user approved, for every place that can be searched.
+    phrases: list[str] = []
 
 
 class Line(BaseModel):
@@ -123,3 +144,4 @@ class Line(BaseModel):
     board: Board | None = None
     found: Found | None = None
     page: Page | None = None
+    hits: Hits | None = None

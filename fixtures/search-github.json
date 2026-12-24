@@ -1,0 +1,4 @@
+{"items": [
+  {"full_name": "demo/accounting-helper", "html_url": "https://github.com/demo/accounting-helper", "description": "Reads made-up receipts", "stargazers_count": 1234, "pushed_at": "2026-05-06T00:00:00Z"},
+  {"full_name": "demo/accounting-odd", "html_url": "javascript:alert(1)", "description": "A link that must not get in", "stargazers_count": 9, "pushed_at": "2026-05-06T00:00:00Z"}
+]}

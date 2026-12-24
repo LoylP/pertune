@@ -1,5 +1,7 @@
 import { useEffect, useRef } from "react";
 
+import { route } from "#host";
+
 import type { Card } from "../api/cards";
 
 /** The news that is open is part of the address, so the back button closes it. */
@@ -17,7 +19,7 @@ export function useOpenCard(address: string, page: string, cards: Card[]) {
   }, [card]);
 
   const go = (to: Card | undefined) => {
-    if (to) window.location.replace(`${page}?card=${to.id}`);
+    if (to) route.replace(`${page}?card=${to.id}`);
   };
   return {
     card,
@@ -25,8 +27,8 @@ export function useOpenCard(address: string, page: string, cards: Card[]) {
       cameFromHere.current = true;
     },
     close: () => {
-      if (cameFromHere.current) window.history.back();
-      else window.location.replace(page);
+      if (cameFromHere.current) route.back();
+      else route.replace(page);
       cameFromHere.current = false;
     },
     previous: at > 0 ? () => go(cards[at - 1]) : undefined,

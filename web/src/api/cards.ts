@@ -24,6 +24,9 @@ export const cards = {
   library: () => settle(client.GET("/api/library")),
   mark: (id: number, mark: Schemas["MarkChange"]["mark"], on = true) =>
     settle(client.POST("/api/cards/{card_id}/mark", { ...one(id), body: { mark, on } })),
+  get: (id: number) => settle(client.GET("/api/cards/{card_id}", one(id))),
+  /** News of any source, as a card, so everything a card can do works there too. */
+  open: (link: string) => settle(client.POST("/api/cards", { body: { link } })),
   brief: (id: number, body: Brief) =>
     settle(client.POST("/api/cards/{card_id}/brief", { ...one(id), body })),
   profile: () => settle(client.GET("/api/profile")),

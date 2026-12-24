@@ -10,6 +10,7 @@ from pydantic import BaseModel, Field, StringConstraints
 
 from pertune.api.ai import Problem
 from pertune.api.pipelines import DAY, Pipelines, local_day
+from pertune.api.words import Newsroom, OtherView, language_of, other_view
 from pertune.api.writing import Job, to_article
 from pertune.cards.article import Kind, Need, guess_kind
 from pertune.cards.rank import (
@@ -22,10 +23,9 @@ from pertune.cards.rank import (
     Why,
     choose,
     make_pairs,
-    matching_words,
     suggest_words,
 )
-from pertune.cards.topics import Topic, find_topics
+from pertune.cards.topics import Topic, find_topics, matching_words
 from pertune.handoff import write_brief
 from pertune.store import Database, WritingStore
 from pertune.store.cards import CardRow, CardStore, Mark, NewCard
@@ -101,6 +101,9 @@ class CardView(BaseModel):
     link: str
     title: str
     text: str
+    # Of title and text. None: the source's own words.
+    language: str | None
+    other: OtherView | None
     # Set when an AI wrote title and text; the source's own words are then in original_*.
     written_by: str | None
     original_title: str
@@ -128,6 +131,7 @@ class CardView(BaseModel):
     opened: bool
     skipped: bool
     followed: bool
+    briefed: bool
 
 
 class Writing(BaseModel):
@@ -177,6 +181,10 @@ class WeekView(BaseModel):
 
 class Library(BaseModel):
     followed: list[CardView]
+    # What the user opened, the last first, and what they made a brief of.
+    seen: list[CardView]
+    briefed: list[CardView]
+    # From the lists of earlier days.
     earlier: list[CardView]
     stories: list[StoryView]
     stories_on: bool
@@ -187,6 +195,10 @@ class Library(BaseModel):
 class MarkChange(BaseModel):
     mark: Mark
     on: bool = True
+
+
+class OpenArticle(BaseModel):
+    link: Annotated[str, StringConstraints(max_length=2000)]
 
 
 class BriefWish(BaseModel):
@@ -206,6 +218,7 @@ def create_card_routes(pipelines: Pipelines, store: CardStore, database: Databas
     }
     routes = APIRouter(prefix="/api", responses=problems)
     writing = WritingStore(database)
+    newsroom = Newsroom(database, pipelines.pages)
     choosing = Lock()
 
     def topics(seconds: float) -> list[Topic]:
@@ -230,6 +243,8 @@ def create_card_routes(pipelines: Pipelines, store: CardStore, database: Databas
                     link=card.link,
                     title=text.title if text else card.title,
                     text=text.point if text else card.excerpt,
+                    language=language_of(text) if text else None,
+                    other=other_view(text) if text else None,
                     written_by=text.model if text else None,
                     original_title=card.title,
                     original_text=card.excerpt,
@@ -252,6 +267,7 @@ def create_card_routes(pipelines: Pipelines, store: CardStore, database: Databas
                     opened=card.opened,
                     skipped=card.skipped,
                     followed=card.followed,
+                    briefed=card.briefed,
                 )
             )
         return result
@@ -376,6 +392,8 @@ def create_card_routes(pipelines: Pipelines, store: CardStore, database: Databas
         week = store.activity((date.fromisoformat(day) - timedelta(days=6)).isoformat())
         return Library(
             followed=view(followed),
+            seen=view(store.opened(LIBRARY_CARDS)),
+            briefed=view(store.briefed()),
             earlier=view(c for c in store.before(day, LIBRARY_CARDS) if c.id not in ids),
             stories=[
                 StoryView(
@@ -389,6 +407,35 @@ def create_card_routes(pipelines: Pipelines, store: CardStore, database: Databas
             stories_at=stories[0][0] if stories else None,
             week=WeekView(**vars(week)),
         )
+
+    @routes.post("/cards", operation_id="openArticle")
+    def open_article(asked: OpenArticle) -> CardView:  # pyright: ignore[reportUnusedFunction]
+        """A card for an article of the news page, so everything a card can do works there too."""
+        row = next((r for r in pipelines.news.news(None) if r.link == asked.link), None)
+        if row is None:
+            raise HTTPException(404, "card-missing")
+        with choosing:
+            if store.with_key(row.key) is None:
+                card = NewCard(
+                    keys=[row.key],
+                    link=row.link,
+                    title=row.title,
+                    excerpt=row.excerpt,
+                    sources=row.sources,
+                    published_at=row.published_at,
+                    dated=row.dated,
+                    need=newsroom.need(row),
+                    why=Why.OPENED,
+                    detail="",
+                )
+                store.add_extra(local_day(pipelines.clock()), card)
+        found = store.with_key(row.key)
+        assert found is not None  # noqa: S101
+        return view([found])[0]
+
+    @routes.get("/cards/{card_id}", operation_id="getCard")
+    def get_card(card_id: int) -> CardView:  # pyright: ignore[reportUnusedFunction]
+        return view([find(card_id)])[0]
 
     @routes.post("/cards/{card_id}/mark", operation_id="markCard")
     def mark(card_id: int, change: MarkChange) -> CardView:  # pyright: ignore[reportUnusedFunction]

@@ -124,6 +124,8 @@ class _Handler(BaseHTTPRequestHandler):
 
 def answer(prompt: str) -> str:
     """Writes cards well enough to pass, finds no stories, and talks about the sky otherwise."""
+    if "<trang>" in prompt:
+        return field_answer(prompt)
     if "<tin>" in prompt:
         return '{"stories": []}'
     if "<tai_lieu>" not in prompt:
@@ -142,6 +144,71 @@ def answer(prompt: str) -> str:
             "facts": [{"name": "Ai làm", "value": "Demo Lab"}],
             "keywords": ["Sao Mai"],
             "kind": "model",
+            "other": {
+                "title": "The same news in English",
+                "line": "What the article says, in one line.",
+                "value": "You can try it on your own computer.",
+                "points": ["A model that **runs at home**.", "Read the **article** for more."],
+            },
+        }
+    )
+
+
+def both(vietnamese: str, english: str) -> dict[str, str]:
+    return {"vi": vietnamese, "en": english}
+
+
+def field_answer(prompt: str) -> str:
+    """First the list of problems, then one problem at a time. Both from the first page."""
+    if '"verdict"' in prompt:
+        return json.dumps(
+            {
+                "name": both("Ngành thử", "Demo trade"),
+                "verdict": both(
+                    "AI đọc giấy tờ giỏi, còn quyết định thì vẫn là việc của bạn.",
+                    "AI reads paperwork well, the decisions stay with you.",
+                ),
+                "words": ["demo trade", "paperwork"],
+                "problems": [
+                    {
+                        "title": both("Đọc giấy tờ", "Read the paperwork"),
+                        "about": both("Tìm đúng dòng cần xem.", "Find the line that matters."),
+                        "pages": [1],
+                        "known": None,
+                    }
+                ],
+            }
+        )
+    return json.dumps(
+        {
+            "ready": "now",
+            "hook": both("Đọc hộ bạn", "Reads for you"),
+            "hook_note": both("Bạn chỉ kiểm lại", "You only check"),
+            "advice": both("Thử với một tập giấy tờ cũ trước.", "Try it on old paperwork first."),
+            "good": [both("Tìm điều khoản trong tập dài.", "Finds clauses in long documents.")],
+            "careful": [both("Hay bỏ sót bảng.", "Often misses tables.")],
+            "ways": [
+                {
+                    "title": both("Hỏi trên tài liệu của bạn", "Ask your own documents"),
+                    "when": both("Khi tập giấy dài", "When the paperwork is long"),
+                    "steps": [
+                        both("Gom giấy tờ vào một chỗ.", "Put the paperwork in one place."),
+                        both("Đặt câu hỏi kèm số trang.", "Ask, and ask for page numbers."),
+                        both("Mở trang đó để kiểm.", "Open that page and check."),
+                    ],
+                    "tools": [
+                        {"name": "Tool Nobody Mentioned", "note": both("Bịa", "Made up")},
+                    ],
+                    "skill": "document",
+                    "evidence": [
+                        {
+                            "page": 1,
+                            "level": "project",
+                            "says": both("Một nhóm đã thử với giấy tờ thật.", "One team tried it."),
+                        }
+                    ],
+                }
+            ],
         }
     )
 

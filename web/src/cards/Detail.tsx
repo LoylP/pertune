@@ -1,12 +1,15 @@
 import { type KeyboardEvent, useEffect, useRef, useState } from "react";
 
+import { inChat } from "#host";
 import { type Card, cards } from "../api/cards";
-import { explain, moment } from "../news/text";
+import { dateOnly, explain, moment, sourceName } from "../news/text";
 import { Button, Link, Problem } from "../ui";
 import { useAction } from "../useAction";
 import { BriefForm } from "./BriefForm";
 import { explainCard, KINDS, reason } from "./text";
 import type { OpenCard } from "./useOpenCard";
+import { t } from "../language";
+import { Say, told, toldPoints } from "../Say";
 
 type Props = { open: OpenCard; update: (card: Card) => void };
 
@@ -61,13 +64,13 @@ function Dialog({ open, card, update }: Props & { card: Card }) {
     >
       <div className="sticky top-0 z-10 h-0">
         <div className="absolute top-3 right-3 flex gap-1.5">
-          <Control label="Tin trước" onClick={previous}>
+          <Control label={t("Tin trước")} onClick={previous}>
             ←
           </Control>
-          <Control label="Tin sau" onClick={next}>
+          <Control label={t("Tin sau")} onClick={next}>
             →
           </Control>
-          <Control onClick={close}>Đóng</Control>
+          <Control onClick={close}>{t("Đóng")}</Control>
         </div>
       </div>
       <Content key={card.id} card={card} update={update} next={next ?? close} />
@@ -97,8 +100,11 @@ function Content({ card, update, next }: { card: Card; update: (card: Card) => v
   const picture = !broken && card.picture;
   const facts = [
     ...card.facts,
-    { name: "Nguồn", value: card.sources.join(", ") },
-    { name: card.dated ? "Đăng lúc" : "Thấy lúc", value: moment(card.published_at) },
+    { name: t("Nguồn"), value: card.sources.map(sourceName).join(", ") },
+    // In a chat it is always when the article was published, sometimes only the day.
+    !card.dated && inChat
+      ? { name: t("Ngày đăng"), value: dateOnly(card.published_at) }
+      : { name: card.dated ? t("Đăng lúc") : t("Thấy lúc"), value: moment(card.published_at) },
   ];
   return (
     <article ref={here} className="@container wrap-anywhere">
@@ -112,13 +118,13 @@ function Content({ card, update, next }: { card: Card; update: (card: Card) => v
           />
         )}
         <div className="p-5 @2xl:p-8">
-          <p className={`text-sm font-semibold ${picture ? "" : "flex min-h-7 items-center pr-40"}`}>{KINDS[card.kind]}</p>
+          <p className={`text-sm font-semibold ${picture ? "" : "flex min-h-7 items-center pr-40"}`}>{t(KINDS[card.kind])}</p>
           <h2
             id="news-title"
             tabIndex={-1}
             className="mt-2 text-2xl leading-[1.16] font-extrabold tracking-[-0.03em] outline-none @2xl:text-[2rem]"
           >
-            {card.title}
+            <Say words={told(card, "title")} />
           </h2>
           {card.hook && (
             <p className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-1">
@@ -129,7 +135,9 @@ function Content({ card, update, next }: { card: Card; update: (card: Card) => v
             </p>
           )}
           {(card.value || (card.points.length > 0 && card.text)) && (
-            <p className="mt-4 text-[1.0625rem] leading-relaxed">{card.value || card.text}</p>
+            <p className="mt-4 text-[1.0625rem] leading-relaxed">
+              <Say words={told(card, card.value ? "value" : "text")} />
+            </p>
           )}
         </div>
       </header>
@@ -138,29 +146,28 @@ function Content({ card, update, next }: { card: Card; update: (card: Card) => v
         <div>
           {card.points.length > 0 ? (
             <>
-              <h3 className="font-bold">Ý chính</h3>
+              <h3 className="font-bold">{t("Ý chính")}</h3>
               <ul className="mt-3 grid gap-3 leading-relaxed">
-                {card.points.map((point) => (
-                  <li key={point}>
-                    <Highlighted text={point} />
+                {toldPoints(card).map((point, at) => (
+                  <li key={at}>
+                    <Say words={point} as={(text) => <Highlighted text={text} />} />
                   </li>
                 ))}
               </ul>
             </>
           ) : (
             <>
-              <h3 className="font-bold">{card.written_by ? "Tóm tắt" : "Chữ gốc của nguồn"}</h3>
-              <p className="mt-3 leading-relaxed">{card.text || "Nguồn chỉ gửi tiêu đề."}</p>
+              <h3 className="font-bold">{card.written_by ? t("Tóm tắt") : t("Chữ gốc của nguồn")}</h3>
+              <p className="mt-3 leading-relaxed">{card.text ? <Say words={told(card, "text")} /> : t("Nguồn chỉ gửi tiêu đề.")}</p>
               {!card.written_by && (
-                <p className="mt-3 text-sm text-muted">
-                  AI chưa viết lại tin này. <Link href="#/settings/ai">Xem mục AI viết bản tin</Link>
+                <p className="mt-3 text-sm text-muted">{t("AI chưa viết lại tin này.")}{" "}<Link href="#/settings/ai">{t("Xem mục AI viết bản tin")}</Link>
                 </p>
               )}
             </>
           )}
         </div>
         <div>
-          <h3 className="font-bold">Thông tin nhanh</h3>
+          <h3 className="font-bold">{t("Thông tin nhanh")}</h3>
           <dl className="mt-2 text-sm">
             {facts.map(({ name, value }) => (
               <div key={name} className="grid grid-cols-[42%_1fr] gap-2.5 border-b border-rule py-2">
@@ -170,7 +177,7 @@ function Content({ card, update, next }: { card: Card; update: (card: Card) => v
             ))}
           </dl>
           {card.keywords.length > 0 && (
-            <ul aria-label="Từ khoá" className="mt-4 flex flex-wrap gap-1.5 text-[0.8125rem]">
+            <ul aria-label={t("Từ khoá")} className="mt-4 flex flex-wrap gap-1.5 text-[0.8125rem]">
               {card.keywords.map((word) => (
                 <li key={word} className="rounded-md bg-soft px-2.5 py-1">
                   {word}
@@ -183,15 +190,13 @@ function Content({ card, update, next }: { card: Card; update: (card: Card) => v
 
       <footer className="px-5 pb-6 @2xl:px-8">
         <div className="flex flex-wrap gap-2">
-          <Button primary aria-expanded={briefing} onClick={() => setBriefing(!briefing)}>
-            Giao việc
-          </Button>
+          <Button primary aria-expanded={briefing} onClick={() => setBriefing(!briefing)}>{t("Giao việc")}</Button>
           <Button
             disabled={busy}
             aria-pressed={card.followed}
             onClick={() => void run(() => cards.mark(card.id, "followed", !card.followed), update)}
           >
-            {card.followed ? "Đang theo dõi" : "Theo dõi"}
+            {card.followed ? t("Đang theo dõi") : t("Theo dõi")}
           </Button>
           <Button
             disabled={busy}
@@ -206,7 +211,7 @@ function Content({ card, update, next }: { card: Card; update: (card: Card) => v
               )
             }
           >
-            {card.skipped ? "Hiện lại" : "Bỏ qua"}
+            {card.skipped ? t("Hiện lại") : t("Bỏ qua")}
           </Button>
         </div>
         {problem && <Problem>{explainCard(problem) ?? explain(problem)}</Problem>}
@@ -214,16 +219,14 @@ function Content({ card, update, next }: { card: Card; update: (card: Card) => v
         <p className="mt-6 text-sm text-muted">{reason(card)}</p>
         {card.written_by && (
           <details className="mt-1 text-sm text-muted">
-            <summary className="cursor-pointer">AI viết từ bài gốc, có thể sai hoặc sót ý. Xem chữ gốc</summary>
+            <summary className="cursor-pointer">{t("AI viết từ bài gốc, có thể sai hoặc sót ý. Xem chữ gốc")}</summary>
             <p className="mt-2 font-semibold">{card.original_title}</p>
             {card.original_text && <p>{card.original_text}</p>}
-            <p className="mt-1">Model: {card.written_by}</p>
+            <p className="mt-1">{t("Model: {0}", card.written_by)}</p>
           </details>
         )}
         <p className="mt-4">
-          <Link href={card.link} target="_blank" rel="noreferrer">
-            Đọc bài gốc ở {card.sources[0]?.split(",")[0]}
-          </Link>
+          <Link href={card.link} target="_blank" rel="noreferrer">{t("Đọc bài gốc ở {0}", card.sources[0]?.split(",")[0])}</Link>
         </p>
       </footer>
     </article>

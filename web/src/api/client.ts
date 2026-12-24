@@ -1,7 +1,8 @@
 import createClient from "openapi-fetch";
 
+import { origin, send } from "#host";
+
 import type { components, paths } from "./schema";
-import { currentToken } from "./session";
 
 export type Status = components["schemas"]["Status"];
 export type System = components["schemas"]["System"];
@@ -10,13 +11,8 @@ export type System = components["schemas"]["System"];
 export type Failure = "no-session" | "offline";
 
 export const client = createClient<paths>({
-  baseUrl: window.location.origin,
-  // Look fetch and the token up on each call, so an old tab picks up a new session.
-  fetch: (request) => {
-    const token = currentToken();
-    if (token) request.headers.set("X-Pertune-Session", token);
-    return fetch(request);
-  },
+  baseUrl: origin,
+  fetch: send,
 });
 
 const timeout = () => AbortSignal.timeout(8000);

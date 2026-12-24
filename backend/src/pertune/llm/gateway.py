@@ -2,14 +2,13 @@
 
 import time
 from collections.abc import Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from decimal import ROUND_CEILING, Decimal
 from enum import StrEnum
 from typing import Any, Protocol, cast
 
 from pertune.labels import Label, strictest
 from pertune.llm.catalog import list_models, runs_on_this_machine
-from pertune.llm.claude_code import ClaudeCode
 from pertune.llm.errors import LlmError, Reason
 from pertune.llm.http import Http, SafeHttp
 from pertune.llm.keys import KeyStore
@@ -44,6 +43,16 @@ class Purpose(StrEnum):
     CARDS = "cards"
     STORIES = "stories"
     GRADE = "grade"
+    FIELDS = "fields"
+
+
+@dataclass(frozen=True)
+class Approval:
+    """The user saw this provider and model and agreed that they get the words about a field."""
+
+    provider_id: str
+    base_url: str
+    model: str
 
 
 @dataclass(frozen=True)
@@ -57,6 +66,8 @@ class Request:
     # does not publish its prices.
     other_price: Price | None = None
     seconds: float = 120
+    # Lets TOPIC through to one more provider, for work on a field only.
+    approval: Approval | None = None
 
 
 @dataclass(frozen=True)
@@ -68,6 +79,8 @@ class Call:
     label: Label
     purpose: Purpose
     provider_name: str
+    # Nothing left this machine. Unknown until the call is let through.
+    local: bool = False
 
 
 @dataclass(frozen=True)
@@ -103,18 +116,14 @@ class Gateway:
         ledger: Ledger,
         keys: KeyStore,
         http: Http | None = None,
-        claude: ClaudeCode | None = None,
     ) -> None:
         self._ledger = ledger
         self._keys = keys
         self._http = http or SafeHttp()
-        self._claude = claude or ClaudeCode()
         self._prices: dict[tuple[str, str], tuple[float, dict[str, Price | None]]] = {}
 
     def models(self, provider: Provider) -> list[Model]:
         self._require_on(provider)
-        if provider.kind is ProviderKind.CLAUDE_CODE:
-            return self._claude.models()
         models = list_models(self._http, provider, self._key(provider))
         self._prices[provider.id, provider.base_url] = (
             time.monotonic(),
@@ -145,11 +154,11 @@ class Gateway:
         call = Call(provider.kind, request.model, label, request.purpose, name)
         size = len("".join(part.text for part in request.parts).encode())
         try:
-            price = self._admit(request, label)
+            price, local = self._admit(request, label)
             key = self._key(request.provider)
             # A token is at least one byte, so this is never too low.
             most = price.cost(size + EXTRA_INPUT_TOKENS, request.max_output_tokens)
-            reservation = self._ledger.reserve(call, most)
+            reservation = self._ledger.reserve(replace(call, local=local), most)
             if reservation is None:
                 raise LlmError(Reason.OVER_LIMIT)
         except LlmError as error:
@@ -169,27 +178,28 @@ class Gateway:
             raise LlmError(problem, may_have_cost=True)
         return Answer(text, usage)
 
-    def _admit(self, request: Request, label: Label) -> Price:
+    def _admit(self, request: Request, label: Label) -> tuple[Price, bool]:
+        """The price, and whether the model runs on this machine."""
         provider = request.provider
         self._require_on(provider)
         if not self._ledger.model_enabled(provider, request.model):
             raise LlmError(Reason.MODEL_OFF)
         # First without asking anyone: could this kind of provider ever receive it?
-        if not may_receive(label, provider.kind, on_this_machine=True):
+        approved = _approved(request, label)
+        if not approved and not may_receive(label, provider.kind, on_this_machine=True):
             raise LlmError(Reason.LABEL_REFUSED)
         local = runs_on_this_machine(self._http, provider, request.model)
-        if not may_receive(label, provider.kind, on_this_machine=local):
+        if not approved and not may_receive(label, provider.kind, on_this_machine=local):
             raise LlmError(Reason.LABEL_REFUSED)
-        # Claude Code counts against the user's plan, not in money.
-        if local or provider.kind is ProviderKind.CLAUDE_CODE:
-            return FREE
+        if local:
+            return FREE, True
         if provider.kind is ProviderKind.OPENROUTER:
             price = self._listed_price(provider, request.model)
         else:
             price = FREE if provider.free else request.other_price
         if price is None:
             raise LlmError(Reason.PRICE_UNKNOWN)
-        return price
+        return price, provider.entry.local and provider.kind is not ProviderKind.OLLAMA
 
     def _require_on(self, provider: Provider) -> None:
         if not self._ledger.ai_enabled():
@@ -218,8 +228,6 @@ class Gateway:
     ) -> dict[str, Any]:
         provider = request.provider
         text = "\n\n".join(part.text for part in request.parts)
-        if provider.kind is ProviderKind.CLAUDE_CODE:
-            return self._claude.ask(request.model, text, request.seconds)
         body: dict[str, Any] = {
             "model": request.model,
             "messages": [{"role": "user", "content": text}],
@@ -238,6 +246,12 @@ class Gateway:
         version = "/v1" if provider.kind is ProviderKind.OLLAMA else ""
         url = f"{provider.base_url}{version}/chat/completions"
         return self._http.request("POST", url, key=key, body=body, seconds=request.seconds)
+
+
+def _approved(request: Request, label: Label) -> bool:
+    """The address counts too, so an approval ends when a provider is pointed elsewhere."""
+    asked = Approval(request.provider.id, request.provider.base_url, request.model)
+    return label is Label.TOPIC and request.purpose is Purpose.FIELDS and request.approval == asked
 
 
 def _usage(data: dict[str, Any], price: Price, most: int) -> Usage:

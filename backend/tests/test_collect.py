@@ -339,3 +339,29 @@ def test_pages_come_from_the_other_process(site: FakeSite) -> None:
     assert made_up.picture_kind == "png"
     [inside] = collector(site).pages(["https://127.0.0.1/private"])
     assert inside.failure is Failure.ADDRESS_REFUSED
+
+
+# Searching
+
+
+def test_searching_keeps_only_what_is_about_the_words(site: FakeSite) -> None:
+    hits = collector(site).search(["accounting AI", "accounting LLM benchmark"])
+    assert hits is not None
+    assert [(hit.source, hit.link, hit.date) for hit in hits] == [
+        # Named in the title first. "Accountable" is something else, and no place gives odd links.
+        ("arXiv", "https://arxiv.org/abs/0000.00003", "2026-04"),
+        ("GitHub", "https://github.com/demo/accounting-helper", "2026-05"),
+        ("accounting.example", "https://www.accounting.example/story", "2026-06"),
+        ("arXiv", "https://arxiv.org/abs/0000.00002", "2026-03"),
+    ]
+    # Every place got the phrases and nothing else.
+    assert all("accounting" in path for path in site.paths())
+    assert len(site.paths()) == 6
+
+
+def test_nothing_found_is_not_the_same_as_nobody_answering(
+    site: FakeSite, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    assert collector(site).search(["basket weaving"]) == []
+    silent = Collector((sys.executable, "-c", ""))
+    assert silent.search(["basket weaving"]) is None

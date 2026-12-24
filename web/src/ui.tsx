@@ -170,3 +170,54 @@ export function Problem({ children }: { children: ReactNode }) {
     </p>
   );
 }
+
+type ChipProps = {
+  kind?: string;
+  on: boolean;
+  count?: number;
+  children: ReactNode;
+  /** Only in the app or only in a chat. Everything else has to look the same in both. */
+  only?: "app" | "chat";
+} & (
+  | { href: string; onClick?: undefined }
+  | { href?: undefined; onClick: () => void }
+);
+
+const CHIP =
+  "flex cursor-pointer items-center gap-2 rounded-lg bg-paper px-3 py-1.5 text-[0.8125rem] font-medium transition-colors hover:bg-rule aria-pressed:bg-ink aria-pressed:text-paper aria-[current=page]:bg-ink aria-[current=page]:text-paper motion-reduce:transition-none";
+
+/** One choice in a row of them: a link when it is a page, a button when it only filters. */
+export function Chip({ kind, on, count, href, only, onClick, children }: ChipProps) {
+  const inside = (
+    <>
+      {kind && <span aria-hidden="true" className="size-2.5 shrink-0 rounded-[3px] bg-kind" />}
+      <span>{children}</span>
+      {count !== undefined && <span className={on ? "" : "text-muted"}>{count}</span>}
+    </>
+  );
+  return href === undefined ? (
+    <button type="button" data-kind={kind} aria-pressed={on} onClick={onClick} className={CHIP}>
+      {inside}
+    </button>
+  ) : (
+    <a href={href} data-kind={kind} data-only={only} aria-current={on ? "page" : undefined} className={CHIP}>
+      {inside}
+    </a>
+  );
+}
+
+/** A list at the left that chooses what the page shows, for screens with room for it. */
+export const SIDE_ITEM =
+  "flex w-full cursor-pointer items-baseline justify-between gap-3 rounded-lg px-3 py-2 text-left text-sm font-medium text-muted transition-colors hover:bg-paper hover:text-ink aria-pressed:bg-ink aria-pressed:text-paper aria-[current=page]:bg-ink aria-[current=page]:text-paper motion-reduce:transition-none";
+
+/** A picture of an article, or its source when there is none. */
+export function Thumb({ picture, name }: { picture: string | null; name: string }) {
+  const look = "h-16 w-24 shrink-0 rounded-lg";
+  return picture ? (
+    <img src={picture} alt="" loading="lazy" className={`${look} bg-rule object-cover`} />
+  ) : (
+    <span aria-hidden="true" className={`${look} grid place-items-center overflow-hidden bg-kind-deep p-1.5 text-center text-xs leading-tight font-bold text-white`}>
+      {name}
+    </span>
+  );
+}

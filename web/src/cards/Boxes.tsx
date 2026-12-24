@@ -1,6 +1,8 @@
 import { useState } from "react";
 
 import type { Card } from "../api/cards";
+import { shown, t } from "../language";
+import { one, pick, Say, told } from "../Say";
 import { KINDS, reason } from "./text";
 
 type Props = {
@@ -87,37 +89,46 @@ function Tile({ card, large }: { card: Card; large: boolean }) {
 function Large({ card, hook }: { card: Card; hook: boolean }) {
   return (
     <span className="flex grow flex-col p-4 pt-3.5">
-      <span className="text-[0.8125rem] font-semibold">{KINDS[card.kind]}</span>
+      <span className="text-[0.8125rem] font-semibold">{t(KINDS[card.kind])}</span>
       {hook && card.hook && (
         <span className={`mt-0.5 text-[clamp(1.375rem,12cqi,2.125rem)] ${HOOK}`}>
           {card.hook}
         </span>
       )}
-      <h3 className="mt-1.5 line-clamp-5 text-[1.1875rem] leading-[1.25] font-extrabold tracking-[-0.015em]">
-        {card.title}
+      <h3 className="mt-1.5 text-[1.1875rem] leading-[1.25] font-extrabold tracking-[-0.015em]">
+        <Say words={told(card, "title")} clamp="line-clamp-5" />
       </h3>
-      <span className="mt-1.5 mb-3.5 line-clamp-4 text-sm text-white/87">{card.text}</span>
+      <span className="mt-1.5 mb-3.5 line-clamp-4 text-sm text-white/87">{one(told(card, "text"))}</span>
       <span className="mt-auto border-t border-white/25 pt-2.5 text-xs text-white/87">{reason(card)}</span>
     </span>
   );
 }
 
 function Small({ card }: { card: Card }) {
+  // Two titles fill the box; with one there is room for a few words more.
+  const two = pick(told(card, "title")).length > 1;
+  const same = card.language === null || shown()[0] === card.language;
   return (
     <span className="flex grow flex-col px-2 pt-2 pb-3 @[7rem]:px-2.5">
-      <span className="text-[0.6875rem] font-semibold text-kind">{KINDS[card.kind]}</span>
-      <h3 className="mt-0.5 line-clamp-5 text-[clamp(0.75rem,11.5cqi,0.875rem)] leading-[1.3] font-semibold text-pretty">{card.title}</h3>
-      <span className="mt-1 line-clamp-3 text-xs leading-[1.35] text-muted">{card.short || card.text}</span>
+      <span className="text-[0.6875rem] font-semibold text-kind">{t(KINDS[card.kind])}</span>
+      <h3 className="mt-0.5 text-[clamp(0.75rem,11.5cqi,0.875rem)] leading-[1.3] font-semibold text-pretty">
+        <Say words={told(card, "title")} clamp={two ? "line-clamp-4" : "line-clamp-5"} />
+      </h3>
+      {!two && (
+        <span className="mt-1 line-clamp-3 text-xs leading-[1.35] text-muted">
+          {(same && card.short) || one(told(card, "text"))}
+        </span>
+      )}
     </span>
   );
 }
 
 function Badge({ card }: { card: Card }) {
   const text = card.skipped
-    ? "Đã bỏ qua"
+    ? t("Đã bỏ qua")
     : card.followed
-      ? "Đang theo dõi"
-      : card.opened && "Đã xem";
+      ? t("Đang theo dõi")
+      : card.opened && t("Đã xem");
   if (!text) return null;
   return (
     <span className="absolute top-2 right-2 rounded-md bg-black/75 px-1.5 py-0.5 text-[0.6875rem] font-medium text-white">

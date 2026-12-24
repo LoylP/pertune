@@ -1,0 +1,389 @@
+{
+ "id": "office",
+ "name": {
+  "vi": "Văn phòng",
+  "en": "Office work"
+ },
+ "color": "model",
+ "verdict": {
+  "vi": "Email và trả lời khách là hai việc đo được lợi ích rõ. Họp thì chưa.",
+  "en": "Email and customer replies show a clear gain. Meetings do not yet."
+ },
+ "words": [
+  "Copilot",
+  "Excel",
+  "spreadsheet",
+  "email",
+  "office",
+  "productivity",
+  "customer support"
+ ],
+ "updated": "2026-12-24",
+ "by": "Claude Opus 5.6",
+ "problems": [
+  {
+   "id": "spend-less-time-on-email",
+   "ready": "now",
+   "title": {
+    "vi": "Bớt giờ cho email",
+    "en": "Spend less time on email"
+   },
+   "about": {
+    "vi": "Tóm tắt chuỗi thư dài, soạn nháp trả lời.",
+    "en": "Summarise long threads, draft replies."
+   },
+   "hook": {
+    "vi": "Bớt 2 giờ",
+    "en": "2 hours less"
+   },
+   "hook_note": {
+    "vi": "mỗi tuần, thử với 7.137 người ở 66 công ty",
+    "en": "a week, tested with 7,137 people at 66 firms"
+   },
+   "advice": {
+    "vi": "Việc dễ bắt đầu nhất, vì sai thì thấy ngay trước khi gửi.",
+    "en": "The easiest start, since you see mistakes before sending."
+   },
+   "good": [
+    {
+     "vi": "Tóm tắt và soạn nháp",
+     "en": "Summaries and drafts"
+    }
+   ],
+   "careful": [
+    {
+     "vi": "Tự gửi thay bạn khi chưa đọc lại",
+     "en": "Sending for you without a read"
+    }
+   ],
+   "ways": [
+    {
+     "title": {
+      "vi": "AI có sẵn trong hộp thư",
+      "en": "AI built into your mailbox"
+     },
+     "when": {
+      "vi": "Không phải chép dán",
+      "en": "No copy and paste"
+     },
+     "steps": [
+      {
+       "vi": "Bật ở 1 nhóm thư nội bộ trước",
+       "en": "Start with one group of internal mail"
+      },
+      {
+       "vi": "Lưu 3 mẫu yêu cầu hay dùng",
+       "en": "Save 3 prompts you reuse"
+      },
+      {
+       "vi": "Sau 2 tuần, xem còn mất bao lâu",
+       "en": "After 2 weeks, check the time again"
+      }
+     ],
+     "tools": [
+      {
+       "name": "Microsoft 365 Copilot",
+       "note": {
+        "vi": "Trong Outlook, trả phí",
+        "en": "In Outlook, paid"
+       }
+      },
+      {
+       "name": "Gemini trong Gmail",
+       "note": {
+        "vi": "Theo gói Google Workspace",
+        "en": "With Google Workspace"
+       }
+      }
+     ],
+     "skill": "chat",
+     "evidence": [
+      {
+       "level": "independent",
+       "says": {
+        "vi": "Thử nghiệm 6 tháng. Người có dùng bớt 2 giờ email mỗi tuần, số việc không đổi. Có tác giả của Microsoft.",
+        "en": "A 6-month experiment. Users spent 2 fewer hours a week on email, tasks unchanged. Some authors work at Microsoft."
+       },
+       "source": "arXiv",
+       "date": "2025-11",
+       "link": "https://arxiv.org/abs/2504.11436"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "answer-customers",
+   "ready": "now",
+   "title": {
+    "vi": "Trả lời khách hàng",
+    "en": "Answer customers"
+   },
+   "about": {
+    "vi": "Gợi ý câu trả lời cho người trực, dựa trên tài liệu của công ty.",
+    "en": "Suggest replies to staff, based on company documents."
+   },
+   "hook": {
+    "vi": "Thêm 15%",
+    "en": "15% more"
+   },
+   "hook_note": {
+    "vi": "ca xử lý xong mỗi giờ, đo trên 5.172 người",
+    "en": "cases solved per hour, across 5,172 people"
+   },
+   "advice": {
+    "vi": "Người mới được lợi nhiều nhất.",
+    "en": "New staff gain the most."
+   },
+   "good": [
+    {
+     "vi": "Gợi ý câu trả lời để người trực chọn",
+     "en": "Suggest replies for staff to choose"
+    }
+   ],
+   "careful": [
+    {
+     "vi": "Hứa hoàn tiền hoặc ngoại lệ thay công ty",
+     "en": "Promise refunds or exceptions"
+    }
+   ],
+   "ways": [
+    {
+     "title": {
+      "vi": "AI gợi ý, người gửi",
+      "en": "AI suggests, a person sends"
+     },
+     "when": {
+      "vi": "Cần bộ câu trả lời mẫu",
+      "en": "Needs good sample answers"
+     },
+     "steps": [
+      {
+       "vi": "Gom 50 câu hỏi hay gặp",
+       "en": "Collect 50 common questions"
+      },
+      {
+       "vi": "Cho AI trả lời chỉ từ tài liệu đó",
+       "en": "Let AI answer only from those"
+      },
+      {
+       "vi": "Người trực sửa rồi gửi",
+       "en": "Staff edit, then send"
+      }
+     ],
+     "tools": [
+      {
+       "name": "Dify",
+       "note": {
+        "vi": "Tự dựng, mã nguồn mở",
+        "en": "Build your own, open source"
+       }
+      },
+      {
+       "name": "Intercom, Zendesk",
+       "note": {
+        "vi": "Có sẵn AI, trả phí",
+        "en": "AI included, paid"
+       }
+      }
+     ],
+     "skill": "chat",
+     "evidence": [
+      {
+       "level": "independent",
+       "says": {
+        "vi": "Thêm 15% ca mỗi giờ, người ít kinh nghiệm tăng nhiều nhất.",
+        "en": "15% more cases per hour, most for less experienced staff."
+       },
+       "source": "Quarterly Journal of Economics",
+       "date": "2025",
+       "link": "https://arxiv.org/abs/2304.11771"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "work-with-spreadsheets",
+   "ready": "try",
+   "title": {
+    "vi": "Làm bảng tính",
+    "en": "Work with spreadsheets"
+   },
+   "about": {
+    "vi": "Viết công thức, làm sạch dữ liệu, tìm số lạ.",
+    "en": "Write formulas, clean data, find odd numbers."
+   },
+   "hook": {
+    "vi": "Còn kém người",
+    "en": "Behind people"
+   },
+   "hook_note": {
+    "vi": "trên 912 câu hỏi thật từ diễn đàn Excel",
+    "en": "on 912 real questions from Excel forums"
+   },
+   "advice": {
+    "vi": "Để AI viết công thức, đừng để AI tự cộng.",
+    "en": "Let AI write the formula, not do the sum."
+   },
+   "good": [
+    {
+     "vi": "Viết và giải thích công thức",
+     "en": "Write and explain formulas"
+    }
+   ],
+   "careful": [
+    {
+     "vi": "Tự sửa file lớn có nhiều bảng",
+     "en": "Edit large files with many tables alone"
+    }
+   ],
+   "ways": [
+    {
+     "title": {
+      "vi": "AI viết công thức, bảng tính tính",
+      "en": "AI writes, the sheet calculates"
+     },
+     "when": {
+      "vi": "Số luôn kiểm lại được",
+      "en": "Numbers can be checked"
+     },
+     "steps": [
+      {
+       "vi": "Đưa 5 dòng mẫu, không đưa cả file",
+       "en": "Give 5 sample rows, not the file"
+      },
+      {
+       "vi": "Thử công thức trên dòng đã biết đáp số",
+       "en": "Test on rows with known answers"
+      },
+      {
+       "vi": "Giữ một ô so tổng",
+       "en": "Keep one cell that compares totals"
+      }
+     ],
+     "tools": [
+      {
+       "name": "Excel, Google Sheets",
+       "note": {
+        "vi": "Có AI tuỳ gói",
+        "en": "AI depends on your plan"
+       }
+      },
+      {
+       "name": "Claude, ChatGPT",
+       "note": {
+        "vi": "Hỏi công thức",
+        "en": "Ask for formulas"
+       }
+      }
+     ],
+     "skill": "general",
+     "evidence": [
+      {
+       "level": "independent",
+       "says": {
+        "vi": "SpreadsheetBench: khoảng cách với người vẫn lớn. Đo năm 2024, model mới có thể khá hơn.",
+        "en": "SpreadsheetBench: a large gap to people. Measured in 2024, newer models may do better."
+       },
+       "source": "NeurIPS",
+       "date": "2024",
+       "link": "https://arxiv.org/abs/2406.14991"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "meetings-and-minutes",
+   "ready": "wait",
+   "title": {
+    "vi": "Họp và biên bản",
+    "en": "Meetings and minutes"
+   },
+   "about": {
+    "vi": "Ghi lại, tóm tắt, liệt kê việc cần làm.",
+    "en": "Record, summarise, list the actions."
+   },
+   "hook": {
+    "vi": "Không đổi",
+    "en": "No change"
+   },
+   "hook_note": {
+    "vi": "giờ họp trung bình, trong cùng thử nghiệm về email",
+    "en": "in average meeting time, same trial as email"
+   },
+   "advice": {
+    "vi": "Có biên bản nhanh hơn, nhưng chưa thấy ai bớt giờ họp.",
+    "en": "You get minutes faster, but meetings did not get shorter."
+   },
+   "good": [
+    {
+     "vi": "Ghi chữ và tóm tắt",
+     "en": "Transcribe and summarise"
+    }
+   ],
+   "careful": [
+    {
+     "vi": "Biết ai thật sự đã nhận việc",
+     "en": "Know who really took the task"
+    }
+   ],
+   "ways": [
+    {
+     "title": {
+      "vi": "Biên bản tự động, người chốt việc",
+      "en": "Automatic minutes, a person confirms"
+     },
+     "when": {
+      "vi": "Xin phép trước khi ghi âm",
+      "en": "Ask before recording"
+     },
+     "steps": [
+      {
+       "vi": "Hỏi mọi người có đồng ý ghi âm",
+       "en": "Ask everyone to agree"
+      },
+      {
+       "vi": "AI viết nháp",
+       "en": "AI drafts"
+      },
+      {
+       "vi": "Người chủ trì sửa phần việc cần làm",
+       "en": "The host corrects the actions"
+      }
+     ],
+     "tools": [
+      {
+       "name": "Whisper",
+       "note": {
+        "vi": "Chạy trên máy, mã nguồn mở",
+        "en": "Runs locally, open source"
+       }
+      },
+      {
+       "name": "Teams, Google Meet",
+       "note": {
+        "vi": "Có sẵn tuỳ gói",
+        "en": "Depends on your plan"
+       }
+      }
+     ],
+     "skill": "general",
+     "evidence": [
+      {
+       "level": "independent",
+       "says": {
+        "vi": "Không thấy thay đổi đáng kể về tổng giờ họp.",
+        "en": "No significant change in total meeting time."
+       },
+       "source": "arXiv",
+       "date": "2025-11",
+       "link": "https://arxiv.org/abs/2504.11436"
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}

@@ -1,0 +1,794 @@
+{
+ "day": "2026-01-02",
+ "by": "Demo Model",
+ "languages": [
+  "vi",
+  "en"
+ ],
+ "news": [
+  {
+   "kind": "model",
+   "title": {
+    "vi": "Sao Mai 2 chạy được trên máy cá nhân",
+    "en": "Sao Mai 2 runs on a personal computer"
+   },
+   "line": {
+    "vi": "Model nhỏ của Demo Lab, tải về là dùng",
+    "en": "A small model from Demo Lab, ready after one download"
+   },
+   "value": {
+    "vi": "Bạn thử được AI mà không gửi hồ sơ ra ngoài.",
+    "en": "You can try AI without sending documents out."
+   },
+   "points": [
+    {
+     "vi": "Chạy trên máy **16 GB** bộ nhớ.",
+     "en": "Runs with **16 GB** of memory."
+    },
+    {
+     "vi": "Trả lời tiếng Việt **còn vấp** ở câu dài.",
+     "en": "Long answers in Vietnamese are **still rough**."
+    },
+    {
+     "vi": "Demo Lab cho dùng **miễn phí** trong công việc.",
+     "en": "Demo Lab lets you use it for work **for free**."
+    }
+   ],
+   "hook": "16 GB",
+   "hook_note": "bộ nhớ là đủ để chạy",
+   "facts": [
+    {
+     "name": "Ai làm",
+     "value": "Demo Lab"
+    },
+    {
+     "name": "Giá",
+     "value": "Miễn phí"
+    }
+   ],
+   "keywords": [
+    "Demo Lab",
+    "Sao Mai 2"
+   ],
+   "match": "",
+   "source": "Demo Lab",
+   "link": "https://demo.example/sao-mai-2",
+   "published": "2026-01-02T09:30"
+  },
+  {
+   "kind": "tool",
+   "title": {
+    "vi": "Demo Ledger tự ghép hoá đơn",
+    "en": "Demo Ledger matches invoices by itself"
+   },
+   "line": {
+    "vi": "Ghép hoá đơn với sao kê, người dùng duyệt lại",
+    "en": "Matches invoices to bank lines, a person approves"
+   },
+   "value": {
+    "vi": "Bớt phần dò số cuối tháng.",
+    "en": "Less searching at the end of the month."
+   },
+   "points": [
+    {
+     "vi": "Đọc file **PDF và ảnh**.",
+     "en": "Reads **PDF files and pictures**."
+    },
+    {
+     "vi": "Đánh dấu dòng **không chắc**.",
+     "en": "Marks lines it is **not sure** about."
+    },
+    {
+     "vi": "Có **bản thử 14 ngày**.",
+     "en": "Has a **14-day trial**."
+    }
+   ],
+   "hook": "14 ngày",
+   "hook_note": "dùng thử không mất tiền",
+   "facts": [
+    {
+     "name": "Ai làm",
+     "value": "Demo Ledger"
+    },
+    {
+     "name": "Dùng cho",
+     "value": "Kế toán"
+    }
+   ],
+   "keywords": [
+    "Demo Ledger"
+   ],
+   "match": "invoice",
+   "source": "Demo Ledger",
+   "link": "https://demo.example/ledger",
+   "published": "2026-01-02"
+  },
+  {
+   "kind": "study",
+   "title": {
+    "vi": "AI đọc hợp đồng dài kém hơn hợp đồng ngắn",
+    "en": "AI reads long contracts worse than short ones"
+   },
+   "line": {
+    "vi": "Một nhóm đo trên 200 hợp đồng hư cấu",
+    "en": "A team tested it on 200 made-up contracts"
+   },
+   "value": {
+    "vi": "Biết khi nào phải tự đọc lại.",
+    "en": "You know when to read it again yourself."
+   },
+   "points": [
+    {
+     "vi": "Dưới 10 trang, **đúng 92%**.",
+     "en": "Below 10 pages, **92% right**."
+    },
+    {
+     "vi": "Trên 50 trang, **đúng 61%**.",
+     "en": "Above 50 pages, **61% right**."
+    },
+    {
+     "vi": "Chia nhỏ tài liệu thì **tốt hơn**.",
+     "en": "Splitting the document **helps**."
+    }
+   ],
+   "hook": "92% còn 61%",
+   "hook_note": "khi hợp đồng dài hơn 50 trang",
+   "facts": [
+    {
+     "name": "Đo ở đâu",
+     "value": "200 hợp đồng"
+    },
+    {
+     "name": "Ai đo",
+     "value": "Demo Institute"
+    }
+   ],
+   "keywords": [
+    "Demo Institute"
+   ],
+   "match": "",
+   "source": "Demo Institute",
+   "link": "https://demo.example/contracts",
+   "published": "2026-01-01"
+  },
+  {
+   "kind": "guide",
+   "title": {
+    "vi": "Ba bước viết yêu cầu cho AI",
+    "en": "Three steps to ask AI for something"
+   },
+   "line": {
+    "vi": "Nói việc, đưa ví dụ, rồi nêu thế nào là xong",
+    "en": "Name the job, give an example, say what done means"
+   },
+   "value": {
+    "vi": "Đỡ phải hỏi đi hỏi lại.",
+    "en": "Fewer rounds of asking again."
+   },
+   "points": [
+    {
+     "vi": "Nói **việc cần làm** trước.",
+     "en": "Say **what to do** first."
+    },
+    {
+     "vi": "Đưa **một ví dụ** thật.",
+     "en": "Give **one real example**."
+    },
+    {
+     "vi": "Nêu **thế nào là xong**.",
+     "en": "Say **what done looks like**."
+    }
+   ],
+   "hook": "3 bước",
+   "hook_note": "đủ cho phần lớn việc",
+   "facts": [
+    {
+     "name": "Mất",
+     "value": "5 phút"
+    },
+    {
+     "name": "Cần",
+     "value": "Khung chat bất kỳ"
+    }
+   ],
+   "keywords": [
+    "ví dụ"
+   ],
+   "match": "",
+   "source": "Lan Demo",
+   "link": "https://demo.example/ask",
+   "published": "2026-01-01T18:00"
+  },
+  {
+   "kind": "business",
+   "title": {
+    "vi": "Demo Shop bớt nửa thời gian trả lời khách",
+    "en": "Demo Shop halves the time to answer customers"
+   },
+   "line": {
+    "vi": "AI soạn trước, nhân viên sửa rồi gửi",
+    "en": "AI drafts, staff edit and send"
+   },
+   "value": {
+    "vi": "Một cách làm dễ thử ở cửa hàng nhỏ.",
+    "en": "An easy thing to try in a small shop."
+   },
+   "points": [
+    {
+     "vi": "Từ **6 phút còn 3 phút** mỗi câu.",
+     "en": "From **6 minutes to 3** for each question."
+    },
+    {
+     "vi": "Người vẫn **đọc trước khi gửi**.",
+     "en": "People still **read before sending**."
+    },
+    {
+     "vi": "Khách phàn nàn **không tăng**.",
+     "en": "Complaints **did not go up**."
+    }
+   ],
+   "hook": "6 còn 3 phút",
+   "hook_note": "cho mỗi câu trả lời",
+   "facts": [
+    {
+     "name": "Ở đâu",
+     "value": "Demo Shop"
+    },
+    {
+     "name": "Kéo dài",
+     "value": "8 tuần"
+    }
+   ],
+   "keywords": [
+    "Demo Shop"
+   ],
+   "match": "",
+   "source": "Demo Shop",
+   "link": "https://demo.example/shop",
+   "published": "2025-12-31"
+  },
+  {
+   "kind": "safety",
+   "title": {
+    "vi": "Đừng dán mật khẩu vào khung chat",
+    "en": "Do not paste passwords into a chat"
+   },
+   "line": {
+    "vi": "Lịch sử chat có thể bị người khác đọc",
+    "en": "Others may be able to read the chat history"
+   },
+   "value": {
+    "vi": "Tránh lộ tài khoản công ty.",
+    "en": "Keeps company accounts safe."
+   },
+   "points": [
+    {
+     "vi": "Chat có thể được **lưu lại**.",
+     "en": "Chats can be **stored**."
+    },
+    {
+     "vi": "Người trong nhóm **có thể xem**.",
+     "en": "People in the team **may see them**."
+    },
+    {
+     "vi": "Dùng **trình quản lý mật khẩu**.",
+     "en": "Use a **password manager**."
+    }
+   ],
+   "hook": "Đừng dán",
+   "hook_note": "mật khẩu vào khung chat",
+   "facts": [
+    {
+     "name": "Ai viết",
+     "value": "Demo Lab"
+    },
+    {
+     "name": "Dành cho",
+     "value": "Mọi người"
+    }
+   ],
+   "keywords": [
+    "mật khẩu"
+   ],
+   "match": "",
+   "source": "Demo Lab",
+   "link": "https://demo.example/passwords",
+   "published": "2025-12-31"
+  },
+  {
+   "kind": "policy",
+   "title": {
+    "vi": "Demo City công bố quy tắc dùng AI",
+    "en": "Demo City publishes rules for using AI"
+   },
+   "line": {
+    "vi": "Văn bản do AI viết phải ghi rõ",
+    "en": "Texts written by AI must say so"
+   },
+   "value": {
+    "vi": "Biết trước điều sắp phải làm.",
+    "en": "Know early what will be asked of you."
+   },
+   "points": [
+    {
+     "vi": "Áp dụng từ **tháng 6**.",
+     "en": "Starts in **June**."
+    },
+    {
+     "vi": "Chỉ với **cơ quan thành phố**.",
+     "en": "Only for **city offices**."
+    },
+    {
+     "vi": "Chưa có **mức phạt**.",
+     "en": "No **fines** yet."
+    }
+   ],
+   "hook": "Tháng 6",
+   "hook_note": "bắt đầu áp dụng",
+   "facts": [
+    {
+     "name": "Ở đâu",
+     "value": "Demo City"
+    },
+    {
+     "name": "Áp dụng cho",
+     "value": "Cơ quan thành phố"
+    }
+   ],
+   "keywords": [
+    "Demo City"
+   ],
+   "match": "",
+   "source": "Demo City",
+   "link": "https://demo.example/rules",
+   "published": "2025-12-30"
+  },
+  {
+   "kind": "view",
+   "title": {
+    "vi": "Lan Demo: đo trước khi mua công cụ",
+    "en": "Lan Demo: measure before buying a tool"
+   },
+   "line": {
+    "vi": "Nhiều nhóm mua xong mới hỏi được gì",
+    "en": "Many teams buy first and ask what they gain later"
+   },
+   "value": {
+    "vi": "Có một cách hỏi khi được chào hàng.",
+    "en": "A question to ask when someone sells you a tool."
+   },
+   "points": [
+    {
+     "vi": "Ghi lại **thời gian hiện tại**.",
+     "en": "Write down **the time it takes now**."
+    },
+    {
+     "vi": "Thử với **10 việc thật**.",
+     "en": "Try it on **10 real jobs**."
+    },
+    {
+     "vi": "So **cả phần sửa lỗi**.",
+     "en": "Count **the time spent on fixes** too."
+    }
+   ],
+   "hook": "10 việc",
+   "hook_note": "là đủ để biết có đáng không",
+   "facts": [
+    {
+     "name": "Ai viết",
+     "value": "Lan Demo"
+    },
+    {
+     "name": "Dạng",
+     "value": "Ý kiến"
+    }
+   ],
+   "keywords": [
+    "Lan Demo"
+   ],
+   "match": "",
+   "source": "Lan Demo",
+   "link": "https://demo.example/measure",
+   "published": "2025-12-30"
+  }
+ ],
+ "fields": [
+  {
+   "id": "accounting",
+   "name": {
+    "vi": "Kế toán",
+    "en": "Accounting"
+   },
+   "color": "tool",
+   "verdict": {
+    "vi": "AI giúp nhiều nhất ở việc ghép và dò số. Phần đánh giá vẫn cần người.",
+    "en": "AI helps most with matching numbers. Judgement still needs a person."
+   },
+   "words": [
+    "invoice",
+    "accounting",
+    "contract"
+   ],
+   "problems": [
+    {
+     "id": "match-invoices",
+     "ready": "now",
+     "title": {
+      "vi": "Ghép hoá đơn với sao kê",
+      "en": "Match invoices to bank lines"
+     },
+     "about": {
+      "vi": "Tìm dòng tiền ứng với từng hoá đơn cuối tháng.",
+      "en": "Find the payment for every invoice at the end of the month."
+     },
+     "hook": {
+      "vi": "Nhanh hơn 60%",
+      "en": "60% faster"
+     },
+     "hook_note": {
+      "vi": "so với làm tay, đo ở 12 văn phòng",
+      "en": "than by hand, measured in 12 offices"
+     },
+     "advice": {
+      "vi": "Thử với sổ của một tháng cũ rồi so kết quả.",
+      "en": "Try it on an old month and compare."
+     },
+     "good": [
+      {
+       "vi": "Ghép các khoản trùng số tiền và ngày",
+       "en": "Match entries with the same amount and date"
+      }
+     ],
+     "careful": [
+      {
+       "vi": "Khoản trả gộp nhiều hoá đơn dễ sai",
+       "en": "One payment for several invoices often goes wrong"
+      }
+     ],
+     "ways": [
+      {
+       "title": {
+        "vi": "Công cụ ghép tự động",
+        "en": "A matching tool"
+       },
+       "when": {
+        "vi": "Trên 100 hoá đơn mỗi tháng",
+        "en": "More than 100 invoices a month"
+       },
+       "steps": [
+        {
+         "vi": "Xuất sao kê và hoá đơn của tháng cũ",
+         "en": "Export the bank lines and invoices of an old month"
+        },
+        {
+         "vi": "Cho công cụ ghép",
+         "en": "Let the tool match them"
+        },
+        {
+         "vi": "So với sổ đã chốt",
+         "en": "Compare with the closed books"
+        }
+       ],
+       "tools": [
+        {
+         "name": "Demo Ledger",
+         "note": {
+          "vi": "Ghép và đánh dấu dòng không chắc, trả phí",
+          "en": "Matches and marks unsure lines, paid"
+         }
+        }
+       ],
+       "skill": "document",
+       "evidence": [
+        {
+         "level": "independent",
+         "says": {
+          "vi": "Nhanh hơn 60% ở 12 văn phòng, sai 2%.",
+          "en": "60% faster in 12 offices, 2% wrong."
+         },
+         "source": "Demo Institute",
+         "date": "2025-07",
+         "link": "https://demo.example/matching"
+        },
+        {
+         "level": "vendor",
+         "says": {
+          "vi": "Bên bán nói nhanh gấp 5 lần.",
+          "en": "The seller says five times faster."
+         },
+         "source": "Demo Ledger",
+         "date": "2025",
+         "link": "https://demo.example/ledger-claims"
+        }
+       ]
+      },
+      {
+       "title": {
+        "vi": "Khung chat đọc file",
+        "en": "A chat that reads files"
+       },
+       "when": {
+        "vi": "Vài chục hoá đơn",
+        "en": "A few dozen invoices"
+       },
+       "steps": [
+        {
+         "vi": "Bỏ tên khách khỏi file",
+         "en": "Take the names of customers out"
+        },
+        {
+         "vi": "Nhờ AI lập bảng ghép",
+         "en": "Ask AI for a table of matches"
+        },
+        {
+         "vi": "Kiểm từng dòng",
+         "en": "Check every line"
+        }
+       ],
+       "tools": [],
+       "skill": "chat",
+       "evidence": [
+        {
+         "level": "none",
+         "says": {
+          "vi": "Chưa tìm thấy ai đo cách làm này.",
+          "en": "Nobody was found who measured this."
+         },
+         "source": "",
+         "date": "",
+         "link": ""
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "id": "explain-changes",
+     "ready": "try",
+     "title": {
+      "vi": "Giải thích biến động chi phí",
+      "en": "Explain why costs changed"
+     },
+     "about": {
+      "vi": "Viết đoạn giải thích vì sao tháng này chi nhiều hơn.",
+      "en": "Write why this month cost more."
+     },
+     "hook": {
+      "vi": "Bớt 1 giờ",
+      "en": "1 hour less"
+     },
+     "hook_note": {
+      "vi": "mỗi báo cáo, ở một công ty",
+      "en": "for each report, in one company"
+     },
+     "advice": {
+      "vi": "Để AI viết nháp, bạn thêm lý do thật.",
+      "en": "Let AI draft it, then add the real reasons."
+     },
+     "good": [
+      {
+       "vi": "Viết câu gọn từ bảng số",
+       "en": "Turn a table into short sentences"
+      }
+     ],
+     "careful": [
+      {
+       "vi": "Dễ đoán lý do không có trong số",
+       "en": "May guess reasons that the numbers do not show"
+      }
+     ],
+     "ways": [
+      {
+       "title": {
+        "vi": "Đưa bảng số vào khung chat",
+        "en": "Give the table to a chat"
+       },
+       "when": {
+        "vi": "Báo cáo hằng tháng",
+        "en": "Monthly reports"
+       },
+       "steps": [
+        {
+         "vi": "Đưa bảng hai tháng",
+         "en": "Give it the table of two months"
+        },
+        {
+         "vi": "Yêu cầu chỉ nêu điều có trong bảng",
+         "en": "Ask it to say only what the table shows"
+        },
+        {
+         "vi": "Tự thêm lý do",
+         "en": "Add the reasons yourself"
+        }
+       ],
+       "tools": [
+        {
+         "name": "Khung chat bất kỳ",
+         "note": {
+          "vi": "Có bản miễn phí",
+          "en": "Free versions exist"
+         }
+        }
+       ],
+       "skill": "general",
+       "evidence": [
+        {
+         "level": "project",
+         "says": {
+          "vi": "Bớt khoảng 1 giờ mỗi báo cáo trong 3 tháng.",
+          "en": "About 1 hour less for each report over 3 months."
+         },
+         "source": "Demo Shop",
+         "date": "2025-11-20",
+         "link": "https://demo.example/reports"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "id": "tax-advice",
+     "ready": "wait",
+     "title": {
+      "vi": "Trả lời câu hỏi về thuế",
+      "en": "Answer tax questions"
+     },
+     "about": {
+      "vi": "Tra quy định và áp vào trường hợp cụ thể.",
+      "en": "Look up the rules and apply them to a case."
+     },
+     "hook": {
+      "vi": "Sai 4 trên 10",
+      "en": "4 of 10 wrong"
+     },
+     "hook_note": {
+      "vi": "câu hỏi khó, trong một bài đo",
+      "en": "hard questions, in one test"
+     },
+     "advice": {
+      "vi": "Chỉ dùng để tìm điều luật, rồi tự đọc.",
+      "en": "Use it to find the rule, then read it yourself."
+     },
+     "good": [
+      {
+       "vi": "Chỉ ra tên văn bản cần đọc",
+       "en": "Name the documents to read"
+      }
+     ],
+     "careful": [
+      {
+       "vi": "Nêu quy định đã hết hiệu lực",
+       "en": "Quotes rules that no longer apply"
+      }
+     ],
+     "ways": [
+      {
+       "title": {
+        "vi": "Tìm trên mạng có trích nguồn",
+        "en": "Search with quoted sources"
+       },
+       "when": {
+        "vi": "Khi đã biết cần tìm gì",
+        "en": "When you know what to look for"
+       },
+       "steps": [
+        {
+         "vi": "Hỏi tên văn bản",
+         "en": "Ask for the name of the document"
+        },
+        {
+         "vi": "Mở bản gốc",
+         "en": "Open the original"
+        },
+        {
+         "vi": "Hỏi người có chuyên môn",
+         "en": "Ask a professional"
+        }
+       ],
+       "tools": [],
+       "skill": "search",
+       "evidence": [
+        {
+         "level": "independent",
+         "says": {
+          "vi": "Sai 40% trên 50 câu hỏi khó.",
+          "en": "40% wrong on 50 hard questions."
+         },
+         "source": "Demo Institute",
+         "date": "2025-09",
+         "link": "https://demo.example/tax"
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  }
+ ],
+ "boards": [
+  {
+   "id": "general",
+   "source": "Demo Board",
+   "page": "https://demo.example/board-general",
+   "published": "2026-01-01",
+   "ranked": [
+    {
+     "model": "Sao Mai 2 Pro",
+     "organization": "Demo Lab",
+     "score": 150
+    },
+    {
+     "model": "Trăng Non 4",
+     "organization": "Demo Moon",
+     "score": 148.5
+    },
+    {
+     "model": "Biển Đông 7B",
+     "organization": "Demo Sea",
+     "score": 141
+    },
+    {
+     "model": "Núi Cao",
+     "organization": "Demo Hill",
+     "score": 133
+    }
+   ]
+  },
+  {
+   "id": "chat",
+   "source": "Demo Board",
+   "page": "https://demo.example/board-chat",
+   "published": "",
+   "ranked": [
+    {
+     "model": "Sao Mai 2 Pro",
+     "organization": "Demo Lab",
+     "score": 1500
+    },
+    {
+     "model": "Trăng Non 4",
+     "organization": "Demo Moon",
+     "score": 1485
+    },
+    {
+     "model": "Biển Đông 7B",
+     "organization": "Demo Sea",
+     "score": 1410
+    },
+    {
+     "model": "Núi Cao",
+     "organization": "Demo Hill",
+     "score": 1330
+    }
+   ]
+  },
+  {
+   "id": "document",
+   "source": "Demo Board",
+   "page": "https://demo.example/board-document",
+   "published": "2025-12-30",
+   "ranked": [
+    {
+     "model": "Sao Mai 2 Pro",
+     "organization": "Demo Lab",
+     "score": 1493
+    },
+    {
+     "model": "Trăng Non 4",
+     "organization": "Demo Moon",
+     "score": 1478
+    },
+    {
+     "model": "Biển Đông 7B",
+     "organization": "Demo Sea",
+     "score": 1403
+    },
+    {
+     "model": "Núi Cao",
+     "organization": "Demo Hill",
+     "score": 1323
+    }
+   ]
+  }
+ ]
+}

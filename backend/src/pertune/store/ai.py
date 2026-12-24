@@ -47,6 +47,7 @@ class NewCall:
     label: str
     purpose: str
     provider_name: str = ""
+    local: bool = False
 
 
 @dataclass(frozen=True)
@@ -63,7 +64,18 @@ class UsageRow:
     input_tokens: int
     output_tokens: int
     cost: int
+    # The model ran on this machine.
+    local: bool
     estimated: bool
+
+
+@dataclass(frozen=True)
+class DayRow:
+    """Tokens of one day, as YYYY-MM-DD."""
+
+    day: str
+    tokens: int
+    cost: int
 
 
 @dataclass(frozen=True)
@@ -326,6 +338,8 @@ class AiStore:
                    COALESCE(SUM(input_tokens), 0) AS input_tokens,
                    COALESCE(SUM(output_tokens), 0) AS output_tokens,
                    SUM(cost) AS cost,
+                   -- A call refused before it was sent does not know where it would have gone.
+                   MAX(local) AS local,
                    MAX(estimated) AS estimated
                    FROM llm_calls WHERE month = ?
                    GROUP BY provider_name, model, purpose
@@ -333,9 +347,20 @@ class AiStore:
                 (month,),
             ).fetchall()
         return [
-            UsageRow(*tuple(row)[:-1], estimated=bool(row["estimated"]))  # same order as above
+            # The same order as above.
+            UsageRow(*tuple(row)[:-2], local=bool(row["local"]), estimated=bool(row["estimated"]))
             for row in rows
         ]
+
+    def usage_by_day(self, month: str) -> list[DayRow]:
+        with self._database.transaction() as db:
+            rows = db.execute(
+                """SELECT substr(started_at, 1, 10),
+                   COALESCE(SUM(input_tokens), 0) + COALESCE(SUM(output_tokens), 0), SUM(cost)
+                   FROM llm_calls WHERE month = ? AND sent GROUP BY 1 ORDER BY 1""",
+                (month,),
+            ).fetchall()
+        return [DayRow(*row) for row in rows]
 
     def recent_calls(self, count: int = 20) -> list[CallRow]:
         with self._database.transaction() as db:
@@ -395,8 +420,8 @@ def _add_call(db: sqlite3.Connection, call: NewCall, outcome: str, cost: int, *,
     now = datetime.now().astimezone()
     cursor = db.execute(
         """INSERT INTO llm_calls (started_at, month, provider_kind, model, label, purpose,
-           outcome, cost, estimated, sent, provider_name)
-           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""",
+           outcome, cost, estimated, sent, provider_name, local)
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""",
         (
             now.isoformat(timespec="seconds"),
             _month(now),
@@ -409,6 +434,7 @@ def _add_call(db: sqlite3.Connection, call: NewCall, outcome: str, cost: int, *,
             cost > 0,
             sent,
             call.provider_name,
+            call.local,
         ),
     )
     assert cursor.lastrowid is not None  # noqa: S101

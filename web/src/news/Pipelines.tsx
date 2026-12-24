@@ -2,19 +2,18 @@ import type { Pipeline } from "../api/news";
 import { news } from "../api/news";
 import { Button, Link, Panel, Problem, Switch } from "../ui";
 import { useAction } from "../useAction";
-import { explain, moment, PIPELINES, runText } from "./text";
+import { explain, moment, PIPELINES, runText, sourceName } from "./text";
 import { type PipelinesState, usePipelines } from "./usePipelines";
+import { locale, t } from "../language";
 
 export function PipelinesPage() {
   const state = usePipelines();
-  const pipelines = (["news", "pages", "rankings", "cards"] as const).map(state.get).filter((found) => found !== undefined);
+  const pipelines = (["news", "pages", "rankings", "cards", "fields"] as const).map(state.get).filter((found) => found !== undefined);
   return (
     <>
-      <Link href="#/settings/sources">Nguồn tin</Link>
-      <h2 className="mt-4 text-2xl leading-tight font-extrabold tracking-[-0.025em]">Pipeline</h2>
-      <p className="mt-2 mb-7 text-sm text-muted">
-        Những việc Pertune tự làm khi đang mở. Tắt Pertune thì không có gì chạy.
-      </p>
+      <Link href="#/settings/sources">{t("Nguồn tin")}</Link>
+      <h2 className="mt-4 text-2xl leading-tight font-extrabold tracking-[-0.025em]">{t("Pipeline")}</h2>
+      <p className="mt-2 mb-7 text-sm text-muted">{t("Những việc Pertune tự làm khi đang mở. Tắt Pertune thì không có gì chạy.")}</p>
       {state.problem && <Problem>{explain(state.problem)}</Problem>}
       {pipelines.map((pipeline) => (
         <Row key={pipeline.id} pipeline={pipeline} state={state} />
@@ -31,11 +30,11 @@ function Row({ pipeline, state }: { pipeline: Pipeline; state: PipelinesState })
   return (
     <Panel
       id={id}
-      title={name}
-      note={id === "cards" ? does : `${does} Không dùng AI, chi phí 0 đồng.`}
+      title={t(name)}
+      note={id === "cards" || id === "fields" ? t(does) : `${t(does)} ${t("Không dùng AI, chi phí 0 đồng.")}`}
     >
       <Switch
-          label={`Tự chạy mỗi ${pipeline.every_hours} giờ`}
+          label={t("Tự chạy mỗi {0} giờ", pipeline.every_hours)}
           checked={pipeline.enabled}
           disabled={busy}
           onChange={(event) => {
@@ -48,34 +47,30 @@ function Row({ pipeline, state }: { pipeline: Pipeline; state: PipelinesState })
           disabled={!pipeline.enabled}
           aria-disabled={pipeline.running}
           onClick={() => void state.run(id)}
-        >
-          Chạy lại
-        </Button>
+        >{t("Chạy lại")}</Button>
       </div>
       <p className="mt-3 text-sm" role="status">
-        {last ? `Lần chạy cuối, ${moment(last.started_at)}: ${runText(id, last)}.` : "Chưa chạy lần nào."}
+        {last ? t("Lần chạy cuối, {0}: {1}.", moment(last.started_at), runText(id, last)) : t("Chưa chạy lần nào.")}
       </p>
       {problems.length > 0 && (
-        <ul className="mt-2 text-sm" aria-label={`Lỗi của ${name}`}>
+        <ul className="mt-2 text-sm" aria-label={t("Lỗi của {0}", t(name))}>
           {problems.map((part) => (
             <li key={part.name} className="text-alert">
-              {part.name}: {explain(part.problem)}
+              {sourceName(part.name)}: {explain(part.problem)}
             </li>
           ))}
         </ul>
       )}
       {runs.length > 1 && (
         <details className="mt-3 text-sm">
-          <summary className="cursor-pointer underline underline-offset-4">
-            {runs.length} lần chạy gần nhất
-          </summary>
+          <summary className="cursor-pointer underline underline-offset-4">{t("{0} lần chạy gần nhất", runs.length)}</summary>
           <ul className="mt-2">
             {runs.map((past) => (
               <li key={past.started_at} className="border-b border-rule py-1">
                 {runText(id, past)}
                 <span className="block text-muted">
                   {moment(past.started_at)}
-                  {past.seconds !== null && `, mất ${past.seconds.toLocaleString("vi-VN")} giây`}
+                  {past.seconds !== null && t(", mất {0} giây", past.seconds.toLocaleString(locale()))}
                 </span>
               </li>
             ))}

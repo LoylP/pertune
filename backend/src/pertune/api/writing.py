@@ -21,6 +21,7 @@ from pertune.api.ai import DefaultModel, Problem, to_provider
 from pertune.api.models import known_price
 from pertune.api.pipelines import DAY, Pipelines, Result
 from pertune.cards.article import Article, Need, guess_need
+from pertune.cards.languages import Pair
 from pertune.cards.write import (
     PER_DAY,
     POOL_SECONDS,
@@ -36,7 +37,7 @@ from pertune.cards.write.grade import Grade, grade_cards, grade_stories
 from pertune.collect import PRESETS
 from pertune.labels import Label
 from pertune.llm import Gateway, LlmError, Part, Price, Purpose, Reason, Request, Usage
-from pertune.store import AiStore, ArticleRow, NewsStore, WritingStore
+from pertune.store import AiStore, ArticleRow, LanguageStore, NewsStore, WritingStore
 
 STORY_SECONDS = 7 * DAY
 KEEP_WRITTEN = 90 * DAY
@@ -129,12 +130,14 @@ class Writer:
         store: WritingStore,
         ai: AiStore,
         gateway: Gateway,
+        languages: LanguageStore,
         clock: Callable[[], float] = time.time,
     ) -> None:
         self.store = store
         self._news = news
         self._ai = ai
         self._gateway = gateway
+        self._languages = languages
         self._clock = clock
         self._lock = Lock()
         self._grading: Grading | None = None
@@ -182,6 +185,7 @@ class Writer:
         chosen = pool(articles, now, tried, left)
         self._progress = (0, len(chosen))
         provider_id, model = job.provider_id or "", job.model
+        languages = self._pair()
         done: list[bool] = []
         problems: list[str] = []
 
@@ -191,7 +195,8 @@ class Writer:
             card = None
             try:
                 ask = self._ask(provider_id, model, Purpose.CARDS)
-                card = _to_store(write_card(ask, article.title, article.body or article.excerpt))
+                text = article.body or article.excerpt
+                card = _to_store(write_card(ask, article.title, text, languages))
             except Rejected:
                 pass
             except LlmError as error:
@@ -215,6 +220,10 @@ class Writer:
         self.store.finish_job(Job.CARDS, self._clock(), next(iter(problems), None))
         return Result(len(done), done.count(False), done.count(True))
 
+    def _pair(self) -> Pair:
+        languages = self._languages.read()
+        return Pair(languages.main, languages.second)
+
     def progress(self) -> tuple[int, int] | None:
         """How many of the cards of this round are done."""
         return self._progress
@@ -234,7 +243,7 @@ class Writer:
         found: list[dict[str, Any]] = []
         try:
             ask = self._ask(job.provider_id, job.model, Purpose.STORIES)
-            for story in find_stories(ask, articles):
+            for story in find_stories(ask, articles, self._pair()):
                 used = {n: articles[n - 1] for n in story.articles}
                 found.append(
                     {
@@ -325,8 +334,10 @@ class Writer:
 
         try:
             ask = _forgiving(self._ask(state.provider_id, state.model, Purpose.GRADE, spent))
-            work = grade_cards if state.job is Job.CARDS else grade_stories
-            grade = work(ask, report)
+            if state.job is Job.CARDS:
+                grade = grade_cards(ask, report, self._pair())
+            else:
+                grade = grade_stories(ask, report)
             if not self._stop_grading.is_set():
                 view = GradeView(
                     **{k: v for k, v in asdict(grade).items() if k != "done"},

@@ -105,6 +105,16 @@ html:has(dialog[open]) {
   }
 }
 
+/* The second language, below the main one. */
+.second {
+  margin-top: 0.2em;
+  font-size: max(0.8em, 0.6875rem);
+  font-weight: 400;
+  line-height: 1.4;
+  letter-spacing: normal;
+  color: color-mix(in srgb, currentcolor 87%, transparent);
+}
+
 main :is(p, dd) {
   max-width: 72ch;
 }

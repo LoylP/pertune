@@ -92,7 +92,10 @@ forbidden_modules = [
 [[tool.importlinter.contracts]]
 name = "writing-has-no-private-data"
 type = "forbidden"
-source_modules = ["pertune.cards.write", "pertune.cards.article", "pertune.cards.topics"]
+source_modules = [
+  "pertune.cards.write", "pertune.cards.answers", "pertune.cards.article",
+  "pertune.cards.languages", "pertune.cards.topics",
+]
 forbidden_modules = ["pertune.store", "pertune.learn", "pertune.tasks", "pertune.cards.rank"]
 
 # The import rules above cannot see what api passes on, so its AI part may not know the profile,
@@ -101,6 +104,29 @@ forbidden_modules = ["pertune.store", "pertune.learn", "pertune.tasks", "pertune
 name = "ai-jobs-know-no-user"
 type = "forbidden"
 source_modules = ["pertune.api.writing"]
+forbidden_modules = [
+  "pertune.api.cards", "pertune.api.fields", "pertune.cards.rank", "pertune.store.cards",
+  "pertune.store.fields",
+]
+allow_indirect_imports = true
+
+# Turns pages into text about a field. It gets a way to ask, and cannot find one itself.
+[[tool.importlinter.contracts]]
+name = "fields-have-no-network-and-no-store"
+type = "forbidden"
+source_modules = ["pertune.fields"]
+forbidden_modules = [
+  "pertune.collect", "pertune.handoff", "pertune.llm", "pertune.mcp", "pertune.net",
+  "pertune.store", "pertune.learn", "pertune.tasks", "pertune.cards.rank",
+  "aiohttp", "http", "httpcore", "httpx", "httpx2", "requests", "socket", "subprocess", "urllib",
+  "urllib3",
+]
+
+# What the user follows may shape the cards in another way, but never through the profile.
+[[tool.importlinter.contracts]]
+name = "field-work-knows-no-profile"
+type = "forbidden"
+source_modules = ["pertune.api.fields"]
 forbidden_modules = ["pertune.api.cards", "pertune.cards.rank", "pertune.store.cards"]
 allow_indirect_imports = true
 
@@ -109,7 +135,7 @@ name = "mcp-stands-alone"
 type = "forbidden"
 source_modules = ["pertune.mcp"]
 forbidden_modules = [
-  "pertune.api", "pertune.cards", "pertune.collect", "pertune.handoff",
+  "pertune.api", "pertune.cards", "pertune.collect", "pertune.fields", "pertune.handoff",
   "pertune.labels", "pertune.learn", "pertune.llm", "pertune.net", "pertune.store", "pertune.tasks",
 ]
 
@@ -130,7 +156,7 @@ name = "labels-stay-neutral"
 type = "forbidden"
 source_modules = ["pertune.labels"]
 forbidden_modules = [
-  "pertune.api", "pertune.cards", "pertune.collect", "pertune.handoff",
+  "pertune.api", "pertune.cards", "pertune.collect", "pertune.fields", "pertune.handoff",
   "pertune.learn", "pertune.llm", "pertune.mcp", "pertune.net", "pertune.store", "pertune.tasks",
   "aiohttp", "http", "httpcore", "httpx", "httpx2", "requests", "socket", "urllib", "urllib3",
 ]
@@ -139,7 +165,8 @@ forbidden_modules = [
 name = "only-llm-reads-keys"
 type = "forbidden"
 source_modules = [
-  "pertune.api", "pertune.cards", "pertune.collect", "pertune.handoff", "pertune.labels",
+  "pertune.api", "pertune.cards", "pertune.collect", "pertune.fields", "pertune.handoff",
+  "pertune.labels",
   "pertune.learn", "pertune.mcp", "pertune.net", "pertune.store", "pertune.tasks",
 ]
 forbidden_modules = ["keyring"]
@@ -149,7 +176,7 @@ allow_indirect_imports = true
 name = "nothing-imports-api"
 type = "forbidden"
 source_modules = [
-  "pertune.cards", "pertune.collect", "pertune.handoff", "pertune.learn",
+  "pertune.cards", "pertune.collect", "pertune.fields", "pertune.handoff", "pertune.learn",
   "pertune.llm", "pertune.mcp", "pertune.net", "pertune.store", "pertune.tasks",
 ]
 forbidden_modules = ["pertune.api"]
@@ -169,7 +196,8 @@ name = "net-stays-neutral"
 type = "forbidden"
 source_modules = ["pertune.net"]
 forbidden_modules = [
-  "pertune.api", "pertune.cards", "pertune.collect", "pertune.handoff", "pertune.labels",
+  "pertune.api", "pertune.cards", "pertune.collect", "pertune.fields", "pertune.handoff",
+  "pertune.labels",
   "pertune.learn", "pertune.llm", "pertune.mcp", "pertune.store", "pertune.tasks",
 ]
 

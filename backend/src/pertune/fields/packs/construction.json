@@ -1,0 +1,560 @@
+{
+ "id": "construction",
+ "name": {
+  "vi": "Xây dựng",
+  "en": "Construction"
+ },
+ "color": "business",
+ "verdict": {
+  "vi": "AI giúp nhiều nhất ở việc đo và lục hồ sơ. Hiểu bản vẽ thì vẫn kém người có nghề.",
+  "en": "AI helps most with measuring and searching documents. At understanding drawings it still trails professionals."
+ },
+ "words": [
+  "construction",
+  "BIM",
+  "CAD",
+  "building",
+  "architect",
+  "contractor"
+ ],
+ "updated": "2026-12-24",
+ "by": "Claude Opus 5.6",
+ "problems": [
+  {
+   "id": "quantity-takeoff-from-drawings",
+   "ready": "now",
+   "title": {
+    "vi": "Bóc khối lượng từ bản vẽ",
+    "en": "Quantity takeoff from drawings"
+   },
+   "about": {
+    "vi": "Đo diện tích, chiều dài, đếm cấu kiện để lập dự toán.",
+    "en": "Measure areas and lengths, count items for an estimate."
+   },
+   "hook": {
+    "vi": "Nhanh hơn 70%",
+    "en": "70% faster"
+   },
+   "hook_note": {
+    "vi": "so với đo bằng On-Screen Takeoff, lệch trong 5%",
+    "en": "than On-Screen Takeoff, within 5%"
+   },
+   "advice": {
+    "vi": "Phần đo lặp lại có thể giao cho AI, thời gian còn lại để soát chỗ khó và chốt giá.",
+    "en": "Hand over the repetitive measuring and spend the time on hard spots and pricing."
+   },
+   "good": [
+    {
+     "vi": "Đo diện tích phòng và đếm cấu kiện trên mặt bằng rõ nét",
+     "en": "Room areas and item counts on clean floor plans"
+    },
+    {
+     "vi": "Tô lại chỗ đã đo để người soát nhìn thấy ngay",
+     "en": "Highlights what it measured so a person can check"
+    }
+   ],
+   "careful": [
+    {
+     "vi": "Diện tích hay bị thiếu so với số của nhà thầu",
+     "en": "Areas tend to come out lower than the contractor's"
+    },
+    {
+     "vi": "Hoàn thiện mặt ngoài lệch nhiều nhất",
+     "en": "Exterior finishes are the least accurate"
+    }
+   ],
+   "ways": [
+    {
+     "title": {
+      "vi": "Công cụ bóc khối lượng có AI",
+      "en": "AI takeoff tool"
+     },
+     "when": {
+      "vi": "Hợp khi chỉ có bản vẽ PDF",
+      "en": "For PDF-only drawings"
+     },
+     "steps": [
+      {
+       "vi": "Chọn một dự án cũ đã có số chuẩn",
+       "en": "Pick an old project with known numbers"
+      },
+      {
+       "vi": "Chạy AI, rồi so từng nhóm việc với số cũ",
+       "en": "Run the AI, compare each group with the old numbers"
+      },
+      {
+       "vi": "Chỉ giao AI nhóm nào lệch dưới mức bạn chấp nhận",
+       "en": "Only hand over groups within your tolerance"
+      }
+     ],
+     "tools": [
+      {
+       "name": "Togal.AI",
+       "note": {
+        "vi": "Mặt bằng PDF, trả phí",
+        "en": "PDF floor plans, paid"
+       }
+      },
+      {
+       "name": "Kreo",
+       "note": {
+        "vi": "Mạnh hơn khi có mô hình BIM, trả phí",
+        "en": "Stronger with BIM models, paid"
+       }
+      }
+     ],
+     "skill": "vision",
+     "evidence": [
+      {
+       "level": "independent",
+       "says": {
+        "vi": "29 đầu việc trên một công trình thật: đếm gần như đúng hết, diện tích bị thiếu, người vẫn phải soát.",
+        "en": "29 line items on a real building: counts near perfect, areas low, a person must still check."
+       },
+       "source": "Utica University",
+       "date": "2026-06",
+       "link": "https://easychair.org/publications/paper/pkrRp"
+      },
+      {
+       "level": "vendor",
+       "says": {
+        "vi": "Nhanh hơn 70 đến 76%, lệch trong 5%. Đại học Kansas làm, Togal đăng.",
+        "en": "70 to 76% faster, within 5%. Done by University of Kansas, published by Togal."
+       },
+       "source": "Togal.AI",
+       "date": "",
+       "link": "https://www.togal.ai/case-study/ku-study-togal-vs-ost"
+      }
+     ]
+    },
+    {
+     "title": {
+      "vi": "Lấy số thẳng từ mô hình BIM",
+      "en": "Read numbers straight from BIM"
+     },
+     "when": {
+      "vi": "Hợp khi có file IFC",
+      "en": "When you have an IFC file"
+     },
+     "steps": [
+      {
+       "vi": "Nhờ AI viết đoạn mã đọc file IFC",
+       "en": "Ask AI to write a script that reads the IFC file"
+      },
+      {
+       "vi": "Mã cộng khối lượng theo loại cấu kiện, AI không tự đoán số",
+       "en": "The script adds up quantities, the AI never guesses numbers"
+      },
+      {
+       "vi": "Soát 10 cấu kiện bằng tay",
+       "en": "Check 10 elements by hand"
+      }
+     ],
+     "tools": [
+      {
+       "name": "IfcOpenShell",
+       "note": {
+        "vi": "Thư viện đọc IFC, mã nguồn mở",
+        "en": "Open source IFC library"
+       }
+      },
+      {
+       "name": "Claude Code",
+       "note": {
+        "vi": "Viết và chạy đoạn mã",
+        "en": "Writes and runs the script"
+       }
+      }
+     ],
+     "skill": "agent",
+     "evidence": [
+      {
+       "level": "none",
+       "says": {
+        "vi": "Chưa tìm thấy nghiên cứu đo cách làm này. Số lấy từ mô hình nên đúng sai tuỳ mô hình.",
+        "en": "No study found for this method. Numbers are only as good as the model."
+       },
+       "source": "",
+       "date": "",
+       "link": ""
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "list-the-submittals-a-project-needs",
+   "ready": "now",
+   "title": {
+    "vi": "Lập danh mục hồ sơ cần trình duyệt",
+    "en": "List the submittals a project needs"
+   },
+   "about": {
+    "vi": "Tìm trong chỉ dẫn kỹ thuật dày xem phải nộp gì, ở mục nào.",
+    "en": "Find in thick specifications what must be submitted, and where."
+   },
+   "hook": {
+    "vi": "6 đến 8 phút",
+    "en": "6 to 8 minutes"
+   },
+   "hook_note": {
+    "vi": "cho một bộ chỉ dẫn 800 đến 1.500 trang",
+    "en": "for a specification of 800 to 1,500 pages"
+   },
+   "advice": {
+    "vi": "Việc lật từng trang thành việc soát một danh sách có sẵn số trang.",
+    "en": "Turning pages becomes checking a list that already has page numbers."
+   },
+   "good": [
+    {
+     "vi": "Trích yêu cầu kèm số mục và số trang",
+     "en": "Extract requirements with section and page numbers"
+    }
+   ],
+   "careful": [
+    {
+     "vi": "Tự xét hồ sơ đạt hay không: agent tốt nhất chỉ được 23 trên 100 điểm",
+     "en": "Judge whether a submittal passes: the best agent scored 23 out of 100"
+    }
+   ],
+   "ways": [
+    {
+     "title": {
+      "vi": "Trích danh mục có dẫn trang",
+      "en": "Extract a list with page references"
+     },
+     "when": {
+      "vi": "Tự làm bằng model đọc tài liệu",
+      "en": "Do it with a document model"
+     },
+     "steps": [
+      {
+       "vi": "Chia file theo mục",
+       "en": "Split the file by section"
+      },
+      {
+       "vi": "Yêu cầu bảng: hồ sơ, mục, trang, câu gốc",
+       "en": "Ask for a table: item, section, page, original sentence"
+      },
+      {
+       "vi": "Mở đúng trang để soát từng dòng",
+       "en": "Open the page and check each line"
+      }
+     ],
+     "tools": [
+      {
+       "name": "Claude, ChatGPT, Gemini",
+       "note": {
+        "vi": "Nhận file PDF dài",
+        "en": "Accept long PDFs"
+       }
+      },
+      {
+       "name": "Procore RFI Agent",
+       "note": {
+        "vi": "Nếu đã dùng Procore",
+        "en": "If you already use Procore"
+       }
+      }
+     ],
+     "skill": "document",
+     "evidence": [
+      {
+       "level": "project",
+       "says": {
+        "vi": "10 bộ chỉ dẫn, dưới 0,10 USD mỗi bộ. Có chỗ xếp nhầm loại, cần người có nghề xem.",
+        "en": "10 specifications, under $0.10 each. Some were misclassified and needed an expert."
+       },
+       "source": "Frontiers in Built Environment",
+       "date": "2026-01",
+       "link": "https://www.frontiersin.org/journals/built-environment/articles/10.3389/fbuil.2025.1713342/full"
+      },
+      {
+       "level": "independent",
+       "says": {
+        "vi": "AEC-Bench, 196 việc: chỗ nghẽn chính là tìm đúng trang.",
+        "en": "AEC-Bench, 196 tasks: finding the right page is the main bottleneck."
+       },
+       "source": "arXiv",
+       "date": "2026-03",
+       "link": "https://arxiv.org/abs/2603.29199"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "track-schedule-and-cost",
+   "ready": "try",
+   "title": {
+    "vi": "Theo dõi tiến độ và chi phí",
+    "en": "Track schedule and cost"
+   },
+   "about": {
+    "vi": "Nối hợp đồng, mô hình và ảnh công trường để biết đang chậm ở đâu.",
+    "en": "Link contracts, model and site photos to see what is late."
+   },
+   "hook": {
+    "vi": "Bớt 43% công",
+    "en": "43% less work"
+   },
+   "hook_note": {
+    "vi": "lập dự toán, ở một dự án tại Texas",
+    "en": "on estimating, in one Texas project"
+   },
+   "advice": {
+    "vi": "Kết quả hứa hẹn, nhưng mới chỉ có một toà nhà.",
+    "en": "Promising, but it is only one building so far."
+   },
+   "good": [
+    {
+     "vi": "Nhận ra việc đã xong từ ảnh, đúng khoảng 89%",
+     "en": "Tell finished work from photos, about 89% right"
+    }
+   ],
+   "careful": [
+    {
+     "vi": "Chưa rõ có lặp lại được ở dự án khác không",
+     "en": "Unknown whether other projects get the same"
+    }
+   ],
+   "ways": [
+    {
+     "title": {
+      "vi": "Ảnh công trường theo mô hình 4D",
+      "en": "Site photos on a 4D model"
+     },
+     "when": {
+      "vi": "Cần sẵn mô hình và tiến độ",
+      "en": "Needs a model and a schedule"
+     },
+     "steps": [
+      {
+       "vi": "Chọn một tầng, chụp cùng góc mỗi tuần",
+       "en": "Pick one floor, same angle weekly"
+      },
+      {
+       "vi": "AI đánh dấu việc xong, người xác nhận",
+       "en": "AI marks finished work, a person confirms"
+      },
+      {
+       "vi": "So với tiến độ sau 4 tuần",
+       "en": "Compare with the schedule after 4 weeks"
+      }
+     ],
+     "tools": [
+      {
+       "name": "Autodesk Construction Cloud",
+       "note": {
+        "vi": "Quản lý hồ sơ và mô hình",
+        "en": "Documents and models"
+       }
+      },
+      {
+       "name": "OpenSpace",
+       "note": {
+        "vi": "Chụp công trường 360 độ",
+        "en": "360 degree site capture"
+       }
+      }
+     ],
+     "skill": "vision",
+     "evidence": [
+      {
+       "level": "project",
+       "says": {
+        "vi": "Một toà nhà trung tầng: bớt 43% công dự toán, bớt 91 giờ tăng ca.",
+        "en": "One mid-rise: 43% less estimating labour, 91 fewer overtime hours."
+       },
+       "source": "arXiv",
+       "date": "2025-11",
+       "link": "https://arxiv.org/abs/2511.15711"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "site-safety-reminders",
+   "ready": "try",
+   "title": {
+    "vi": "Nhắc an toàn trên công trường",
+    "en": "Site safety reminders"
+   },
+   "about": {
+    "vi": "Camera nhận ra thiếu mũ, áo phản quang, người đứng gần máy.",
+    "en": "Cameras spot missing helmets, vests, people near machines."
+   },
+   "hook": {
+    "vi": "Chưa rõ",
+    "en": "Not clear"
+   },
+   "hook_note": {
+    "vi": "có giảm tai nạn không. Mới đo được phần nhận diện",
+    "en": "whether accidents drop. Only detection is measured"
+   },
+   "advice": {
+    "vi": "Dùng như một đôi mắt phụ. Người phụ trách an toàn vẫn quyết định.",
+    "en": "Use it as an extra pair of eyes. The safety officer still decides."
+   },
+   "good": [
+    {
+     "vi": "Nhận ra mũ và áo khi camera đặt đúng chỗ",
+     "en": "Spot helmets and vests with a well-placed camera"
+    }
+   ],
+   "careful": [
+    {
+     "vi": "Vật nhỏ, bị che, hoặc khi đổi góc máy",
+     "en": "Small or hidden items, or after the camera moves"
+    },
+    {
+     "vi": "Báo nhầm nhiều thì người ta sẽ tắt",
+     "en": "Too many false alarms and people switch it off"
+    }
+   ],
+   "ways": [
+    {
+     "title": {
+      "vi": "Nhận diện đồ bảo hộ qua camera",
+      "en": "Detect safety gear on camera"
+     },
+     "when": {
+      "vi": "Bắt đầu với một cổng ra vào",
+      "en": "Start with one gate"
+     },
+     "steps": [
+      {
+       "vi": "Nói rõ với công nhân, không lưu mặt",
+       "en": "Tell the workers, store no faces"
+      },
+      {
+       "vi": "Đếm số lần báo đúng và báo nhầm trong 2 tuần",
+       "en": "Count right and false alarms for 2 weeks"
+      },
+      {
+       "vi": "Chỉ mở rộng khi báo nhầm ít",
+       "en": "Expand only when false alarms are few"
+      }
+     ],
+     "tools": [
+      {
+       "name": "Ultralytics YOLO",
+       "note": {
+        "vi": "Chạy trên máy của bạn, kiểm tra giấy phép AGPL",
+        "en": "Runs locally, check the AGPL licence"
+       }
+      }
+     ],
+     "skill": "vision",
+     "evidence": [
+      {
+       "level": "independent",
+       "says": {
+        "vi": "24 model YOLO trên 38 video. Tác giả ghi rõ kết quả mới là thăm dò.",
+        "en": "24 YOLO models on 38 videos. The authors call the results exploratory."
+       },
+       "source": "Frontiers in Built Environment",
+       "date": "2026-06",
+       "link": "https://www.frontiersin.org/journals/built-environment/articles/10.3389/fbuil.2026.1827664/full"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "ask-questions-about-drawings",
+   "ready": "wait",
+   "title": {
+    "vi": "Hỏi đáp trên bản vẽ",
+    "en": "Ask questions about drawings"
+   },
+   "about": {
+    "vi": "Đọc ký hiệu, đếm cửa, suy luận giữa nhiều tờ.",
+    "en": "Read symbols, count doors, reason across sheets."
+   },
+   "hook": {
+    "vi": "71,7%",
+    "en": "71.7%"
+   },
+   "hook_note": {
+    "vi": "của model tốt nhất, người trong nghề được 94,9%",
+    "en": "for the best model, professionals score 94.9%"
+   },
+   "advice": {
+    "vi": "Hỏi phần chữ thì được. Hỏi ký hiệu thì phải tự kiểm lại.",
+    "en": "Fine for text on the sheet. For symbols, check it yourself."
+   },
+   "good": [
+    {
+     "vi": "Đọc chữ trên bản vẽ, đúng tới 95%",
+     "en": "Read text on drawings, up to 95% right"
+    }
+   ],
+   "careful": [
+    {
+     "vi": "Đếm cửa, thường chỉ đúng 40 đến 55%",
+     "en": "Count doors, often only 40 to 55% right"
+    }
+   ],
+   "ways": [
+    {
+     "title": {
+      "vi": "Chỉ hỏi phần chữ",
+      "en": "Ask about the text only"
+     },
+     "when": {
+      "vi": "Khung tên, ghi chú, bảng thống kê",
+      "en": "Title block, notes, schedules"
+     },
+     "steps": [
+      {
+       "vi": "Cắt bản vẽ thành từng vùng",
+       "en": "Cut the sheet into areas"
+      },
+      {
+       "vi": "Hỏi một ý mỗi lần, bắt chỉ ra vị trí",
+       "en": "Ask one thing at a time, demand the location"
+      },
+      {
+       "vi": "Đối chiếu bằng mắt",
+       "en": "Check by eye"
+      }
+     ],
+     "tools": [
+      {
+       "name": "Claude, ChatGPT, Gemini",
+       "note": {
+        "vi": "Đọc ảnh và PDF",
+        "en": "Read images and PDFs"
+       }
+      }
+     ],
+     "skill": "vision",
+     "evidence": [
+      {
+       "level": "independent",
+       "says": {
+        "vi": "DrawingVQA: 92 câu hỏi trên 33 bản vẽ thi công.",
+        "en": "DrawingVQA: 92 questions on 33 construction drawings."
+       },
+       "source": "CVPR Findings",
+       "date": "2026-07",
+       "link": "https://www.alphaxiv.org/abs/2607.15418"
+      },
+      {
+       "level": "independent",
+       "says": {
+        "vi": "AECV-Bench: 120 mặt bằng. Đọc chữ tốt, đọc ký hiệu kém.",
+        "en": "AECV-Bench: 120 floor plans. Good at text, poor at symbols."
+       },
+       "source": "arXiv",
+       "date": "2026-01",
+       "link": "https://arxiv.org/abs/2601.04819"
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}

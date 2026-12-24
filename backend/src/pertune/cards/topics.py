@@ -118,3 +118,8 @@ def loudness(topic: Topic, now: float) -> float:
     """How much an article stands out for anyone: how many sources, how new."""
     age_in_days = max(0.0, now - topic.newest) / 86400
     return min(len(topic.source_ids) - 1, 3) + 2 * 0.5**age_in_days
+
+
+def matching_words(words: Iterable[str], text: str) -> list[str]:
+    """Which of these appear as whole words, ignoring case and a plural s."""
+    return [w for w in words if re.search(rf"(?<!\w){re.escape(w)}s?(?!\w)", text, re.IGNORECASE)]

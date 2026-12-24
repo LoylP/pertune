@@ -1,17 +1,20 @@
 import { useCallback, useEffect, useState } from "react";
 
+import { inChat } from "#host";
 import { type Card, cards, type Kind, type Today as TodayData } from "../api/cards";
 import { matches } from "../ai/text";
 import { Progress } from "../news/Progress";
 import { explain, longDate, moment } from "../news/text";
 import { lastEnd, usePipelines } from "../news/usePipelines";
 import { NoSession } from "../NoSession";
-import { Button, Link, Problem, SHEET, Title } from "../ui";
+import { Button, Chip, Link, Problem, SHEET } from "../ui";
 import { useAction } from "../useAction";
 import { Boxes } from "./Boxes";
 import { Detail } from "./Detail";
 import { KIND_IDS, KINDS, searchable } from "./text";
 import { useOpenCard } from "./useOpenCard";
+import { Head } from "../Head";
+import { t } from "../language";
 
 const WHILE_WRITING_MS = 2000;
 
@@ -53,33 +56,31 @@ export function Today({ address }: { address: string }) {
   }
   return (
     <>
-      <Heading />
+      <Head title={heading()} />
       {problem === "no-session" ? <NoSession /> : problem && <Problem>{explain(problem)}</Problem>}
       {today?.state === "welcome" && <Hello />}
       {today?.state === "writing" && <Waiting today={today} setToday={setToday} />}
       {today && ["collecting", "no-news", "nothing"].includes(today.state) && (
         <div className={`mt-5 ${SHEET}`}>
           <p className="text-xl font-bold">
-            {today.state === "collecting" && "Đang lấy tin, bản tin sẽ hiện sau vài giây."}
-            {today.state === "no-news" && "Chưa có tin của hôm nay để chọn."}
+            {today.state === "collecting" && t("Đang lấy tin, bản tin sẽ hiện sau vài giây.")}
+            {today.state === "no-news" && t("Chưa có tin của hôm nay để chọn.")}
             {today.state === "nothing" &&
-              "Chưa có tin mới nào hợp với bạn. Pertune không lấy bài cũ để lấp chỗ."}
+              t("Chưa có tin mới nào hợp với bạn. Pertune không lấy bài cũ để lấp chỗ.")}
           </p>
-          <Progress id="news" state={pipelines} action="Lấy tin ngay" />
+          <Progress id="news" state={pipelines} action={t("Lấy tin ngay")} />
         </div>
       )}
     </>
   );
 }
 
-function Heading({ day }: { day?: string }) {
-  return (
-    <Title>
-      <span className="sr-only">Hôm nay, </span>
-      {longDate(day)}
-    </Title>
-  );
-}
+const heading = (day?: string) => (
+  <>
+    <span className="sr-only">{t("Hôm nay,")} </span>
+    {longDate(day)}
+  </>
+);
 
 type ReadyProps = {
   today: TodayData;
@@ -103,83 +104,60 @@ function Ready({ today, setToday, update, address, problem }: ReadyProps) {
 
   return (
     <>
-      <header className="flex flex-wrap items-end justify-between gap-x-6 gap-y-4">
-        <div>
-          <Heading day={all[0]?.day} />
-          <p className="mt-1.5 text-sm text-muted">
-            {all.length} tin chọn cho bạn.
-            {today.news_at && ` Tin lấy lúc ${moment(today.news_at)}.`}
-          </p>
-        </div>
-        <div className="flex items-center gap-4 max-sm:w-full">
-          <label className="grid w-28 shrink-0 gap-1.5 text-xs text-muted">
-            Đã xem {seen}/{all.length}
-            <progress
-              value={seen}
-              max={all.length}
-              className="h-1.5 w-full appearance-none overflow-hidden rounded-full [&::-moz-progress-bar]:bg-good [&::-webkit-progress-bar]:bg-rule [&::-webkit-progress-value]:bg-good"
-            />
-          </label>
-          <input
-            type="search"
-            aria-label="Tìm trong hôm nay"
-            placeholder="Tìm trong hôm nay"
-            value={search}
-            onChange={(event) => setSearch(event.target.value)}
-            className="w-60 min-w-0 rounded-xl border border-field bg-paper px-3 py-2 text-sm placeholder:text-muted max-sm:grow"
+      <Head
+        title={heading(all[0]?.day)}
+        note={`${t("{0} tin chọn cho bạn.", all.length)}${today.news_at ? ` ${t("Tin lấy lúc {0}.", moment(today.news_at))}` : ""}`}
+      >
+        <label className="grid w-28 shrink-0 gap-1.5 text-xs text-muted">
+          {t("Đã xem {0}/{1}", seen, all.length)}
+          <progress
+            value={seen}
+            max={all.length}
+            className="h-1.5 w-full appearance-none overflow-hidden rounded-full [&::-moz-progress-bar]:bg-good [&::-webkit-progress-bar]:bg-rule [&::-webkit-progress-value]:bg-good"
           />
-        </div>
-      </header>
+        </label>
+        <input
+          type="search"
+          aria-label={t("Tìm trong hôm nay")}
+          placeholder={t("Tìm trong hôm nay")}
+          value={search}
+          onChange={(event) => setSearch(event.target.value)}
+          className="w-52 min-w-0 rounded-xl border border-field bg-paper px-3 py-2 text-sm placeholder:text-muted max-sm:grow"
+        />
+      </Head>
       {problem && <Problem>{explain(problem)}</Problem>}
       <About today={today} setToday={setToday} />
 
-      <div role="group" aria-label="Loại tin" className="mt-4 mb-4 flex flex-wrap gap-2">
-        <Chip on={!kind} count={all.length} onClick={() => setKind(undefined)}>
-          Tất cả
-        </Chip>
+      <div role="group" aria-label={t("Loại tin")} className="mt-4 mb-4 flex flex-wrap gap-2">
+        <Chip on={!kind} count={all.length} onClick={() => setKind(undefined)}>{t("Tất cả")}</Chip>
         {KIND_IDS.map((id) => ({ id, count: all.filter((card) => card.kind === id).length }))
           .filter(({ count }) => count > 0)
           .sort((a, b) => b.count - a.count)
           .map(({ id, count }) => (
             <Chip key={id} kind={id} on={kind === id} count={count} onClick={() => setKind(kind === id ? undefined : id)}>
-              {KINDS[id]}
+              {t(KINDS[id])}
             </Chip>
           ))}
       </div>
 
-      {shown.length === 0 && <p className="py-10 text-center">Không có tin nào khớp.</p>}
+      {shown.length === 0 && <p className="py-10 text-center">{t("Không có tin nào khớp.")}</p>}
       {large.length > 0 && <Boxes cards={large} page="#/" large onOpen={open.onOpen} />}
       {small.length > 0 && (
         <>
-          {large.length > 0 && <h2 className="mt-5 mb-2.5 text-[0.9375rem] font-semibold">Thêm {small.length} tin</h2>}
+          {large.length > 0 && <h2 className="mt-5 mb-2.5 text-[0.9375rem] font-semibold">{t("Thêm {0} tin", small.length)}</h2>}
           <Boxes cards={small} page="#/" onOpen={open.onOpen} />
         </>
       )}
       {shown.length === all.length && (
         <p className="mt-6 text-sm text-muted">
-          <strong className="text-ink">Hết tin hôm nay.</strong> Mai có bản tin mới. Muốn đọc thêm thì xem{" "}
-          <Link href="#/news">Tin mới</Link> hoặc <Link href="#/library">Kho</Link>.
+          <strong className="text-ink">{t("Hết tin hôm nay.")}</strong>{" "}<span data-only={inChat ? "chat" : "app"}>
+            {inChat ? t("Nhắn “Cập nhật Pertune” để có tin mới.") : t("Mai có bản tin mới.")}
+          </span>{" "}
+          {t("Muốn đọc thêm thì xem")}{" "}<Link href="#/news">{t("Tin mới")}</Link>{" "}{t("hoặc")}{" "}<Link href="#/library">{t("Kho")}</Link>.
         </p>
       )}
       <Detail open={open} update={update} />
     </>
-  );
-}
-
-type ChipProps = { kind?: Kind; on: boolean; count: number; onClick: () => void; children: string };
-
-function Chip({ kind, on, count, onClick, children }: ChipProps) {
-  return (
-    <button
-      type="button"
-      data-kind={kind}
-      aria-pressed={on}
-      onClick={onClick}
-      className="flex cursor-pointer items-center gap-2 rounded-lg bg-paper px-3 py-1.5 text-[0.8125rem] font-medium transition-colors hover:bg-rule aria-pressed:bg-ink aria-pressed:text-paper motion-reduce:transition-none"
-    >
-      {kind && <span aria-hidden="true" className="size-2.5 rounded-[3px] bg-kind" />}
-      {children} <span className={on ? "" : "text-muted"}>{count}</span>
-    </button>
   );
 }
 
@@ -191,28 +169,20 @@ function About({ today, setToday }: AboutProps) {
   if (today.progress) {
     return (
       <Line>
-        <span role="status">
-          AI đang viết lại bằng tiếng Việt, xong {today.progress.done} trên {today.progress.total} tin.
-        </span>
+        <span role="status">{t("AI đang viết lại cho bạn, xong {0} trên {1} tin.", today.progress.done, today.progress.total)}</span>
       </Line>
     );
   }
   if (today.can_renew) {
     return (
-      <Line>
-        AI đã viết xong những tin khác. Đổi sang bản tin tiếng Việt? Tin bạn đã xem vẫn được giữ.
-        <Button primary disabled={busy} onClick={() => void run(() => cards.renew(), setToday)}>
-          Đổi bản tin
-        </Button>
+      <Line>{t("AI đã viết xong những tin khác. Đổi sang bản tin AI viết? Tin bạn đã xem vẫn được giữ.")}<Button primary disabled={busy} onClick={() => void run(() => cards.renew(), setToday)}>{t("Đổi bản tin")}</Button>
         {problem && <Problem>{explain(problem)}</Problem>}
       </Line>
     );
   }
   if (today.cards.some((card) => card.written_by)) return null;
   return (
-    <Line>
-      Tin đang giữ chữ gốc, phần lớn là tiếng Anh. Để AI đọc bài và viết lại ngắn gọn bằng tiếng Việt:
-      <Link href="#/settings/ai">Chọn AI viết bản tin</Link>
+    <Line>{t("Tin đang giữ chữ gốc, phần lớn là tiếng Anh. Để AI đọc bài và viết lại ngắn gọn bằng ngôn ngữ của bạn:")}<Link href="#/settings/ai">{t("Chọn AI viết bản tin")}</Link>
     </Line>
   );
 }
@@ -230,20 +200,18 @@ function Waiting({ today, setToday }: AboutProps) {
   const { progress } = today;
   return (
     <div className={`mt-5 ${SHEET}`}>
-      <p className="text-xl font-bold">AI đang đọc tin và viết lại cho bạn.</p>
+      <p className="text-xl font-bold">{t("AI đang đọc tin và viết lại cho bạn.")}</p>
       <p role="status" className="mt-2">
-        {progress ? `Xong ${progress.done} trên ${progress.total} tin.` : "Đang tải bài và ảnh."}
+        {progress ? t("Xong {0} trên {1} tin.", progress.done, progress.total) : t("Đang tải bài và ảnh.")}
       </p>
       <progress
-        aria-label="Tiến độ viết"
+        aria-label={t("Tiến độ viết")}
         value={progress ? progress.done : undefined}
         max={progress?.total}
         className="mt-3 h-2 w-full max-w-md appearance-none overflow-hidden rounded-full [&::-moz-progress-bar]:bg-good [&::-webkit-progress-bar]:bg-rule [&::-webkit-progress-value]:bg-good"
       />
       <div className="mt-5">
-        <Button disabled={busy} onClick={() => void run(() => cards.today(true), setToday)}>
-          Xem ngay bằng chữ gốc
-        </Button>
+        <Button disabled={busy} onClick={() => void run(() => cards.today(true), setToday)}>{t("Xem ngay bằng chữ gốc")}</Button>
       </div>
       {problem && <Problem>{explain(problem)}</Problem>}
     </div>
@@ -254,23 +222,16 @@ function Hello() {
   return (
     <>
       <div data-kind="tool" className="mt-5 rounded-card bg-kind-deep p-6 text-white @xl:p-9">
-        <h2 className="max-w-[24ch] text-2xl leading-[1.18] font-extrabold tracking-[-0.03em] @xl:text-4xl">
-          Mỗi ngày 25 tin AI, chọn cho riêng bạn
-        </h2>
-        <p className="mt-3">
-          Trước hết, cho Pertune biết bạn cần gì, mất khoảng 2 phút. Câu trả lời chỉ nằm trên máy này.
-        </p>
+        <h2 className="max-w-[24ch] text-2xl leading-[1.18] font-extrabold tracking-[-0.03em] @xl:text-4xl">{t("Mỗi ngày 25 tin AI, chọn cho riêng bạn")}</h2>
+        <p className="mt-3">{t("Trước hết, cho Pertune biết bạn cần gì, mất khoảng 2 phút. Câu trả lời chỉ nằm trên máy này.")}</p>
         <div className="mt-6">
           <a
             href="#/welcome"
             className="inline-block rounded-lg bg-white px-4 py-2.5 font-semibold text-kind-deep transition-colors hover:bg-white/90"
-          >
-            Bắt đầu
-          </a>
+          >{t("Bắt đầu")}</a>
         </div>
       </div>
-      <p className="mt-6">
-        Hoặc xem luôn <Link href="#/news">Tin mới</Link> và <Link href="#/models">Model mạnh</Link>.
+      <p className="mt-6">{t("Hoặc xem luôn")}{" "}<Link href="#/news">{t("Tin mới")}</Link>{" "}{t("và")}{" "}<Link href="#/models">{t("Model mạnh")}</Link>.
       </p>
     </>
   );

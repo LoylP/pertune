@@ -87,6 +87,15 @@ def article_link(link: str) -> tuple[str, str] | None:
     return shown, same
 
 
+def quoted(text: str) -> str:
+    """Text as a part of an address."""
+    return quote(text, safe="")
+
+
+def host_name(link: str) -> str:
+    return (urlsplit(link).hostname or "").removeprefix("www.")
+
+
 def is_public(ip: IPv4Address | IPv6Address) -> bool:
     if isinstance(ip, IPv6Address):
         # An internal IPv4 address can hide inside an IPv6 one.

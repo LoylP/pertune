@@ -85,14 +85,14 @@ def picture_kind(data: bytes) -> PictureKind | None:
     return None
 
 
-def collect_page(link: str) -> Page:
+def collect_page(link: str, *, pictures: bool = True) -> Page:
     try:
         response = download(link, max_bytes=PAGE_BYTES)
     except CollectError as error:
         return Page(link=link, failure=error.failure)
     text, address = read_page(response.body.decode("utf-8", "replace"))
     page = Page(link=link, text=text)
-    if address:
+    if address and pictures:
         try:
             data = download(net.absolute(response.url, address), max_bytes=PICTURE_BYTES).body
         except CollectError:

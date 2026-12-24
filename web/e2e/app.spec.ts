@@ -22,7 +22,7 @@ test("the launch link opens Settings from the keyboard, all on this machine", as
   expect(letters).toBeGreaterThan(0);
   expect(page.url()).not.toContain("code");
 
-  for (let link = 0; link < 6; link++) await page.keyboard.press("Tab");
+  for (let link = 0; link < 7; link++) await page.keyboard.press("Tab");
   await expect(page.getByRole("navigation").getByRole("link", { name: "Settings" })).toBeFocused();
   await page.keyboard.press("Enter");
   await expect(page.getByRole("heading", { name: "Settings" })).toBeVisible();

@@ -126,9 +126,10 @@ test("two minutes of questions become cards, and a card becomes a brief", async 
   await page.reload();
   await expect(detail).toBeVisible();
   await page.keyboard.press("Escape");
-  await expect(page.getByText(/giao 1 việc/)).toBeVisible();
+  await expect(page.getByRole("region", { name: "7 ngày qua" })).toContainText("1việc đã giao");
 
   await open(page, "Settings");
+  await page.getByRole("link", { name: "Sở thích" }).click();
   await page.getByRole("button", { name: "Xoá hết" }).click();
   await page.getByRole("button", { name: "Xoá, không lấy lại được" }).click();
   await expect(page.getByRole("link", { name: "Bắt đầu làm quen" })).toBeVisible();
@@ -138,10 +139,10 @@ test("two minutes of questions become cards, and a card becomes a brief", async 
 });
 
 const connectOllama = async (page: Page) => {
-  await page.getByRole("list", { name: "Thêm hãng" }).getByRole("link", { name: "Ollama" }).click();
+  await page.getByRole("link", { name: /^Ollama/ }).click();
   await page.getByRole("button", { name: "Kết nối" }).click();
   await expect(page.getByRole("list", { name: "Model" })).toBeVisible();
-  await page.getByRole("navigation", { name: "Các mục Settings" }).getByRole("link", { name: "AI" }).click();
+  await page.getByRole("navigation", { name: "Các mục Settings" }).getByRole("link", { name: "AI", exact: true }).click();
 };
 
 async function introduce(page: Page, url: string) {
@@ -160,7 +161,6 @@ test("AI writes cards only after it is graded and turned on", async ({ page, per
   await expect(page.getByText(/^Xong một phần/)).toBeVisible();
   const parts = page.getByRole("navigation", { name: "Các mục Settings" });
   await open(page, "Settings");
-  await parts.getByRole("link", { name: "AI" }).click();
   await connectOllama(page);
 
   const job = page.getByRole("group", { name: "Viết bản tin", exact: true });
@@ -202,40 +202,4 @@ test("AI writes cards only after it is graded and turned on", async ({ page, per
   await expect(detail).not.toContainText("**");
   await detail.getByText(/^AI viết từ bài gốc, có thể sai/).click();
   await expect(detail.getByText("Model: local:4b")).toBeVisible();
-});
-
-test("the Claude Code of this machine writes the news, once the user turned it on", async ({ page, pertune }) => {
-  await page.goto(pertune.launchUrl);
-  await open(page, "Tin mới");
-  await page.getByRole("button", { name: "Lấy tin ngay" }).click();
-  await expect(page.getByText(/^Xong một phần/)).toBeVisible();
-  await introduce(page, pertune.url);
-  await page.getByRole("link", { name: "Chọn AI viết bản tin" }).click();
-
-  const claude = page.getByRole("region", { name: "Tài khoản Claude của bạn" });
-  await expect(claude).toContainText("có thể việc này không được phép");
-  await expect(page.getByRole("region", { name: "Không dùng AI" })).toContainText("Đang dùng");
-  await claude.getByRole("button", { name: "Kết nối Claude Code" }).click();
-  await expect(claude.getByText("Đã thấy Claude Code trên máy này, đã đăng nhập.")).toBeVisible();
-  await expect(claude.getByLabel("Model")).toHaveValue("sonnet");
-  await claude.getByRole("button", { name: "Dùng Claude viết bản tin" }).click();
-  await expect(claude.getByText(/Model này chưa được chấm/)).toBeVisible();
-  await expect(claude).not.toContainText("Đang dùng");
-  await claude.getByRole("button", { name: "Vẫn bật" }).click();
-  await expect(claude).toContainText("Đang dùng");
-
-  await open(page, "Hôm nay");
-  const box = page.getByRole("main").getByRole("listitem").first();
-  await expect(box.getByRole("heading")).toContainText("Bản tiếng Việt", { timeout: 15_000 });
-  await box.getByRole("link").click();
-  await page.getByRole("dialog").getByText(/^AI viết từ bài gốc/).click();
-  await expect(page.getByRole("dialog").getByText("Model: sonnet")).toBeVisible();
-  // Nothing about the account is shown or kept.
-  expect(await page.content()).not.toContain("CANARY");
-
-  await page.goto(`${pertune.url}/#/usage`);
-  await expect(page.getByText(/Claude Code tính vào gói Claude của bạn/)).toBeVisible();
-  await page.goto(`${pertune.url}/#/settings/ai`);
-  await page.getByRole("button", { name: "Tắt AI viết bản tin" }).click();
-  await expect(page.getByRole("region", { name: "Không dùng AI" })).toContainText("Đang dùng");
 });

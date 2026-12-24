@@ -27,13 +27,22 @@ test("news arrives although one source fails, and can be searched", async ({ pag
   await expect(shared).toContainText("OpenAI");
   await expect(shared).toContainText("Simon Willison");
   // Which of the two arrives first is not fixed.
-  await expect(shared.getByRole("link")).toHaveAttribute("href", /lab\.example\/sao-mai-2\/?$/);
+  await expect(shared.getByRole("button")).toHaveAttribute("data-link", /lab\.example\/sao-mai-2\/?$/);
 
   await page.getByLabel("Tìm trong tin").fill("TIẾNG việt");
-  await expect(page.getByRole("main").getByRole("listitem")).toHaveCount(1);
-  await expect(page.getByRole("link", { name: "Thử Sao Mai 2 trong một buổi chiều" })).toBeVisible();
+  const rows = page.getByRole("main").getByRole("listitem");
+  await expect(rows).toHaveCount(1);
+  await expect(rows).toContainText("Thử Sao Mai 2 trong một buổi chiều");
+  // Any news opens inside the app, with everything a card can do.
+  await rows.getByRole("button").click();
+  const detail = page.getByRole("dialog");
+  await detail.getByRole("button", { name: "Theo dõi" }).click();
+  await expect(detail.getByRole("button", { name: "Đang theo dõi" })).toBeVisible();
+  await detail.getByRole("button", { name: "Đóng" }).click();
+  await expect(detail).toBeHidden();
+  await expect(rows.getByRole("button")).toBeFocused();
   await page.getByLabel("Tìm trong tin").fill("");
-  await page.getByLabel("Nguồn").selectOption({ label: "Hacker News, từ 100 điểm" });
+  await page.getByRole("button", { name: "Hacker News, từ 100 điểm" }).click();
   await expect(page.getByText("240 điểm, 31 bình luận trên Hacker News.")).toBeVisible();
   await expect(page.getByText("A history of paper maps")).toBeHidden();
 
@@ -69,7 +78,7 @@ test("a page address becomes a source, which can be limited and deleted", async 
 
   // The new source is read at once.
   await open(page, "Tin mới");
-  await expect(page.getByRole("link", { name: "Tiêu đề có mã" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Tiêu đề có mã" })).toBeVisible();
 
   await page.goto(`${pertune.url}/#/settings/sources`);
   await row.getByRole("button", { name: "Từ khoá" }).click();
@@ -81,22 +90,22 @@ test("a page address becomes a source, which can be limited and deleted", async 
   await expect(page.getByText("Trang của tôi")).toBeHidden();
   await open(page, "Tin mới");
   await expect(page.getByText(/^Xong một phần/)).toBeVisible();
-  await expect(page.getByRole("link", { name: "Tiêu đề có mã" })).toBeHidden();
+  await expect(page.getByRole("button", { name: "Tiêu đề có mã" })).toBeHidden();
 });
 
 test("rankings show their source and date, and a pipeline can be turned off", async ({ page, pertune }) => {
   await page.goto(pertune.launchUrl);
   await open(page, "Model mạnh");
   await page.getByRole("button", { name: "Tải lại bảng" }).click();
-  await expect(page.getByRole("row", { name: "1 Sao Mai 2 Pro Demo Lab 150" })).toBeVisible();
-  await expect(page.getByText(/Nguồn không ghi ngày công bố, Pertune tải ngày/)).toBeVisible();
+  await expect(page.getByRole("row", { name: "1 Sao Mai 2 Pro Demo Lab Dẫn đầu 150" })).toBeVisible();
+  await expect(page.getByText(/Nguồn không ghi ngày công bố, lấy về ngày/)).toBeVisible();
 
-  await page.getByRole("link", { name: "Lập trình web" }).click();
-  await expect(page.getByRole("row", { name: "2 Trăng Non 4 demo-moon 1.498" })).toBeVisible();
+  await page.getByRole("link", { name: /^Lập trình web/ }).click();
+  await expect(page.getByRole("row", { name: "2 Trăng Non 4 demo-moon −12 1.498" })).toBeVisible();
   await expect(page.getByText(/giấy phép CC BY 4.0. Công bố ngày/)).toBeVisible();
-  await page.getByRole("link", { name: "Tìm kiếm trên mạng" }).click();
+  await page.getByRole("link", { name: /^Tìm kiếm trên mạng/ }).click();
   await expect(page.getByText(/đã hơn 30 ngày/)).toBeVisible();
-  await page.getByRole("link", { name: "Đọc tài liệu" }).click();
+  await page.getByRole("link", { name: /^Đọc tài liệu/ }).click();
   await expect(page.getByText(/Nội dung không đúng dạng/)).toBeVisible();
 
   await page.getByRole("link", { name: "Xem chỗ bị lỗi" }).click();

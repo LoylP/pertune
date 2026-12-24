@@ -10,7 +10,17 @@ from datetime import datetime
 from threading import Event, Lock, Thread
 from typing import Protocol
 
-from pertune.collect import BOARDS, PRESETS, Board, Failure, FeedJob, Found, Page, SourceResult
+from pertune.collect import (
+    BOARDS,
+    PRESETS,
+    Board,
+    Failure,
+    FeedJob,
+    Found,
+    Hit,
+    Page,
+    SourceResult,
+)
 from pertune.labels import Label
 from pertune.store import (
     Database,
@@ -39,7 +49,8 @@ TEMPORARY = (Failure.UNREACHABLE, Failure.INTERRUPTED, Failure.TIMED_OUT, Failur
 class Collects(Protocol):
     def news(self, jobs: list[FeedJob]) -> list[SourceResult]: ...
     def boards(self, ids: list[str]) -> list[Board]: ...
-    def pages(self, links: list[str]) -> list[Page]: ...
+    def pages(self, links: list[str], *, pictures: bool = True) -> list[Page]: ...
+    def search(self, phrases: list[str]) -> list[Hit] | None: ...
     def find(self, address: str) -> Found: ...
     def stop(self) -> None: ...
 
@@ -76,6 +87,13 @@ class Writes(Protocol):
     def stop(self) -> None: ...
 
 
+class Researches(Protocol):
+    """Works on the fields the user approved. The run only says how many, never which."""
+
+    def due(self) -> bool: ...
+    def work(self, stopping: Event) -> Result | None: ...
+
+
 class Pipelines:
     def __init__(
         self, database: Database, collector: Collects, clock: Callable[[], float] = time.time
@@ -92,15 +110,17 @@ class Pipelines:
         )
         self.collector = collector
         self.clock = clock
-        # Set by the app. The only pipeline that may use AI.
+        # Set by the app. The only pipelines that may use AI.
         self.writer: Writes | None = None
+        self.fields: Researches | None = None
         # Hours between runs, and the work itself.
-        self.every = {"news": 6, "pages": 6, "rankings": 24, "cards": 24}
+        self.every = {"news": 6, "pages": 6, "rankings": 24, "cards": 24, "fields": 168}
         self._work = {
             "news": self._collect_news,
             "pages": self._collect_pages,
             "rankings": self._collect_rankings,
             "cards": self._write,
+            "fields": self._research,
         }
         self._threads: dict[str, Thread] = {}
         self._again: set[str] = set()
@@ -145,6 +165,8 @@ class Pipelines:
             return False
         if pipeline == "cards":
             return self._cards_due()
+        if pipeline == "fields":
+            return self.fields is not None and self.fields.due()
         last = next(iter(self.runs.recent(pipeline, 1)), None)
         if last is None or last.outcome == "interrupted":
             return True
@@ -189,6 +211,9 @@ class Pipelines:
 
     def _write(self) -> Result | None:
         return self.writer.write(self._stopping) if self.writer else Result(0, 0, 0)
+
+    def _research(self) -> Result | None:
+        return self.fields.work(self._stopping) if self.fields else Result(0, 0, 0)
 
     def start(self) -> None:
         """Keep looking for pipelines whose time has come."""

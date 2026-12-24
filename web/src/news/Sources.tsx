@@ -4,7 +4,8 @@ import { type Found, type FoundFeed, news, type Source } from "../api/news";
 import { Button, Field, Panel, Problem, Switch, TextButton } from "../ui";
 import { useAction } from "../useAction";
 import { PipelineSummary } from "./PipelineSummary";
-import { explain } from "./text";
+import { explain, sourceName } from "./text";
+import { t } from "../language";
 
 type Update = (sources: Source[]) => void;
 
@@ -28,8 +29,8 @@ export function SourcesPage() {
       {sources && (
         <>
           <AddSource sources={sources} update={setSources} />
-          {own.length > 0 && <List id="own" title="Bạn đã thêm" sources={own} update={setSources} />}
-          <List id="known" title="Có sẵn" sources={known} update={setSources} />
+          {own.length > 0 && <List id="own" title={t("Bạn đã thêm")} sources={own} update={setSources} />}
+          <List id="known" title={t("Có sẵn")} sources={known} update={setSources} />
         </>
       )}
     </>
@@ -50,21 +51,21 @@ function AddSource({ sources, update }: { sources: Source[]; update: Update }) {
   return (
     <Panel
       id="add"
-      title="Thêm nguồn"
-      note="Trang đó sẽ thấy địa chỉ mạng của máy bạn, như khi bạn mở bằng trình duyệt. Đừng dán link RSS riêng có mã bí mật."
+      title={t("Thêm nguồn")}
+      note={t("Trang đó sẽ thấy địa chỉ mạng của máy bạn, như khi bạn mở bằng trình duyệt. Đừng dán link RSS riêng có mã bí mật.")}
     >
       <form onSubmit={find}>
         <Field
-          label="Địa chỉ trang web, RSS hoặc repo GitHub"
+          label={t("Địa chỉ trang web, RSS hoặc repo GitHub")}
           name="address"
-          placeholder="https://"
+          placeholder={t("https://")}
           autoComplete="off"
           spellCheck={false}
           required
         />
         <div className="mt-3">
           <Button type="submit" disabled={busy}>
-            {busy ? "Đang tìm…" : "Tìm nguồn"}
+            {busy ? t("Đang tìm…") : t("Tìm nguồn")}
           </Button>
         </div>
       </form>
@@ -97,7 +98,7 @@ function Preview({ feed, known, update }: { feed: FoundFeed; known: boolean; upd
       <p className="font-semibold wrap-anywhere">{feed.title || host}</p>
       <p className="wrap-anywhere text-muted">{feed.url}</p>
       {feed.newest.length === 0 ? (
-        <p className="mt-2">Nguồn này chưa có tin nào.</p>
+        <p className="mt-2">{t("Nguồn này chưa có tin nào.")}</p>
       ) : (
         <ul className="mt-2 list-disc pl-5">
           {feed.newest.map((item) => (
@@ -108,21 +109,17 @@ function Preview({ feed, known, update }: { feed: FoundFeed; known: boolean; upd
         </ul>
       )}
       {known ? (
-        <p className="mt-3" role="status">
-          Đã có trong danh sách.
-        </p>
+        <p className="mt-3" role="status">{t("Đã có trong danh sách.")}</p>
       ) : (
         <form onSubmit={save} className="mt-3 flex items-end gap-3">
           <Field
-            label="Tên hiển thị"
+            label={t("Tên hiển thị")}
             name="name"
             defaultValue={(feed.title || host).slice(0, 60)}
             maxLength={60}
             required
           />
-          <Button type="submit" disabled={busy}>
-            Thêm nguồn này
-          </Button>
+          <Button type="submit" disabled={busy}>{t("Thêm nguồn này")}</Button>
         </form>
       )}
       {problem && <Problem>{explain(problem)}</Problem>}
@@ -135,7 +132,7 @@ function List(props: { id: string; title: string; sources: Source[]; update: Upd
     <Panel
       id={props.id}
       title={props.title}
-      note={`${props.sources.filter((source) => source.enabled).length} trên ${props.sources.length} nguồn đang bật.`}
+      note={t("{0} trên {1} nguồn đang bật.", props.sources.filter((source) => source.enabled).length, props.sources.length)}
     >
       <ul aria-label={props.title}>
         {props.sources.map((source) => (
@@ -166,9 +163,9 @@ function Row({ source, update }: { source: Source; update: Update }) {
   }
 
   return (
-    <li className="border-b border-rule py-3 wrap-anywhere first:pt-0" aria-label={source.name}>
+    <li className="border-b border-rule py-3 wrap-anywhere first:pt-0" aria-label={sourceName(source.name)}>
       <Switch
-        label={source.name}
+        label={sourceName(source.name)}
         checked={source.enabled}
         disabled={busy}
         onChange={(event) => {
@@ -180,47 +177,37 @@ function Row({ source, update }: { source: Source; update: Update }) {
         {source.kind === "feed" ? source.url.replace("https://", "") : "news.ycombinator.com"}
       </p>
       {source.words.length > 0 && open !== "words" && (
-        <p className="line-clamp-1 text-sm text-muted">Chỉ lấy tin có: {source.words.join(", ")}</p>
+        <p className="line-clamp-1 text-sm text-muted">{t("Chỉ lấy tin có: {0}", source.words.join(", "))}</p>
       )}
       {source.enabled && source.problem && (
         <p className="text-sm text-alert">{explain(source.problem)}</p>
       )}
       <p className="mt-1 flex gap-4 text-sm">
-        <TextButton onClick={() => setOpen(open === "words" ? undefined : "words")} aria-expanded={open === "words"}>
-          Từ khoá
-        </TextButton>
+        <TextButton onClick={() => setOpen(open === "words" ? undefined : "words")} aria-expanded={open === "words"}>{t("Từ khoá")}</TextButton>
         {source.own && (
-          <TextButton onClick={() => setOpen(open === "delete" ? undefined : "delete")} aria-expanded={open === "delete"}>
-            Xoá
-          </TextButton>
+          <TextButton onClick={() => setOpen(open === "delete" ? undefined : "delete")} aria-expanded={open === "delete"}>{t("Xoá")}</TextButton>
         )}
       </p>
       {open === "words" && (
         <form onSubmit={saveWords} className="mt-3">
           <Field
-            label="Chỉ lấy tin có một trong các từ này, cách nhau bằng dấu phẩy. Để trống là lấy hết"
+            label={t("Chỉ lấy tin có một trong các từ này, cách nhau bằng dấu phẩy. Để trống là lấy hết")}
             name="words"
             defaultValue={source.words.join(", ")}
             autoFocus
           />
           <div className="mt-2 flex gap-3">
-            <Button type="submit" disabled={busy}>
-              Lưu
-            </Button>
-            <Button onClick={() => setOpen(undefined)}>Thôi</Button>
+            <Button type="submit" disabled={busy}>{t("Lưu")}</Button>
+            <Button onClick={() => setOpen(undefined)}>{t("Thôi")}</Button>
           </div>
         </form>
       )}
       {open === "delete" && (
-        <div className="mt-2 flex flex-wrap items-center gap-3">
-          Xoá nguồn này và tin chỉ có ở nguồn này?
-          <Button
+        <div className="mt-2 flex flex-wrap items-center gap-3">{t("Xoá nguồn này và tin chỉ có ở nguồn này?")}<Button
             disabled={busy}
             onClick={() => void run(() => news.removeSource(source.id), update)}
-          >
-            Xoá nguồn
-          </Button>
-          <Button onClick={() => setOpen(undefined)}>Giữ lại</Button>
+          >{t("Xoá nguồn")}</Button>
+          <Button onClick={() => setOpen(undefined)}>{t("Giữ lại")}</Button>
         </div>
       )}
       {problem && <Problem>{explain(problem)}</Problem>}

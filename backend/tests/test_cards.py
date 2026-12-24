@@ -1,11 +1,13 @@
 """Rules for choosing cards, and the checks on what an AI writes."""
 
 import json
+from collections.abc import Callable
 from dataclasses import replace
 
 import pytest
 
 from pertune.cards.article import Article, Kind, Need, guess_kind, guess_need
+from pertune.cards.languages import Pair
 from pertune.cards.rank import Pick, Profile, Why, choose, make_pairs, suggest_words
 from pertune.cards.topics import find_topics
 from pertune.cards.write import Rejected, find_stories, pool, write_card
@@ -327,7 +329,8 @@ def good_card(text: str, _most: int) -> str:
     """Repeats what the case asks for, like a model that read it well."""
     case = next(c for c in CARD_CASES if c["title"] in text)
     said = ", ".join(some[0] for some in case["must"])
-    return json.dumps({"title": "Thẻ thử", "line": f"Đọc được: {said}"})
+    other = {"title": "Test card", "line": "The same, said in English."}
+    return json.dumps({"title": "Thẻ thử", "line": f"Đọc được: {said}", "other": other})
 
 
 def test_a_careful_model_passes_every_case() -> None:
@@ -384,3 +387,66 @@ def test_stories_are_graded_against_known_groups() -> None:
     # Two right ones do not excuse an invented one.
     assert not graded([*known[:2], [0, 1, 2]]).good
     assert not grade_stories(lambda _text, _most: "?", lambda _: True).good
+
+
+# Two languages
+
+BOTH = Pair("vi", "en")
+TWICE: dict[str, object] = {
+    "title": "Tin thử",
+    "line": "Một câu bằng tiếng Việt.",
+    "points": ["Ý **một**.", "Ý hai."],
+    "other": {
+        "title": "Test news",
+        "line": "One line about Đà Nẵng.",
+        "points": ["Point **one**.", "Point two."],
+    },
+}
+
+
+def in_two(**other: object) -> Callable[[str, int], str]:
+    answer = json.dumps({**TWICE, "other": {**TWICE["other"], **other}})  # type: ignore[dict-item]
+    return lambda _text, _most: answer
+
+
+def test_a_card_is_written_in_both_languages_with_one_question() -> None:
+    asked: list[str] = []
+
+    def remember(text: str, most: int) -> str:
+        asked.append(text)
+        return in_two()(text, most)
+
+    card = write_card(remember, "News", "Body", BOTH)
+    assert len(asked) == 1
+    assert "tiếng Việt" in asked[0] and "tiếng Anh" in asked[0]
+    assert card.other is not None
+    assert (card.language, card.other.language) == ("vi", "en")
+    assert card.other.points == ("Point **one**.", "Point two.")
+
+
+@pytest.mark.parametrize(
+    "broken",
+    [
+        {"line": "Quên mất tiếng Anh rồi."},
+        {"line": "It costs 777 dollars."},
+        {"line": "Read https://bad.example now"},
+        {"title": None},
+    ],
+)
+def test_a_bad_second_language_leaves_the_first(broken: dict[str, object]) -> None:
+    card = write_card(in_two(**broken), "News", "Body", BOTH)
+    assert (card.title, card.other) == ("Tin thử", None)
+
+
+def test_points_that_do_not_match_are_not_shown_side_by_side() -> None:
+    card = write_card(in_two(points=["Only one."]), "News", "Body", BOTH)
+    assert card.other is not None and card.other.points == ()
+
+
+def test_a_model_without_the_second_language_is_not_good_enough() -> None:
+    def forgetful(text: str, most: int) -> str:
+        return json.dumps({**json.loads(good_card(text, most)), "other": None})
+
+    grade = grade_cards(forgetful, lambda _: True, BOTH)
+    assert (grade.good, set(grade.failed.values())) == (False, {"second"})
+    assert grade_cards(good_card, lambda _: True, BOTH).good
