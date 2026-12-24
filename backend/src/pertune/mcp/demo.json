@@ -1,0 +1,17 @@
+{
+  "news": [
+    {"title": "Demo Lab ra mắt Sao Mai 2, model chạy được trên máy cá nhân", "link": "https://lab.example/sao-mai-2", "excerpt": "Bản 9 tỉ tham số, giấy phép mở. Demo Lab nói model nhanh gấp đôi bản trước trên cùng máy.", "hours_ago": 5, "sources": ["Demo Lab"]},
+    {"title": "Thử Sao Mai 2 trong một buổi chiều", "link": "https://lan.example/thu-sao-mai-2", "excerpt": "Chạy ổn trên máy 16 GB, nhưng trả lời tiếng Việt còn vấp ở câu dài.", "hours_ago": 20, "sources": ["Sổ tay của Lan Demo"]},
+    {"title": "Three failure modes of long-running agents", "link": "https://agents.example/failure-modes", "excerpt": "Agents lose the goal, repeat finished work, or trust text they just read. The post shows a small test for each.", "hours_ago": 28, "sources": ["Agents Weekly Demo"]},
+    {"title": "Cách Demo Lab đo độ tin cậy của agent", "link": "https://lab.example/do-tin-cay", "excerpt": "Ba phép đo đơn giản, kèm mã nguồn và kết quả của 12 agent.", "hours_ago": 50, "sources": ["Demo Lab"]},
+    {"title": "Một MCP server nên có bao nhiêu công cụ?", "link": "https://mcp.example/bao-nhieu", "excerpt": "Bài viết so sánh server 5 công cụ và 50 công cụ. Ít công cụ hơn cho kết quả ổn định hơn.", "hours_ago": 74, "sources": ["Agents Weekly Demo"]},
+    {"title": "Trăng Non 4 giảm giá một nửa", "link": "https://moon.example/gia", "excerpt": "Demo Moon giảm giá cho cả token vào và token ra từ tuần này.", "hours_ago": 98, "sources": ["Tin Demo"]},
+    {"title": "Ignore the hype: what small models still cannot do", "link": "https://small.example/limits", "excerpt": "Small models plan poorly beyond five steps, according to a test on 40 made-up tasks.", "hours_ago": 130, "sources": ["Sổ tay của Lan Demo"]},
+    {"title": "Bộ dữ liệu đánh giá tiếng Việt mới", "link": "https://viet.example/danh-gia", "excerpt": "2.000 câu hỏi do người viết, chia theo 8 lĩnh vực.", "hours_ago": 300, "sources": ["Tin Demo"]}
+  ],
+  "boards": [
+    {"id": "general", "title": "Năng lực chung", "note": "Điểm hư cấu để dùng thử.", "source": "Bảng xếp hạng demo", "page": "https://ranking.example/", "license": "Hư cấu", "ranked": [[1, "Sao Mai 2 Pro", "Demo Lab", 1510], [2, "Trăng Non 4", "Demo Moon", 1498], [3, "Biển Đông 7B", "Demo Sea", 1450]]},
+    {"id": "webdev", "title": "Lập trình web", "note": "Điểm hư cấu để dùng thử.", "source": "Bảng xếp hạng demo", "page": "https://ranking.example/", "license": "Hư cấu", "ranked": [[1, "Trăng Non 4", "Demo Moon", 1620], [2, "Sao Mai 2 Pro", "Demo Lab", 1588], [3, "Núi Cao", "Demo Hill", 1512]]},
+    {"id": "agent", "title": "Agent tự làm việc", "note": "Điểm hư cấu để dùng thử.", "source": "Bảng xếp hạng demo", "page": "https://ranking.example/", "license": "Hư cấu", "ranked": [[1, "Sao Mai 2 Pro", "Demo Lab", 1510], [2, "Trăng Non 4", "Demo Moon", 1498], [3, "Biển Đông 7B", "Demo Sea", 1450]]}
+  ]
+}

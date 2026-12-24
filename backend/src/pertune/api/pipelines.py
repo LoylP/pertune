@@ -1,5 +1,6 @@
 """Runs the pipelines: by hand, or by themselves while Pertune is open."""
 
+import sqlite3
 import sys
 import time
 from collections.abc import Callable
@@ -9,9 +10,19 @@ from typing import Protocol
 
 from pertune.collect import BOARDS, PRESETS, Board, FeedJob, Found, SourceResult
 from pertune.labels import Label
-from pertune.store import Database, NewNews, NewsStore, RunStore, SourceRow
+from pertune.store import (
+    Database,
+    NewNews,
+    NewsStore,
+    PublicBoard,
+    PublicCopy,
+    RunStore,
+    SourceRow,
+    StoreError,
+)
 
 HOUR = 3600
+ORIGINAL_WORDS = {preset.id: preset.words for preset in PRESETS}
 KEEP_NEWS = 90 * 24 * HOUR
 RETRY = HOUR // 4
 LOOK_EVERY = 30
@@ -37,12 +48,24 @@ class Result:
         return "failed" if self.failed == self.total else "partial"
 
 
+def is_shareable(source: SourceRow) -> bool:
+    """The user's own sources, and words they chose, tell what they care about."""
+    return not source.own and source.words == ORIGINAL_WORDS.get(source.id)
+
+
 class Pipelines:
     def __init__(
         self, database: Database, collector: Collects, clock: Callable[[], float] = time.time
     ) -> None:
         self.news = NewsStore(database)
         self.runs = RunStore(database)
+        self.public = PublicCopy(
+            database,
+            (
+                PublicBoard(b.id, b.title, b.note, b.source, b.page, b.license)
+                for b in BOARDS.values()
+            ),
+        )
         self.collector = collector
         self._clock = clock
         # Hours between runs, and the work itself. None of it uses AI, so all of it is free.
@@ -56,6 +79,14 @@ class Pipelines:
         self.news.sync_presets(
             SourceRow(p.id, p.name, p.url, p.kind, False, p.enabled, p.words) for p in PRESETS
         )
+        self.share()
+
+    def share(self) -> None:
+        """Renew the public copy. Trouble with it must not stop anything else."""
+        try:
+            self.public.refresh()
+        except (OSError, sqlite3.Error, StoreError) as error:
+            print(f"public copy: {type(error).__name__}", file=sys.stderr)
 
     def running(self, pipeline: str) -> bool:
         with self._lock:
@@ -146,6 +177,7 @@ class Pipelines:
             self.runs.finish(
                 run_id, self._clock(), outcome, result.total, result.failed, result.added
             )
+        self.share()
 
     def _collect_news(self) -> Result | None:
         sources = {source.id: source for source in self.news.sources() if source.enabled}
@@ -168,9 +200,10 @@ class Pipelines:
         now = self._clock()
         added = failed = 0
         for result in results:
+            source = sources[result.source_id]
             failed += result.failure is not None
             added += self.news.save_result(
-                sources[result.source_id],
+                source,
                 [
                     # Everything here comes from public pages.
                     NewNews(
@@ -188,6 +221,7 @@ class Pipelines:
                 problem=result.failure,
                 etag=result.etag,
                 modified=result.modified,
+                shareable=is_shareable(source),
             )
         self.news.delete_older(now - KEEP_NEWS)
         return Result(len(results), failed, added)

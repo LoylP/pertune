@@ -213,6 +213,7 @@ def create_news_routes(pipelines: Pipelines) -> APIRouter:  # noqa: C901
         if row is None or not row.own:
             raise HTTPException(404, "source-missing")
         store.delete_own_source(source_id)
+        pipelines.share()
         return sources_view()
 
     @routes.get("/rankings", operation_id="listRankings")

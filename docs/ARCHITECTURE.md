@@ -1,6 +1,6 @@
 # Pertune: kiến trúc
 
-Trạng thái: đã có M0, M1, M2. Phần đã chạy được: xem `STATE.md`. Cập nhật cùng lúc với code.
+Trạng thái: đã có M0 đến M3. Phần đã chạy được: xem `STATE.md`. Cập nhật cùng lúc với code.
 
 ## Lựa chọn chính
 | Phần | Chọn | Vì sao |
@@ -61,6 +61,10 @@ Không phần nào có đủ ba khả năng: đọc dữ liệu riêng tư, đ�
 
 ## MCP server
 - `store` xuất riêng một file `public.db` chỉ gồm bản ghi PUBLIC. Tiến trình `mcp` mở file này ở chế độ chỉ đọc. Nhờ vậy lỗi lọc trong code MCP cũng không làm lộ dữ liệu riêng tư.
+- `public.db` được dựng mới từ danh sách cột được phép, không sao chép CSDL chính. Tắt mặc định; tắt đi thì file bị xoá.
+- Tin chỉ được xuất khi lấy từ nguồn có sẵn với từ khoá gốc. Tin từ nguồn hoặc từ khoá của người dùng nói lên sở thích, dù bài viết là công khai.
+- Điều còn lộ: một nguồn có sẵn vắng hẳn thì Claude có thể đoán là người dùng đã tắt nó.
+- `mcp` không import thư viện mạng hay chạy chương trình khác, và không ghi lại câu hỏi. Bảng trong file khai ở `store/public.py`, `mcp/data.py` đọc theo; đổi thì đổi cả hai.
 - Không xuất điểm xếp hạng, thứ tự thẻ, thẻ đã chọn, lịch sử đọc.
 - Nội dung tin trả về được ghi rõ là tài liệu từ nguồn ngoài, kèm link và ngày.
 

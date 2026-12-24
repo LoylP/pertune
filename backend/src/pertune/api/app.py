@@ -11,6 +11,7 @@ from pydantic import BaseModel
 from starlette.types import ASGIApp
 
 from pertune.api.ai import Problem, create_ai_routes
+from pertune.api.claude import create_claude_routes
 from pertune.api.guard import LocalOnlyGuard
 from pertune.api.news import create_news_routes
 from pertune.api.pipelines import Pipelines
@@ -85,7 +86,9 @@ def create_app(
         return System(data_dir=str(database.data_dir), disk_encryption=disk_encryption())
 
     app.include_router(create_ai_routes(database, keys))
-    app.include_router(create_news_routes(pipelines or Pipelines(database, Collector())))
+    pipelines = pipelines or Pipelines(database, Collector())
+    app.include_router(create_news_routes(pipelines))
+    app.include_router(create_claude_routes(pipelines))
 
     if web_dir is not None:
         app.mount("/", StaticFiles(directory=web_dir, html=True), name="web")
