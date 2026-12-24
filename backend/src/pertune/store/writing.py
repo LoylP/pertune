@@ -2,7 +2,7 @@
 
 import json
 from collections.abc import Iterable
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from typing import Any
 
 from pertune.store.database import Database
@@ -13,6 +13,7 @@ class WrittenRow:
     title: str
     point: str
     model: str
+    more: dict[str, Any] = field(default_factory=dict[str, Any])
 
 
 @dataclass(frozen=True)
@@ -59,13 +60,15 @@ class WritingStore:
                 "UPDATE ai_jobs SET last_at = ?, problem = ? WHERE job = ?", (at, problem, job)
             )
 
-    def save_written(self, key: str, card: tuple[str, str] | None, model: str, at: float) -> None:
+    def save_written(
+        self, key: str, card: tuple[str, str, dict[str, Any]] | None, model: str, at: float
+    ) -> None:
         """Without a card: remember that this article was tried, so it is not paid for again."""
-        title, point = card or (None, None)
+        title, point, more = card or (None, None, {})
         with self._database.transaction() as db:
             db.execute(
-                "INSERT OR REPLACE INTO written VALUES (?, ?, ?, ?, ?)",
-                (key, title, point, model, at),
+                "INSERT OR REPLACE INTO written VALUES (?, ?, ?, ?, ?, ?)",
+                (key, title, point, model, at, json.dumps(more)),
             )
 
     def tried(self, keys: Iterable[str]) -> set[str]:
@@ -73,7 +76,7 @@ class WritingStore:
 
     def written(self, keys: Iterable[str]) -> dict[str, WrittenRow]:
         return {
-            key: WrittenRow(row["title"], row["point"], row["model"])
+            key: WrittenRow(row["title"], row["point"], row["model"], json.loads(row["content"]))
             for key, row in self._rows(keys).items()
             if row["title"] is not None
         }

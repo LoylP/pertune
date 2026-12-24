@@ -1,4 +1,5 @@
 from collections.abc import Generator, Sequence
+from dataclasses import replace
 from pathlib import Path
 from typing import Any
 
@@ -9,6 +10,7 @@ from memory_keys import MemoryKeys
 from pertune.api.ai import StoredLedger
 from pertune.labels import Label
 from pertune.llm import (
+    Approval,
     Gateway,
     KeyStore,
     LlmError,
@@ -364,3 +366,41 @@ def test_proxy_settings_are_ignored(
 ) -> None:
     monkeypatch.setenv("HTTP_PROXY", "http://127.0.0.1:9")
     assert through(fake, store, "busy").reason is Reason.RATE_LIMITED
+
+
+# What the user agreed to
+
+
+def approved(kind: ProviderKind, **other: Any) -> Request:
+    request = replace(ask(kind, [TOPIC], model="any"), purpose=Purpose.FIELDS)
+    asked = Approval(request.provider.id, request.provider.base_url, request.model)
+    return replace(request, approval=replace(asked, **other))
+
+
+@pytest.mark.parametrize("kind", [OPENROUTER, GEMINI, CUSTOM])
+def test_an_approved_provider_gets_the_words_about_a_field(
+    store: AiStore, kind: ProviderKind
+) -> None:
+    request = replace(approved(kind), model="paid")
+    request = replace(request, approval=Approval("p1", request.provider.base_url, "paid"))
+    assert gateway(store, FakeHttp()).complete(request).text == ANSWER
+
+
+@pytest.mark.parametrize(
+    "other", [{"provider_id": "p2"}, {"base_url": "https://moved.example"}, {"model": "new"}]
+)
+def test_an_approval_holds_for_nothing_else(store: AiStore, other: dict[str, str]) -> None:
+    http = FakeHttp()
+    assert refusal(gateway(store, http), approved(GEMINI, **other)) is Reason.LABEL_REFUSED
+    assert http.sent == []
+
+
+def test_an_approval_covers_neither_other_work_nor_private_text(store: AiStore) -> None:
+    http = FakeHttp()
+    for request in (
+        replace(approved(GEMINI), purpose=Purpose.CARDS),
+        replace(approved(GEMINI), approval=None),
+        replace(approved(GEMINI), parts=[Part("x", TOPIC), Part("y", PRIVATE)]),
+    ):
+        assert refusal(gateway(store, http), request) is Reason.LABEL_REFUSED
+    assert http.sent == []

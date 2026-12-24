@@ -201,4 +201,68 @@ MIGRATIONS: tuple[Migration, ...] = (
             PRIMARY KEY (job, provider_id, model)
         ) STRICT""",
     ),
+    (
+        # What the page of an article adds, read for every shareable one. Without `done` the site
+        # could not be reached. Pictures are files, named so that nobody can guess them.
+        """CREATE TABLE pages (
+            key TEXT PRIMARY KEY,
+            text TEXT NOT NULL,
+            picture TEXT,
+            done INTEGER NOT NULL,
+            tries INTEGER NOT NULL
+        ) STRICT""",
+        # Everything the AI wrote besides title and point, as JSON.
+        "ALTER TABLE written ADD COLUMN content TEXT NOT NULL DEFAULT '{}'",
+        # Cards are more work now, so models have to prove themselves again.
+        "DELETE FROM grades WHERE job = 'cards'",
+        # Today was limited to five. Choose again on the day of the update: cards nobody touched
+        # go, the others move to the day before.
+        """DELETE FROM cards WHERE day = date('now', 'localtime') AND opened_at IS NULL
+           AND skipped_at IS NULL AND followed_at IS NULL AND briefed_at IS NULL""",
+        """UPDATE cards SET day = date(day, '-1 day'), place = place + 100
+           WHERE day = date('now', 'localtime')""",
+    ),
+    (
+        # Pertune no longer calls Claude Code. The log keeps what it did.
+        """UPDATE ai_jobs SET enabled = 0, provider_id = NULL, model = NULL WHERE provider_id IN
+           (SELECT id FROM providers WHERE kind = 'claude-code')""",
+        "DELETE FROM providers WHERE kind = 'claude-code'",
+        "UPDATE llm_calls SET provider_kind = 'custom' WHERE provider_kind = 'claude-code'",
+        # Whether the model ran on this machine. For earlier calls, the best guess.
+        "ALTER TABLE llm_calls ADD COLUMN local INTEGER NOT NULL DEFAULT 0",
+        """UPDATE llm_calls SET local = 1 WHERE provider_kind = 'ollama' AND cost = 0
+           AND model NOT LIKE '%cloud'""",
+        # Cards come in two languages now, so models have to prove themselves again.
+        "DELETE FROM grades WHERE job = 'cards'",
+        # Opened by the user from the news page, not chosen by Pertune.
+        "ALTER TABLE cards ADD COLUMN extra INTEGER NOT NULL DEFAULT 0",
+        # What the user follows, and what an AI wrote about it. Private. A row with the id of a
+        # field that Pertune ships with replaces it. The approval holds for these phrases and
+        # this provider at this address with this model, and for nothing else.
+        """CREATE TABLE fields (
+            id TEXT PRIMARY KEY,
+            name TEXT NOT NULL,
+            content TEXT,
+            made TEXT NOT NULL,
+            phrases TEXT NOT NULL DEFAULT '[]',
+            links TEXT NOT NULL DEFAULT '[]',
+            provider_id TEXT,
+            base_url TEXT,
+            model TEXT,
+            auto INTEGER NOT NULL DEFAULT 0,
+            wanted_at REAL,
+            tried_at REAL,
+            updated_at REAL,
+            problem TEXT
+        ) STRICT""",
+        "CREATE TABLE hidden_fields (id TEXT PRIMARY KEY) STRICT",
+        # With a copy, for when a later version of the field leaves the problem out.
+        """CREATE TABLE saved_problems (
+            field_id TEXT NOT NULL,
+            problem_id TEXT NOT NULL,
+            saved_at REAL NOT NULL,
+            content TEXT NOT NULL,
+            PRIMARY KEY (field_id, problem_id)
+        ) STRICT""",
+    ),
 )

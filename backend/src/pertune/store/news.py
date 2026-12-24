@@ -4,7 +4,6 @@ import json
 import sqlite3
 from collections.abc import Iterable, Sequence
 from dataclasses import dataclass, field
-from typing import Any
 
 from pertune.store.database import Database
 
@@ -38,12 +37,14 @@ class NewNews:
 
 @dataclass(frozen=True)
 class NewsRow:
+    key: str
     link: str
     title: str
     excerpt: str
     published_at: float
     dated: bool
     sources: list[str]
+    source_ids: list[str]
 
 
 @dataclass(frozen=True)
@@ -234,10 +235,12 @@ class NewsStore:
         label = "AND n.label = 'public'" if public_only else ""
         with self._database.transaction() as db:
             rows = db.execute(
-                f"""SELECT n.same, n.link, n.title, n.excerpt, n.body, n.published_at, n.dated,
+                f"""SELECT n.same, n.link, n.title, n.excerpt, n.published_at, n.dated,
+                      iif(length(ifnull(p.text, '')) > length(n.body), p.text, n.body) AS body,
                       json_group_array(s.id) AS ids, json_group_array(s.name) AS names
                     FROM news n JOIN news_sources ns ON ns.news_id = n.id
                     JOIN sources s ON s.id = ns.source_id
+                    LEFT JOIN pages p ON p.key = n.same
                     WHERE n.published_at >= ? {shared} {label}
                     GROUP BY n.id ORDER BY n.same""",  # noqa: S608
                 (since,),
@@ -257,34 +260,29 @@ class NewsStore:
             for row in rows
         ]
 
-    def news(self, source_id: str | None, search: str, skip: int, limit: int) -> list[NewsRow]:
-        """Newest first. Every searched word must appear somewhere."""
-        conditions = ["1"]
-        values: list[Any] = []
-        if source_id:
-            conditions.append("n.id IN (SELECT news_id FROM news_sources WHERE source_id = ?)")
-            values.append(source_id)
-        for word in search.split():
-            conditions.append("instr(fold(n.title || ' ' || n.excerpt), ?)")
-            values.append(word.casefold())
+    def news(self, source_id: str | None) -> list[NewsRow]:
+        """Newest first."""
+        where = "n.id IN (SELECT news_id FROM news_sources WHERE source_id = ?)"
         with self._database.transaction() as db:
-            # SQLite itself only knows upper and lower case for English letters.
-            db.create_function("fold", 1, str.casefold, deterministic=True)
             rows = db.execute(
                 f"""SELECT n.*, (SELECT json_group_array(s.name) FROM news_sources ns
-                         JOIN sources s ON s.id = ns.source_id WHERE ns.news_id = n.id) AS names
-                    FROM news n WHERE {" AND ".join(conditions)}
-                    ORDER BY n.published_at DESC, n.id DESC LIMIT ? OFFSET ?""",  # noqa: S608
-                (*values, limit, skip),
+                         JOIN sources s ON s.id = ns.source_id WHERE ns.news_id = n.id) AS names,
+                       (SELECT json_group_array(ns.source_id) FROM news_sources ns
+                         WHERE ns.news_id = n.id) AS ids
+                    FROM news n WHERE {where if source_id else "1"}
+                    ORDER BY n.published_at DESC, n.id DESC""",  # noqa: S608
+                (source_id,) if source_id else (),
             ).fetchall()
         return [
             NewsRow(
+                row["same"],
                 row["link"],
                 row["title"],
                 row["excerpt"],
                 row["published_at"],
                 bool(row["dated"]),
                 json.loads(row["names"]),
+                json.loads(row["ids"]),
             )
             for row in rows
         ]

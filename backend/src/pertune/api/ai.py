@@ -149,12 +149,22 @@ class UsageLine(BaseModel):
     input_tokens: int
     output_tokens: int
     cost: int
+    # The model ran on this machine.
+    local: bool
     estimated: bool
+
+
+class DayUsage(BaseModel):
+    day: str
+    tokens: int
+    cost: int
 
 
 class UsageReport(BaseModel):
     month: str
     months: list[str]
+    # Days without calls are left out.
+    days: list[DayUsage]
     lines: list[UsageLine]
 
 
@@ -195,7 +205,9 @@ class StoredLedger:
 
 
 def _new_call(call: Call) -> NewCall:
-    return NewCall(call.provider, call.model, call.label, call.purpose, call.provider_name)
+    return NewCall(
+        call.provider, call.model, call.label, call.purpose, call.provider_name, call.local
+    )
 
 
 def to_provider(row: ProviderRow) -> Provider:
@@ -445,7 +457,8 @@ def create_ai_routes(  # noqa: C901
         months = store.months()
         shown = month or months[0]
         lines = [UsageLine.model_validate(row, from_attributes=True) for row in store.usage(shown)]
-        return UsageReport(month=shown, months=months, lines=lines)
+        days = [DayUsage.model_validate(d, from_attributes=True) for d in store.usage_by_day(shown)]
+        return UsageReport(month=shown, months=months, days=days, lines=lines)
 
     @routes.get("/calls", operation_id="listCalls")
     def calls() -> list[CallView]:  # pyright: ignore[reportUnusedFunction]

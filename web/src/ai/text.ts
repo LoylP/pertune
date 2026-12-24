@@ -1,19 +1,21 @@
 import type { Call, Model } from "../api/ai";
+import { locale, t, type Words } from "../language";
 
 /** Every job that uses AI. The type makes a new job without a name an error. */
-export const PURPOSE_NAMES: Record<Call["purpose"], string> = {
+export const PURPOSE_NAMES: Record<Call["purpose"], Words> = {
   try: "Thử model",
-  cards: "Viết thẻ",
+  cards: "Viết tin",
   stories: "Gom câu chuyện",
   grade: "Chấm model",
+  fields: "Tìm hiểu lĩnh vực",
 };
 
 export function monthName(month: string): string {
   const [year, number] = month.split("-");
-  return `Tháng ${Number(number)}/${year}`;
+  return t("Tháng {0}/{1}", Number(number), year);
 }
 
-const PROBLEMS: Record<string, string> = {
+const PROBLEMS: Record<string, Words> = {
   "ai-off": "AI đang tắt. Bật lại ở đầu trang này.",
   "provider-off": "Hãng này đang tắt.",
   "model-off": "Model này đang tắt. Bật lại ở trang của hãng, hoặc chọn model khác.",
@@ -44,22 +46,23 @@ const PROBLEMS: Record<string, string> = {
 };
 
 export function explain(problem: string): string {
-  return PROBLEMS[problem] ?? "Pertune gặp lỗi. Hãy tải lại trang rồi thử lại.";
+  return t(PROBLEMS[problem] ?? "Pertune gặp lỗi. Hãy tải lại trang rồi thử lại.");
 }
 
-const OUTCOMES: Record<string, string> = {
+const OUTCOMES: Record<string, Words> = {
   ok: "Xong",
   pending: "Chưa xong",
 };
 
 export function outcome(value: string): string {
-  return OUTCOMES[value] ?? explain(value);
+  const known = OUTCOMES[value];
+  return known ? t(known) : explain(value);
 }
 
 /** Amounts are millionths of a US dollar. */
 export function dollars(amount: number): string {
   const digits = amount > 0 && amount < 10_000 ? 6 : 2;
-  return `${(amount / 1_000_000).toLocaleString("vi-VN", {
+  return `${(amount / 1_000_000).toLocaleString(locale(), {
     minimumFractionDigits: 2,
     maximumFractionDigits: digits,
   })} USD`;
@@ -73,7 +76,7 @@ export function parseDollars(text: string): number | null {
 }
 
 /** Why a model or provider is in the "cannot be used" part of a list. */
-const SHORT: Record<string, string> = {
+const SHORT: Record<string, Words> = {
   "ai-off": "AI đang tắt",
   "provider-off": "hãng đang tắt",
   "model-off": "bạn đã tắt",
@@ -89,19 +92,19 @@ const SHORT: Record<string, string> = {
 };
 
 export function shortReason(problem: string): string {
-  return SHORT[problem] ?? "hãng đang gặp lỗi";
+  return t(SHORT[problem] ?? "hãng đang gặp lỗi");
 }
 
 export function priceNote({ price, price_source: source, on_this_machine }: Model): string {
-  if (!price) return "chưa rõ giá";
-  if (price.input === 0 && price.output === 0) return "miễn phí";
-  if (on_this_machine) return "miễn phí";
-  const from = { provider: "", user: ", giá bạn nhập", reference: ", giá tham khảo" };
-  return `vào ${dollars(price.input)}, ra ${dollars(price.output)} mỗi triệu token${from[source ?? "provider"]}`;
+  if (!price) return t("chưa rõ giá");
+  if (price.input === 0 && price.output === 0) return t("miễn phí");
+  if (on_this_machine) return t("miễn phí");
+  const from = { provider: "", user: t(", giá bạn nhập"), reference: t(", giá tham khảo") };
+  return t("vào {0}, ra {1} mỗi triệu token{2}", dollars(price.input), dollars(price.output), from[source ?? "provider"]);
 }
 
 export function modelNote(model: Model): string {
-  const place = model.on_this_machine ? "chạy trên máy này" : "gửi dữ liệu ra ngoài";
+  const place = model.on_this_machine ? t("chạy trên máy này") : t("gửi dữ liệu ra ngoài");
   return `${place}, ${priceNote(model)}`;
 }
 

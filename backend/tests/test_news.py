@@ -2,16 +2,29 @@
 
 import sqlite3
 import time
+from base64 import b64encode
 from pathlib import Path
 from threading import Event
 from typing import Any
+from urllib.parse import urlencode
 
 import httpx
 import pytest
 from test_api import call_app
 
 from pertune.api.pipelines import HOUR, KEEP_NEWS, Pipelines
-from pertune.collect import BOARDS, Board, Failure, FeedJob, Found, Item, Ranked, SourceResult
+from pertune.collect import (
+    BOARDS,
+    Board,
+    Failure,
+    FeedJob,
+    Found,
+    Hit,
+    Item,
+    Page,
+    Ranked,
+    SourceResult,
+)
 from pertune.store import Database, NewNews, NewsStore
 from pertune.store.migrations import MIGRATIONS
 
@@ -35,6 +48,10 @@ class FakeCollector:
         self.board_failure: Failure | None = None
         self.asked: list[list[FeedJob]] = []
         self.boards_asked = 0
+        self.page_answers: dict[str, Page] = {}
+        self.pages_asked: list[list[str]] = []
+        self.searched: list[list[str]] = []
+        self.search_answer: list[Hit] | None = []
         self.gate = Event()
         self.gate.set()
         self.started = Event()
@@ -54,6 +71,14 @@ class FakeCollector:
         rows = [Ranked(rank=1, model="Sao Mai", organization="Demo", score=5)]
         failure = self.board_failure
         return [Board(board_id=i, rows=[] if failure else rows, failure=failure) for i in ids]
+
+    def search(self, phrases: list[str]) -> list[Hit] | None:
+        self.searched.append(phrases)
+        return self.search_answer
+
+    def pages(self, links: list[str], *, pictures: bool = True) -> list[Page]:
+        self.pages_asked.append(links)
+        return [self.page_answers.get(link, Page(link=link)) for link in links]
 
     def find(self, address: str) -> Found:
         return Found(failure=Failure.NOT_A_FEED)
@@ -81,7 +106,8 @@ class Setup:
         self.pipelines.wait(pipeline)
 
     def titles(self, source: str | None = None, search: str = "") -> list[str]:
-        return [row.title for row in self.store.news(source, search, 0, 50)]
+        params = {"search": search} | ({"source": source} if source else {})
+        return [row["title"] for row in self.call("GET", f"/api/news?{urlencode(params)}")["items"]]
 
     def last(self, pipeline: str = "news") -> Any:
         return self.pipelines.runs.recent(pipeline)[0]
@@ -120,7 +146,7 @@ def test_the_same_article_appears_once_with_all_its_sources(setup: Setup) -> Non
     setup.give("openai", item("one", "First title"))
     setup.give("verge", item("one", "Other title", link="https://a.example/one?ref=x"))
     setup.run()
-    [row] = setup.store.news(None, "", 0, 50)
+    [row] = setup.store.news(None)
     assert row.title == "First title"
     assert sorted(row.sources) == ["OpenAI", "The Verge, mục AI"]
     assert setup.titles("verge") == ["First title"]
@@ -193,7 +219,7 @@ def test_a_failed_download_keeps_the_ranking(setup: Setup) -> None:
     board = setup.call("GET", "/api/rankings")[0]
     assert board["ranked"][0]["model"] == "Sao Mai"
     assert board["problem"] == "bad-format"
-    pipeline = setup.call("GET", "/api/pipelines")[1]
+    [pipeline] = [p for p in setup.call("GET", "/api/pipelines") if p["id"] == "rankings"]
     assert len(pipeline["problems"]) == len(BOARDS)
 
 
@@ -359,4 +385,72 @@ def test_data_from_before_news_existed_is_kept(tmp_path: Path) -> None:
         db.execute("INSERT INTO settings VALUES ('monthly_limit', '5000000')")
     with sqlite3.connect(Database(tmp_path).path) as db:
         assert db.execute("SELECT value FROM settings").fetchall() == [("5000000",)]
-    assert NewsStore(Database(tmp_path)).news(None, "", 0, 10) == []
+    assert NewsStore(Database(tmp_path)).news(None) == []
+
+
+# Pages of articles
+
+PICTURE = b"\x89PNG\r\n\x1a\n picture"
+
+
+def page(name: str, **more: Any) -> Page:
+    return Page.model_validate({"link": f"https://a.example/{name}", **more})
+
+
+def test_every_shareable_article_is_read_and_nothing_else(setup: Setup) -> None:
+    setup.store.add_source("own", "Mine", "https://own.example/feed", [])
+    setup.give("openai", item("one"), item("two"), item("old", at=NOW - 80 * HOUR))
+    setup.give("own", item("CANARY"))
+    longer = "Cả bài viết. " * 20
+    setup.collector.page_answers["https://a.example/one"] = page(
+        "one", text=longer, picture=b64encode(PICTURE).decode(), picture_kind="png"
+    )
+    setup.run()
+    setup.pipelines.wait("pages")
+    assert [sorted(links) for links in setup.collector.pages_asked] == [
+        ["https://a.example/one", "https://a.example/two"]
+    ]
+    bodies = {row.key: row.body for row in setup.store.articles(0, public_only=True)}
+    assert bodies["a.example/one?"] == longer
+    [name] = setup.pipelines.pages.pictures(["a.example/one?", "a.example/two?"]).values()
+    file = setup.pipelines.pages.picture_file(name)
+    assert file and file.read_bytes() == PICTURE
+    assert file.stat().st_mode & 0o777 == 0o600
+    for other in ("x.png", f"../{name}", "../pertune.db", "0" * 32 + ".png"):
+        assert setup.pipelines.pages.picture_file(other) is None
+    # Read once. When the news goes, so does the picture.
+    setup.run("pages")
+    assert len(setup.collector.pages_asked) == 1
+    setup.now += KEEP_NEWS + HOUR
+    setup.collector.answers.clear()
+    setup.run()
+    setup.pipelines.wait("pages")
+    assert not file.exists()
+
+
+def test_a_page_out_of_reach_is_tried_three_times(setup: Setup) -> None:
+    setup.give("openai", item("one"), item("two"))
+    away = page("one", failure=Failure.UNREACHABLE)
+    setup.collector.page_answers["https://a.example/one"] = away
+    setup.run()
+    setup.pipelines.wait("pages")
+    # Now it is the only one asked for, so this looks like being offline and does not count.
+    setup.run("pages")
+    assert setup.last("pages").outcome == "failed"
+    for number in range(3):
+        setup.give("openai", item(f"new {number}"))
+        setup.run()
+        setup.pipelines.wait("pages")
+    asked = [link for links in setup.collector.pages_asked for link in links]
+    assert asked.count("https://a.example/one") == 4
+    assert asked.count("https://a.example/two") == 1
+
+
+def test_a_picture_needs_its_name_and_nothing_else(setup: Setup) -> None:
+    setup.pipelines.pages.save("k", "", (PICTURE, "png"), done=True)
+    [name] = setup.pipelines.pages.pictures(["k"]).values()
+    good = call_app(setup.database, setup.pipelines, "GET", f"/pictures/{name}", None)
+    assert (good.status_code, good.headers["content-type"]) == (200, "image/png")
+    for wrong in ("0" * 32 + ".png", "..%2Fpertune.db"):
+        answer = call_app(setup.database, setup.pipelines, "GET", f"/pictures/{wrong}", None)
+        assert answer.status_code == 404

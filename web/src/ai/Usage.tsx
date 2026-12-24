@@ -1,8 +1,10 @@
-import { useCallback, useEffect, useState } from "react";
+import { type ReactNode, useCallback, useEffect, useState } from "react";
 
 import { ai, type AiSettings, type Call, type UsageLine, type UsageReport } from "../api/ai";
+import { Head } from "../Head";
+import { locale, number, t } from "../language";
 import { NoSession } from "../NoSession";
-import { Problem, Section } from "../ui";
+import { Link, Problem, Section, SHEET } from "../ui";
 import { dollars, explain, monthName, outcome, PURPOSE_NAMES } from "./text";
 
 type Loaded = { report: UsageReport; settings: AiSettings; calls: Call[] };
@@ -28,83 +30,78 @@ export function Usage() {
     return () => window.removeEventListener("focus", refresh);
   }, [load]);
 
+  const report = loaded?.report;
   return (
     <>
-      <h1 className="text-2xl font-semibold">Mức dùng AI</h1>
+      <Head title={t("Mức dùng AI")} note={t("Pertune đếm mọi lần gọi AI, kể cả lần bị chặn.")}>
+        {report && (
+          <select
+            aria-label={t("Tháng")}
+            value={report.month}
+            onChange={(event) => setMonth(event.target.value)}
+            className="rounded-xl border border-field bg-paper px-3 py-2 text-sm"
+          >
+            {report.months.map((one) => (
+              <option key={one} value={one}>
+                {monthName(one)}
+              </option>
+            ))}
+          </select>
+        )}
+      </Head>
       {problem === "no-session" ? (
         <NoSession />
       ) : (
         <>
           {problem && <Problem>{explain(problem)}</Problem>}
-          {!loaded && !problem && <p className="mt-4">Đang tải…</p>}
-          {loaded && <Report {...loaded} choose={setMonth} />}
+          {!loaded && !problem && <p className="mt-4">{t("Đang tải…")}</p>}
+          {loaded && <Report {...loaded} />}
         </>
       )}
     </>
   );
 }
 
-function Report({ report, settings, calls, choose }: Loaded & { choose: (month: string) => void }) {
+function Report({ report, settings, calls }: Loaded) {
   const { lines } = report;
-  const total = add(lines);
-  const thisMonth = report.month === report.months[0];
-
+  const total = lines.length > 0 ? add(lines) : null;
   return (
     <>
-      <label className="mt-4 block text-base">
-        Tháng
-        <select
-          value={report.month}
-          onChange={(event) => choose(event.target.value)}
-          className="ml-2 rounded border border-field bg-paper px-3 py-1"
-        >
-          {report.months.map((month) => (
-            <option key={month} value={month}>
-              {monthName(month)}
-            </option>
-          ))}
-        </select>
-      </label>
-
-      {lines.length === 0 ? (
-        <p className="mt-6">Tháng này chưa gọi AI lần nào.</p>
+      {total === null ? (
+        <p className={`mt-5 ${SHEET}`}>{t("Tháng này chưa gọi AI lần nào.")}</p>
       ) : (
         <>
-          <p className="mt-6">
-            <strong>{cost(total)}</strong> cho {count(total.calls)} lần gọi, gồm{" "}
-            {count(total.input_tokens)} token vào và {count(total.output_tokens)} token ra.
-          </p>
-          {thisMonth && (
-            <p className="mt-1 text-base text-muted">
-              Hạn mức tháng là {dollars(settings.monthly_limit)}. Đổi trong{" "}
-              <a href="#/settings" className="underline underline-offset-4">
-                Settings
-              </a>
-              .
-            </p>
-          )}
+          <Tiles total={total} lines={lines} limit={settings.monthly_limit} />
+          <div className="grid items-start gap-x-3.5 @3xl:grid-cols-2">
+            <Days days={report.days} month={report.month} />
+            <Bars lines={lines} />
+          </div>
           <Notes total={total} />
-          <Section id="by-model" title="Theo model">
+          <Section id="by-provider" title={t("Theo hãng")}>
             <Table
+              label={t("Bảng theo hãng")}
+              first={t("Hãng")}
+              rows={group(lines, (line) => `${line.provider_name} ${line.local}`)}
+              name={(line) => (
+                <>
+                  {line.provider_name}
+                  <Under>{line.local ? t("chạy trên máy này") : t("qua mạng")}</Under>
+                </>
+              )}
+            />
+          </Section>
+          <Section id="by-model" title={t("Theo model")}>
+            <Table
+              label={t("Bảng theo model")}
               first="Model"
               rows={group(lines, (line) => `${line.provider_name} ${line.model}`)}
               name={(line) => (
                 <>
                   {line.model}
-                  <span className="block text-muted">{line.provider_name}</span>
+                  <Under>{line.provider_name}</Under>
                 </>
               )}
             />
-          </Section>
-          <Section id="by-job" title="Theo việc">
-            <Table
-              first="Việc"
-              rows={group(lines, (line) => line.purpose)}
-              name={(line) => PURPOSE_NAMES[line.purpose]}
-            />
-            <p className="mt-2 text-base text-muted">
-              Việc nào không có ở đây thì không dùng AI.
-            </p>
           </Section>
         </>
       )}
@@ -113,18 +110,122 @@ function Report({ report, settings, calls, choose }: Loaded & { choose: (month: 
   );
 }
 
+const Under = ({ children }: { children: string }) => (
+  <span className="block text-sm font-normal text-muted">{children}</span>
+);
+
+const tokens = (line: UsageLine) => line.input_tokens + line.output_tokens;
+
+function Tiles({ total, lines, limit }: { total: UsageLine; lines: UsageLine[]; limit: number }) {
+  const local = lines.filter((line) => line.local).reduce((sum, line) => sum + tokens(line), 0);
+  const tiles = [
+    { value: number(tokens(total)), name: t("token, trong đó {0} chạy trên máy", number(local)) },
+    { value: cost(total), name: t("đã trả cho hãng AI, hạn mức tháng {0}", dollars(limit)) },
+    { value: number(total.calls), name: t("lần gọi, {0} lần lỗi", number(total.failed)) },
+  ];
+  return (
+    <dl className="mt-5 grid gap-3.5 @xl:grid-cols-3">
+      {tiles.map(({ value, name }) => (
+        <div key={name} className={`flex flex-col-reverse justify-end ${SHEET}`}>
+          <dt className="mt-1 text-sm text-muted">{name}</dt>
+          <dd className="text-[1.75rem] leading-tight font-extrabold tracking-[-0.035em]">{value}</dd>
+        </div>
+      ))}
+    </dl>
+  );
+}
+
+/** One bar a day. The line above says what the bar under the pointer or the focus is worth. */
+function Days({ days, month }: { days: UsageReport["days"]; month: string }) {
+  const [at, setAt] = useState<number>();
+  const [year = 0, of = 1] = month.split("-").map(Number);
+  const last = new Date(year, of, 0).getDate();
+  const used = new Map(days.map((day) => [Number(day.day.split("-")[2]), day.tokens]));
+  const all = Array.from({ length: last }, (_, index) => used.get(index + 1) ?? 0);
+  const most = Math.max(...all);
+  const shown = at ?? all.indexOf(most);
+  const date = (index: number) =>
+    new Date(year, of - 1, index + 1).toLocaleDateString(locale(), { day: "numeric", month: "numeric" });
+  const step = (by: number) => setAt(Math.min(last - 1, Math.max(0, shown + by)));
+  return (
+    <Section id="by-day" title={t("Token mỗi ngày")}>
+      <p className="mt-1 text-sm text-muted" aria-live="polite">
+        {at === undefined
+          ? t("Nhiều nhất ngày {0}: {1}", date(shown), number(most))
+          : t("Ngày {0}: {1} token", date(shown), number(all[shown] ?? 0))}
+      </p>
+      <div
+        role="img"
+        aria-label={t("Token mỗi ngày trong tháng, nhiều nhất {0} vào ngày {1}. Dùng phím mũi tên để xem từng ngày.", number(most), date(all.indexOf(most)))}
+        tabIndex={0}
+        data-kind="model"
+        onKeyDown={(event) => {
+          if (event.key === "ArrowLeft") step(-1);
+          if (event.key === "ArrowRight") step(1);
+        }}
+        onPointerLeave={() => setAt(undefined)}
+        onBlur={() => setAt(undefined)}
+        className="mt-4 flex h-36 items-stretch border-b border-rule"
+      >
+        {all.map((value, index) => (
+          <span key={index} onPointerEnter={() => setAt(index)} className="flex min-w-0 flex-1 items-end px-px">
+            <span
+              className={`w-full rounded-t-[4px] bg-kind transition-opacity motion-reduce:transition-none ${at !== undefined && at !== index ? "opacity-45" : ""}`}
+              style={{ height: value > 0 ? `max(3px, ${(value / most) * 100}%)` : 0 }}
+            />
+          </span>
+        ))}
+      </div>
+      <p aria-hidden="true" className="mt-1.5 flex justify-between text-xs text-muted">
+        <span>{date(0)}</span>
+        <span>{date(Math.floor(last / 2))}</span>
+        <span>{date(last - 1)}</span>
+      </p>
+    </Section>
+  );
+}
+
+function Bars({ lines }: { lines: UsageLine[] }) {
+  const rows = group(lines, (line) => line.purpose).sort((a, b) => tokens(b) - tokens(a));
+  const most = Math.max(1, ...rows.map(tokens));
+  return (
+    <Section id="by-job" title={t("Token dùng vào việc gì")}>
+      <ul className="mt-3 grid gap-3" data-kind="model">
+        {rows.map((row) => (
+          <li key={row.purpose}>
+            <span className="flex justify-between gap-3 text-sm">
+              <span className="font-semibold">{t(PURPOSE_NAMES[row.purpose])}</span>
+              <span className="tabular-nums">
+                {number(tokens(row))} <span className="text-muted">{t("token, {0} lần gọi, {1}", number(row.calls), cost(row))}</span>
+              </span>
+            </span>
+            <span
+              aria-hidden="true"
+              className="mt-1.5 block h-2.5 rounded-r-[4px] bg-kind"
+              style={{ width: `${Math.max(0.5, (tokens(row) / most) * 100)}%` }}
+            />
+          </li>
+        ))}
+      </ul>
+      <p className="mt-4 text-sm text-muted">
+        {t("Việc nào không có ở đây thì không dùng AI.")} {t("Bật tắt từng việc trong")}{" "}
+        <Link href="#/settings/ai">Settings</Link>.
+      </p>
+    </Section>
+  );
+}
+
 function Notes({ total }: { total: UsageLine }) {
   const notes = [
-    total.estimated && "Số có dấu ≈ là ước tính, vì hãng không báo chi phí chính xác.",
+    total.estimated && t("Số có dấu ≈ là ước tính, vì hãng không báo chi phí chính xác."),
     total.without_tokens > 0 &&
-      `${count(total.without_tokens)} lần gọi không có số token, nên tổng token thấp hơn thật.`,
-    total.failed > 0 && `${count(total.failed)} lần gọi bị lỗi ở hãng hoặc mất kết nối.`,
+      t("{0} lần gọi không có số token, nên tổng token thấp hơn thật.", number(total.without_tokens)),
     total.blocked > 0 &&
-      `Pertune đã chặn thêm ${count(total.blocked)} lần trước khi gửi. Những lần này không tốn tiền.`,
+      t("Pertune đã chặn thêm {0} lần trước khi gửi. Những lần này không tốn tiền.", number(total.blocked)),
   ].filter((note) => note !== false);
   if (notes.length === 0) return null;
   return (
-    <ul className="mt-3 text-base text-muted">
+    <ul className="mt-3.5 text-sm text-muted">
       {notes.map((note) => (
         <li key={note}>{note}</li>
       ))}
@@ -132,34 +233,32 @@ function Notes({ total }: { total: UsageLine }) {
   );
 }
 
-function Table(props: {
-  first: string;
-  rows: UsageLine[];
-  name: (line: UsageLine) => React.ReactNode;
-}) {
-  const number = "py-2 pl-3 text-right align-top tabular-nums";
+type TableProps = { label: string; first: string; rows: UsageLine[]; name: (line: UsageLine) => ReactNode };
+
+function Table({ label, first, rows, name }: TableProps) {
+  const cell = "py-3 pl-3 text-right align-top tabular-nums";
   return (
-    <div className="mt-2 overflow-x-auto" tabIndex={0} role="group" aria-label={`Bảng theo ${props.first.toLowerCase()}`}>
-      <table className="w-full text-base">
-        <thead className="border-b border-ink">
+    <div className="mt-2 overflow-x-auto" tabIndex={0} role="group" aria-label={label}>
+      <table className="w-full">
+        <thead className="border-b border-rule text-sm text-muted">
           <tr>
-            <th className="py-2 text-left font-medium">{props.first}</th>
-            <th className={`${number} font-medium`}>Lần gọi</th>
-            <th className={`${number} font-medium`}>Token vào</th>
-            <th className={`${number} font-medium`}>Token ra</th>
-            <th className={`${number} font-medium`}>Chi phí</th>
+            <th className="py-2 text-left font-medium">{first}</th>
+            <th className={`${cell} font-medium`}>{t("Lần gọi")}</th>
+            <th className={`${cell} font-medium`}>{t("Token vào")}</th>
+            <th className={`${cell} font-medium`}>{t("Token ra")}</th>
+            <th className={`${cell} font-medium`}>{t("Chi phí")}</th>
           </tr>
         </thead>
         <tbody>
-          {props.rows.map((line) => (
-            <tr key={`${line.provider_name} ${line.model} ${line.purpose}`} className="border-b border-rule">
-              <th scope="row" className="min-w-32 py-2 text-left align-top font-normal wrap-anywhere">
-                {props.name(line)}
+          {rows.map((line) => (
+            <tr key={`${line.provider_name} ${line.model} ${line.local}`} className="border-b border-rule last:border-0">
+              <th scope="row" className="min-w-32 py-3 text-left align-top font-semibold wrap-anywhere">
+                {name(line)}
               </th>
-              <td className={number}>{count(line.calls)}</td>
-              <td className={number}>{count(line.input_tokens)}</td>
-              <td className={number}>{count(line.output_tokens)}</td>
-              <td className={`${number} whitespace-nowrap`}>{cost(line)}</td>
+              <td className={cell}>{number(line.calls)}</td>
+              <td className={cell}>{number(line.input_tokens)}</td>
+              <td className={cell}>{number(line.output_tokens)}</td>
+              <td className={`${cell} whitespace-nowrap`}>{cost(line)}</td>
             </tr>
           ))}
         </tbody>
@@ -170,18 +269,21 @@ function Table(props: {
 
 function Log({ calls }: { calls: Call[] }) {
   return (
-    <Section id="log" title="Các lần gọi gần nhất">
-      <p className="mt-2 text-base text-muted">
-        Tối đa 20 lần. Pertune không lưu câu hỏi và câu trả lời.
-      </p>
-      {calls.length === 0 && <p className="mt-2">Chưa có lần nào.</p>}
-      <ul className="mt-2 text-base">
+    <Section id="log" title={t("Các lần gọi gần nhất")}>
+      <p className="mt-2 text-sm text-muted">{t("Tối đa 20 lần. Pertune không lưu câu hỏi và câu trả lời.")}</p>
+      {calls.length === 0 && <p className="mt-2">{t("Chưa có lần nào.")}</p>}
+      <ul className="mt-2">
         {calls.map((call, index) => (
-          <li key={index} className="border-b border-rule py-2 wrap-anywhere">
+          <li key={index} className="border-b border-rule py-2 wrap-anywhere last:border-0">
             <span className={call.outcome === "ok" ? "" : "text-alert"}>{outcome(call.outcome)}</span>
-            <span className="block text-muted">
-              {new Date(call.started_at).toLocaleString("vi-VN")} · {PURPOSE_NAMES[call.purpose]} ·{" "}
-              {call.provider_name} · {call.model} · {cost(call)}
+            <span className="block text-sm text-muted">
+              {[
+                new Date(call.started_at).toLocaleString(locale()),
+                t(PURPOSE_NAMES[call.purpose]),
+                call.provider_name,
+                call.model,
+                cost(call),
+              ].join(" · ")}
             </span>
           </li>
         ))}
@@ -189,8 +291,6 @@ function Log({ calls }: { calls: Call[] }) {
     </Section>
   );
 }
-
-const count = (value: number) => value.toLocaleString("vi-VN");
 
 const cost = (item: { cost: number; estimated: boolean }) =>
   `${item.estimated ? "≈ " : ""}${dollars(item.cost)}`;

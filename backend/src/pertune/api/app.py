@@ -13,16 +13,21 @@ from starlette.types import ASGIApp
 from pertune.api.ai import Problem, StoredLedger, create_ai_routes
 from pertune.api.cards import create_card_routes
 from pertune.api.claude import create_claude_routes
+from pertune.api.fields import Researcher, create_field_routes
 from pertune.api.guard import LocalOnlyGuard
+from pertune.api.languages import create_language_routes
 from pertune.api.news import create_news_routes
+from pertune.api.pictures import create_picture_routes
 from pertune.api.pipelines import Pipelines
 from pertune.api.session import Session, SessionGuard
+from pertune.api.skill import create_skill_routes
 from pertune.api.system import DiskEncryption, disk_encryption
 from pertune.api.writing import Writer, create_writing_routes
 from pertune.collect import Collector
 from pertune.llm import Gateway, KeyStore, LlmError
-from pertune.store import AiStore, Database, WritingStore
+from pertune.store import AiStore, Database, LanguageStore, WritingStore
 from pertune.store.cards import CardStore
+from pertune.store.fields import FieldStore
 
 
 class Status(BaseModel):
@@ -91,12 +96,21 @@ def create_app(
     ai = AiStore(database)
     gateway = Gateway(StoredLedger(ai), keys)
     pipelines = pipelines or Pipelines(database, Collector())
-    pipelines.writer = Writer(pipelines.news, WritingStore(database), ai, gateway, pipelines.clock)
+    languages = LanguageStore(database)
+    pipelines.writer = Writer(
+        pipelines.news, WritingStore(database), ai, gateway, languages, pipelines.clock
+    )
+    researcher = Researcher(pipelines, FieldStore(database), ai, gateway, languages)
+    pipelines.fields = researcher
     app.include_router(create_ai_routes(database, keys, gateway))
-    app.include_router(create_news_routes(pipelines))
+    app.include_router(create_news_routes(pipelines, database))
     app.include_router(create_claude_routes(pipelines))
     app.include_router(create_writing_routes(pipelines, pipelines.writer))
     app.include_router(create_card_routes(pipelines, CardStore(database), database))
+    app.include_router(create_field_routes(pipelines, researcher, database))
+    app.include_router(create_language_routes(languages))
+    app.include_router(create_skill_routes())
+    app.include_router(create_picture_routes(pipelines.pages))
 
     if web_dir is not None:
         app.mount("/", StaticFiles(directory=web_dir, html=True), name="web")

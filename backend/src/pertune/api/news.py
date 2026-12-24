@@ -8,28 +8,21 @@ from fastapi import APIRouter, HTTPException, Query
 from pydantic import BaseModel, Field, StringConstraints
 
 from pertune.api.ai import Name, Problem
+from pertune.api.models import UsableModel, plain_name, usable_models
 from pertune.api.pipelines import Pipelines
+from pertune.api.words import Newsroom, NewsView
+from pertune.cards.article import Kind
 from pertune.collect import BOARDS, Found
-from pertune.store import RunRow, SourceRow
+from pertune.store import AiStore, Database, RunRow, SourceRow
 
 PAGE = 50
 OLD_DAYS = 30
 MAX_OWN_SOURCES = 40
 
-PipelineId = Literal["news", "rankings", "cards"]
+PipelineId = Literal["news", "pages", "rankings", "cards", "fields"]
 Address = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=2000)]
 Word = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=40)]
 Words = Annotated[list[Word], Field(max_length=50)]
-
-
-class NewsView(BaseModel):
-    link: str
-    title: str
-    excerpt: str
-    published_at: float
-    # False when the source gave no date, so this is when Pertune first saw it.
-    dated: bool
-    sources: list[str]
 
 
 class NewsPage(BaseModel):
@@ -68,6 +61,8 @@ class RankedView(BaseModel):
     model: str
     organization: str
     score: float
+    # The same model at a provider the user connected.
+    usable: UsableModel | None
 
 
 class BoardView(BaseModel):
@@ -128,8 +123,10 @@ def _is_old(published: str | None) -> bool:
     return age.days > OLD_DAYS
 
 
-def create_news_routes(pipelines: Pipelines) -> APIRouter:  # noqa: C901
+def create_news_routes(pipelines: Pipelines, database: Database) -> APIRouter:  # noqa: C901
     store = pipelines.news
+    newsroom = Newsroom(database, pipelines.pages)
+    ai = AiStore(database)
     problems: dict[int | str, dict[str, Any]] = {
         status: {"model": Problem} for status in (401, 404, 409)
     }
@@ -145,12 +142,14 @@ def create_news_routes(pipelines: Pipelines) -> APIRouter:  # noqa: C901
                 for s in store.sources()
                 if s.enabled and s.problem
             ],
+            "pages": [],
             "rankings": [
                 PartProblem(name=BOARDS[b.id].title, problem=b.problem)
                 for b in store.boards().values()
                 if b.problem and b.id in BOARDS
             ],
             "cards": [],
+            "fields": [],
         }
         return [
             PipelineView(
@@ -167,12 +166,12 @@ def create_news_routes(pipelines: Pipelines) -> APIRouter:  # noqa: C901
     @routes.get("/news", operation_id="listNews")
     def news(  # pyright: ignore[reportUnusedFunction]
         source: str | None = None,
+        kind: Kind | None = None,
         search: Annotated[str, Query(max_length=200)] = "",
         skip: Annotated[int, Query(ge=0, le=100_000)] = 0,
     ) -> NewsPage:
-        rows = store.news(source, search, skip, PAGE + 1)
-        items = [NewsView.model_validate(row, from_attributes=True) for row in rows[:PAGE]]
-        return NewsPage(items=items, more=len(rows) > PAGE)
+        found = newsroom.views(store.news(source), kind=kind, search=search)
+        return NewsPage(items=found[skip : skip + PAGE], more=len(found) > skip + PAGE)
 
     @routes.get("/sources", operation_id="listSources")
     def sources() -> list[SourceView]:  # pyright: ignore[reportUnusedFunction]
@@ -219,7 +218,7 @@ def create_news_routes(pipelines: Pipelines) -> APIRouter:  # noqa: C901
 
     @routes.get("/rankings", operation_id="listRankings")
     def rankings() -> list[BoardView]:  # pyright: ignore[reportUnusedFunction]
-        saved = store.boards()
+        saved, usable = store.boards(), usable_models(ai)
         views: list[BoardView] = []
         for info in BOARDS.values():
             row = saved.get(info.id)
@@ -236,7 +235,13 @@ def create_news_routes(pipelines: Pipelines) -> APIRouter:  # noqa: C901
                     old=_is_old(row.published if row else None),
                     problem=row.problem if row else None,
                     ranked=[
-                        RankedView(rank=rank, model=model, organization=organization, score=score)
+                        RankedView(
+                            rank=rank,
+                            model=model,
+                            organization=organization,
+                            score=score,
+                            usable=usable.get(plain_name(model)),
+                        )
                         for rank, model, organization, score in (row.ranked if row else [])
                     ],
                 )

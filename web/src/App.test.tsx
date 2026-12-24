@@ -12,7 +12,7 @@ const running: Answers = {
     Response.json({ state: "welcome", day: "2026-01-02", news_at: null, cards: [] }),
   "/api/pipelines": () => Response.json([]),
 };
-const HOME = { name: "Hôm nay", level: 1 } as const;
+const HOME = { name: /^Hôm nay,/, level: 1 } as const;
 
 function answer(answers: Answers) {
   const fetch = vi.fn(async (input: Request | string) => {
@@ -43,7 +43,7 @@ function system(disk_encryption: string): Answers {
     "/api/ai/calls": () => Response.json([]),
     "/api/sources": () => Response.json([]),
     "/api/profile": () => Response.json({ profile: null }),
-    "/api/writing": () => Response.json({ jobs: [], grading: null, per_day: 24 }),
+    "/api/writing": () => Response.json({ jobs: [], grading: null, per_day: 40 }),
     "/api/system": () => Response.json({ data_dir: "/home/demo/pertune", disk_encryption }),
   };
 }
@@ -63,7 +63,7 @@ test("asks a new user to introduce themselves instead of making up cards", async
   render(<App />);
   expect(await screen.findByRole("link", { name: "Bắt đầu" })).toBeTruthy();
   expect(screen.getByRole("heading", HOME)).toBeTruthy();
-  expect(screen.queryByText("Hết thẻ hôm nay.")).toBeNull();
+  expect(screen.queryByText("Hết tin hôm nay.")).toBeNull();
 });
 
 test("Settings shows that Pertune runs, and its version", async () => {
@@ -98,7 +98,7 @@ test.each([
   ["off", /Bật FileVault/],
   ["unknown", /không kiểm tra được/],
 ])("Settings reports disk encryption: %s", async (state, text) => {
-  window.location.hash = "#/settings";
+  window.location.hash = "#/settings/data";
   answer(system(state));
   render(<App />);
   expect(await screen.findByText(text)).toBeTruthy();
@@ -106,7 +106,7 @@ test.each([
 });
 
 test("Settings drops old data once the session has ended", async () => {
-  window.location.hash = "#/settings";
+  window.location.hash = "#/settings/data";
   answer(system("on"));
   render(<App />);
   await screen.findByText("/home/demo/pertune");

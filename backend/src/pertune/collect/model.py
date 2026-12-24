@@ -7,7 +7,7 @@ from pydantic import BaseModel, Field, StringConstraints
 
 MAX_TITLE = 300
 MAX_EXCERPT = 500
-# Only what the feed itself carries. The page of the article is never fetched.
+# Enough for writing a card. The whole article stays at its source.
 MAX_BODY = 6000
 
 Kind = Literal["feed", "hackernews"]
@@ -82,6 +82,37 @@ class Board(BaseModel):
     failure: Failure | None = None
 
 
+PictureKind = Literal["jpg", "png", "gif", "webp"]
+
+
+class Page(BaseModel):
+    """What the page of one article adds to what its feed said."""
+
+    link: str
+    text: Annotated[str, StringConstraints(max_length=MAX_BODY)] = ""
+    # Base64, because it travels as text.
+    picture: str | None = None
+    picture_kind: PictureKind | None = None
+    failure: Failure | None = None
+
+
+class Hit(BaseModel):
+    """One page a search found, not read yet."""
+
+    link: Annotated[str, StringConstraints(pattern=r"^https://", max_length=2000)]
+    title: Annotated[str, StringConstraints(min_length=1, max_length=MAX_TITLE)]
+    text: Annotated[str, StringConstraints(max_length=MAX_BODY)] = ""
+    source: Annotated[str, StringConstraints(max_length=120)]
+    # YYYY-MM, or nothing.
+    date: Annotated[str, StringConstraints(pattern=r"^(\d{4}-\d{2})?$")] = ""
+
+
+class Hits(BaseModel):
+    place: str
+    hits: list[Hit] = []
+    failure: Failure | None = None
+
+
 class FoundFeed(BaseModel):
     url: str
     title: str
@@ -99,6 +130,11 @@ class Work(BaseModel):
     news: list[FeedJob] = []
     boards: list[str] = []
     find: str | None = None
+    pages: list[str] = []
+    # Whether to load the pictures of these pages too.
+    pictures: bool = True
+    # Phrases the user approved, for every place that can be searched.
+    phrases: list[str] = []
 
 
 class Line(BaseModel):
@@ -107,3 +143,5 @@ class Line(BaseModel):
     news: SourceResult | None = None
     board: Board | None = None
     found: Found | None = None
+    page: Page | None = None
+    hits: Hits | None = None

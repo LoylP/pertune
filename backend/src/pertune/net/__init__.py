@@ -5,7 +5,9 @@ from pertune.net.address import (
     absolute,
     article_link,
     clean_address,
+    host_name,
     is_public,
+    quoted,
     site_address,
 )
 from pertune.net.errors import Fault, NetError
@@ -20,7 +22,9 @@ __all__ = [
     "article_link",
     "clean_address",
     "fetch",
+    "host_name",
     "is_public",
+    "quoted",
     "send",
     "site_address",
 ]

@@ -1,5 +1,6 @@
 """Which models can be used right now, and why the others cannot. Asks nobody."""
 
+import re
 import time
 from enum import StrEnum
 from typing import Annotated
@@ -149,3 +150,38 @@ def _plain(model: str) -> str:
 def _older(moment: float | None, seconds: int) -> bool:
     # abs: a clock set back must not freeze an old list.
     return moment is None or abs(time.time() - moment) > seconds
+
+
+class UsableModel(BaseModel):
+    provider_id: str
+    provider: str
+    model: str
+
+
+# Leaderboards and providers add these to the same model.
+_EXTRAS = re.compile(
+    r"\(.*?\)|\b(?:thinking|non-thinking|reasoning|preview|latest|instruct|chat|xhigh|high|medium"
+    r"|low|max|minimal|\d+k|20\d{6}|20\d\d-\d\d-\d\d)\b"
+)
+
+
+def plain_name(model: str) -> str:
+    """The same for "openai/gpt-6.3" and "GPT-6.3 (high)". Empty when nothing is left."""
+    name = _EXTRAS.sub(" ", model.casefold().split("/")[-1].split(":")[0])
+    return re.sub(r"[^a-z0-9]", "", name)
+
+
+def usable_models(store: AiStore) -> dict[str, UsableModel]:
+    """What can be used now, by plain name. The first provider that has a model wins."""
+    found: dict[str, UsableModel] = {}
+    for provider in available_models(store).providers:
+        for model in provider.models:
+            name = plain_name(model.id)
+            if name and model.problem is None:
+                found.setdefault(
+                    name,
+                    UsableModel(
+                        provider_id=provider.provider_id, provider=provider.name, model=model.id
+                    ),
+                )
+    return found

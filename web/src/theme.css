@@ -1,17 +1,87 @@
 @import "tailwindcss";
+@import "@fontsource/be-vietnam-pro/latin-400.css";
+@import "@fontsource/be-vietnam-pro/latin-ext-400.css";
+@import "@fontsource/be-vietnam-pro/vietnamese-400.css";
+@import "@fontsource/be-vietnam-pro/latin-500.css";
+@import "@fontsource/be-vietnam-pro/latin-ext-500.css";
+@import "@fontsource/be-vietnam-pro/vietnamese-500.css";
+@import "@fontsource/be-vietnam-pro/latin-600.css";
+@import "@fontsource/be-vietnam-pro/latin-ext-600.css";
+@import "@fontsource/be-vietnam-pro/vietnamese-600.css";
+@import "@fontsource/be-vietnam-pro/latin-700.css";
+@import "@fontsource/be-vietnam-pro/latin-ext-700.css";
+@import "@fontsource/be-vietnam-pro/vietnamese-700.css";
+@import "@fontsource/be-vietnam-pro/latin-800.css";
+@import "@fontsource/be-vietnam-pro/latin-ext-800.css";
+@import "@fontsource/be-vietnam-pro/vietnamese-800.css";
 
-/* The one place for colors, type and spacing. */
+/* The one place for colors, type and corners. theme.test.tsx checks the contrast. */
 @theme {
   --color-*: initial;
-  --color-paper: light-dark(#f7f4ec, #1b1a17);
-  --color-ink: light-dark(#23211c, #ece7db);
-  --color-muted: light-dark(#5f5a4e, #aea795);
-  --color-rule: light-dark(#d6cfbf, #3b382f);
-  --color-field: light-dark(#8a8372, #7d7665);
-  --color-alert: light-dark(#9a2f16, #f0a184);
+  --color-white: #ffffff;
+  --color-black: #000000;
+  /* Behind everything, and what lies on it. */
+  --color-back: light-dark(#eceff4, #0d0f13);
+  --color-paper: light-dark(#ffffff, #181b21);
+  --color-soft: light-dark(#eceff4, #252a33);
+  --color-ink: light-dark(#12151b, #f0f2f5);
+  --color-muted: light-dark(#565d69, #a4abb7);
+  --color-rule: light-dark(#d6dbe3, #2f3540);
+  --color-field: light-dark(#7f8693, #7c838e);
+  --color-alert: light-dark(#bd2a18, #ff9a85);
+  --color-good: light-dark(#0a6b4b, #74d8ae);
+  /* Behind the important words of a text. */
+  --color-mark: light-dark(#ffe58a, #5a4a08);
 
-  --font-sans: system-ui, sans-serif;
-  --container-column: 36rem;
+  --font-sans: "Be Vietnam Pro", system-ui, sans-serif;
+  --radius-card: 1.125rem;
+}
+
+/* Set by data-kind on a piece of news: a color for text, and a deep one that carries white text. */
+@theme inline {
+  --color-kind: var(--kind);
+  --color-kind-deep: var(--kind-deep);
+  --color-alert-tint: light-dark(
+    color-mix(in srgb, var(--color-alert) 8%, var(--color-paper)),
+    color-mix(in srgb, var(--color-alert) 12%, var(--color-paper))
+  );
+  --color-good-tint: light-dark(
+    color-mix(in srgb, var(--color-good) 8%, var(--color-paper)),
+    color-mix(in srgb, var(--color-good) 12%, var(--color-paper))
+  );
+}
+
+[data-kind="model"] {
+  --kind-deep: #1d54c0;
+  --kind: light-dark(#1d54c0, #9dbbff);
+}
+[data-kind="tool"] {
+  --kind-deep: #0a6b4b;
+  --kind: light-dark(#0a6b4b, #74d8ae);
+}
+[data-kind="guide"] {
+  --kind-deep: #0a6474;
+  --kind: light-dark(#0a6474, #7cd3e3);
+}
+[data-kind="study"] {
+  --kind-deep: #6a4bb0;
+  --kind: light-dark(#6a4bb0, #c3aeff);
+}
+[data-kind="business"] {
+  --kind-deep: #a24e00;
+  --kind: light-dark(#a24e00, #ffb066);
+}
+[data-kind="safety"] {
+  --kind-deep: #c42d1a;
+  --kind: light-dark(#c42d1a, #ff9a85);
+}
+[data-kind="policy"] {
+  --kind-deep: #7a5c00;
+  --kind: light-dark(#7a5c00, #e8c658);
+}
+[data-kind="view"] {
+  --kind-deep: #842c68;
+  --kind: light-dark(#842c68, #f0a3d3);
 }
 
 :root {
@@ -19,10 +89,37 @@
 }
 
 body {
-  @apply bg-paper font-sans text-ink;
+  @apply bg-back font-sans leading-normal text-ink antialiased;
+}
+
+/* The page behind an open piece of news stays where it is. */
+html:has(dialog[open]) {
+  overflow: hidden;
+}
+
+@layer base {
+  h1,
+  h2,
+  h3 {
+    text-wrap: balance;
+  }
+}
+
+/* The second language, below the main one. */
+.second {
+  margin-top: 0.2em;
+  font-size: max(0.8em, 0.6875rem);
+  font-weight: 400;
+  line-height: 1.4;
+  letter-spacing: normal;
+  color: color-mix(in srgb, currentcolor 87%, transparent);
+}
+
+main :is(p, dd) {
+  max-width: 72ch;
 }
 
 :focus-visible {
   outline: 2px solid currentColor;
-  outline-offset: 3px;
+  outline-offset: 2px;
 }

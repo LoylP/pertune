@@ -7,14 +7,18 @@ const KEY = "good-key-7f3a";
 async function openSettings(page: Page, launchUrl: string) {
   await page.goto(launchUrl);
   await page.getByRole("navigation").getByRole("link", { name: "Settings" }).click();
-  await expect(page.getByRole("heading", { name: "Hãng AI" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Dùng API key" })).toBeVisible();
 }
 
+/** Its name comes first, then how it stands. */
+const provider = (page: Page, name: string) =>
+  page.getByRole("main").getByRole("listitem").getByRole("link", { name: new RegExp(`^${name}`) });
+
 const backToSettings = (page: Page) =>
-  page.getByRole("main").getByRole("link", { name: "Settings", exact: true }).click();
+  page.getByRole("navigation", { name: "Các mục Settings" }).getByRole("link", { name: "AI", exact: true }).click();
 
 async function add(page: Page, name: string, key?: string) {
-  await page.getByRole("list", { name: "Thêm hãng" }).getByRole("link", { name, exact: true }).click();
+  await provider(page, name).click();
   await expect(page.getByRole("heading", { name: `Thêm ${name}` })).toBeVisible();
   if (key) await page.getByLabel("Key", { exact: true }).fill(key);
   await page.getByRole("button", { name: "Kết nối" }).click();
@@ -53,10 +57,11 @@ test("Ollama: from nothing to an answer, then the switch stops it", async ({ pag
   await expect(page.getByText("AI đang tắt. Bật lại")).toBeVisible();
 
   await page.getByRole("navigation").getByRole("link", { name: "Mức dùng AI" }).click();
-  await expect(page.getByText("0,00 USD cho 1 lần gọi, gồm 20 token vào và 10 token ra.")).toBeVisible();
+  await expect(page.getByRole("main").getByRole("definition")).toHaveText(["30", "0,00 USD", "1"]);
   await expect(page.getByText(/chặn thêm 1 lần/)).toBeVisible();
   await expect(page.getByRole("row", { name: "local:4b Ollama 1 20 10 0,00 USD" })).toBeVisible();
-  await expect(page.getByRole("row", { name: "Thử model 1 20 10 0,00 USD" })).toBeVisible();
+  const jobs = page.getByRole("region", { name: "Token dùng vào việc gì" });
+  await expect(jobs.getByRole("listitem")).toHaveText(["Thử model30 token, 1 lần gọi, 0,00 USD"]);
   await expect(page.getByRole("region", { name: "gần nhất" }).getByRole("listitem")).toHaveCount(2);
 });
 
@@ -105,8 +110,8 @@ test("one list has the models of every provider, and works from the keyboard", a
   await setLimit(page);
   await add(page, "Ollama");
   await backToSettings(page);
-  await page.getByLabel("Tìm hãng").fill("open");
-  await expect(page.getByRole("list", { name: "Thêm hãng" }).getByRole("listitem")).toHaveCount(2);
+  await page.getByLabel(/^Tìm trong \d+ hãng/).fill("open");
+  await expect(page.getByRole("list", { name: "Dùng API key" }).getByRole("listitem")).toHaveCount(2);
   await add(page, "OpenAI", KEY);
   const known = page.getByRole("listitem", { name: "demo-model" });
   await expect(known).toContainText("vào 3,00 USD, ra 4,00 USD mỗi triệu token, giá tham khảo");
@@ -135,7 +140,7 @@ test("one list has the models of every provider, and works from the keyboard", a
   await expect(defaultPicker(page)).toContainText("demo-model, OpenAI");
 
   // A model turned off leaves the list, and the default says so.
-  await page.getByRole("link", { name: "OpenAI" }).click();
+  await provider(page, "OpenAI").click();
   const box = page.getByRole("checkbox", { name: "demo-model" });
   await box.click();
   await expect(box).not.toBeChecked();
@@ -159,7 +164,7 @@ test("Gemini asks about the plan; the user's own provider can be added, priced a
   await expect(page.getByRole("listitem", { name: "demo-model" })).toContainText("miễn phí");
   await backToSettings(page);
 
-  await page.getByRole("link", { name: "Thêm hãng khác" }).click();
+  await provider(page, "Máy chủ của bạn").click();
   await page.getByLabel("Tên").fill("Máy của tôi");
   await page.getByLabel(/^Địa chỉ/).fill("http://192.168.1.5/v1");
   await page.getByRole("button", { name: "Kết nối" }).click();
@@ -177,9 +182,8 @@ test("Gemini asks about the plan; the user's own provider can be added, priced a
 
   await page.getByRole("button", { name: "Xoá hãng" }).click();
   await page.getByRole("button", { name: "Xoá", exact: true }).click();
-  const connected = page.getByRole("list", { name: "Đã kết nối" });
-  await expect(connected.getByRole("listitem")).toHaveCount(1);
-  await expect(connected).toContainText("1 trên 1 model dùng được");
+  await expect(page.getByText("Máy của tôi")).toBeHidden();
+  await expect(provider(page, "Gemini")).toContainText("1 trên 1 model dùng được");
 });
 
 test("a provider that never answers does not hold back the others", async ({ page, pertune }) => {

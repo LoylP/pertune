@@ -1,6 +1,6 @@
 # Trạng thái
 
-Cập nhật: 2026-12-24. Viết lại file này khi xong mỗi việc, tối đa 80 dòng.
+Cập nhật: 2026-12-25. Viết lại file này khi xong mỗi việc, tối đa 80 dòng.
 
 ## Đang ở đâu
 - M0: xong, đã merge PR #1.
@@ -8,27 +8,33 @@ Cập nhật: 2026-12-24. Viết lại file này khi xong mỗi việc, tối đ
 - Settings kiểu mở: xong, đã merge PR #3, đã lưu trữ change. **Người dùng chưa cho biết đã thử key thật của hãng nào** (mục 5.1, gồm Gemini và OpenRouter).
 - M2 (thu thập và pipeline): xong, đã merge PR #4, đã lưu trữ change.
 - M3 (MCP server): xong, đã merge PR #5, đã lưu trữ change.
-- M4 (thẻ và Hôm nay): đã làm xong, đang chờ người dùng thử và merge, nhánh `m4-cards-and-today`. **Tiêu chí "ít nhất một câu chuyện" chưa đạt với model thật.**
+- M4 (thẻ và Hôm nay): xong, đã merge PR #6, đã lưu trữ change. **Tiêu chí "ít nhất một câu chuyện" chưa đạt với model thật.**
+- PR #7, nhánh `redesign-interface`, đang chờ người dùng thử và merge. Gồm ba change: `redesign-interface`, `news-boxes` (bản tin 25 box) và `fields-and-bilingual` (Lĩnh vực, song ngữ, thiết kế lại mọi trang, skill cho khung chat AI, bỏ tài khoản Claude khỏi app).
 
 ## Chạy được gì
 - `make app`: mở http://127.0.0.1:4747 bằng link dùng một lần. Đổi cổng bằng `PERTUNE_PORT`, đổi nơi lưu bằng `PERTUNE_DATA_DIR`.
-- Settings: 18 hãng trong danh mục và Hãng khác; bật tắt từng model; giá tham khảo sửa được; hạn mức tháng; công tắc tắt AI. Thêm hãng: một dòng trong `llm/providers.json`.
+- Settings → AI: chạy trên máy hoặc dùng API key, 19 mục trong danh mục; bật tắt từng model; giá tham khảo sửa được; hạn mức tháng; công tắc tắt AI. Thêm hãng: một dòng trong `llm/providers.json`.
 - `web/src/ai/ModelPicker.tsx`: bộ chọn dùng chung. Chỗ nào cần chọn model thì dùng nó. Luật "dùng được" nằm ở `api/models.py`.
-- Trang Mức dùng AI: token và chi phí theo tháng, theo model, theo việc. Thêm việc dùng AI thì khai trong `Purpose` (`llm/gateway.py`).
+- Trang Mức dùng AI: token và chi phí theo ngày, hãng, model, việc. Thêm việc dùng AI thì khai trong `Purpose` (`llm/gateway.py`).
 - Cổng LLM (`backend/src/pertune/llm/gateway.py`): chặn PRIVATE và nội dung thiếu nhãn ở mọi hãng, giữ chỗ tiền trước khi gọi.
 - `make check`: mọi kiểm tra. `make types`: sinh lại kiểu TypeScript sau khi đổi API.
 - Tin mới và Model mạnh: 20 nguồn bật sẵn, 7 bảng, không dùng AI. Thêm nguồn hoặc bảng: một dòng trong `collect/sources.json`.
-- Pipeline: `api/pipelines.py` giữ lịch (tin 6 giờ, bảng 24 giờ, lỗi hết thì thử lại sau 15 phút). `PERTUNE_NO_AUTORUN=1` để không tự chạy, dùng trong test.
+- Pipeline: `api/pipelines.py` giữ lịch (tin 6 giờ, trang và ảnh ngay sau tin, bảng 24 giờ, lỗi hết thì thử lại sau 15 phút). `PERTUNE_NO_AUTORUN=1` để không tự chạy, dùng trong test.
 - `collect` đọc nội dung lạ trong tiến trình riêng (`collect/worker.py`). Mọi kết nối của nó đi qua `net`.
-- Claude hỏi Pertune: Settings → Claude bật chia sẻ và hiện lệnh đăng ký. `store/public.py` dựng `public/public.db`, `pertune/mcp/` đọc. `make mcp-demo` để thử bằng dữ liệu hư cấu.
-
-- Hôm nay: `api/cards.py` chọn tối đa 5 thẻ mỗi ngày bằng quy tắc (`cards/rank`), không gọi AI. Kho, làm quen, Sở thích, Giao việc bằng sao chép.
-- Việc dùng AI, tắt sẵn: `api/writing.py` viết thẻ và gom câu chuyện (`cards/write`). Nút Chấm model dùng `cards/write/cases.json`.
+- Claude hỏi Pertune: Settings → Claude hỏi Pertune bật chia sẻ và hiện lệnh đăng ký. `store/public.py` dựng `public/public.db`, `pertune/mcp/` đọc. `make mcp-demo` để thử bằng dữ liệu hư cấu.
+- Giao diện: `web/src/theme.css`, `ui.tsx`, `Frame.tsx`, `Head.tsx`. Mỗi trang và mỗi mục Settings có địa chỉ riêng.
+- Song ngữ: chữ giao diện qua `t()`, tiếng Anh ở `web/src/words.ts`; nội dung hiện bằng `Say`. Cặp ngôn ngữ ở `api/languages.py`.
+- Lĩnh vực: module `fields`, `api/fields.py`, `web/src/fields/`. Ba bộ có sẵn trong `fields/packs/`. Thêm lĩnh vực: tìm bằng cụm từ đã duyệt, AI viết, có kiểm link và số.
+- Skill cho khung chat AI: `skills/pertune/`. Sửa `web/` thì chạy `make skill`, nếu không `make check` báo lỗi ([quyết định 0006](decisions/0006-hai-cach-dung-ai.md)).
+- Hôm nay: `api/cards.py` chọn tối đa 25 tin mỗi ngày bằng quy tắc (`cards/rank`), không gọi AI. `web/src/cards/Boxes.tsx` và `Detail.tsx`. Kho, làm quen, Sở thích, Giao việc bằng sao chép.
+- Trang và ảnh của bài: `collect/pages.py`, `store/pages.py`, `api/pictures.py`.
+- Việc dùng AI, tắt sẵn: `api/writing.py` viết tối đa 40 bài mỗi ngày và gom câu chuyện (`cards/write`). Nút Chấm model dùng `cards/write/cases.json`.
 - `make update`, `make restore`: `scripts/`. App giữ khoá `pertune.lock` trong thư mục dữ liệu khi chạy.
 
 ## Việc kế tiếp
-1. Người dùng thử và merge PR M4. Sau đó lưu trữ change `m4-cards-and-today`.
-2. Người dùng dùng thử 7 ngày. Kho hiện số ngày dùng, số thẻ đã mở và số việc đã giao. Đạt thì đề xuất M5, không thì sửa nội dung thẻ.
+1. Người dùng thử và merge PR #7, rồi lưu trữ theo thứ tự `redesign-interface`, `news-boxes`, `fields-and-bilingual`.
+   Trong lúc thử: đưa `pertune.zip` cho Claude, ChatGPT hoặc Gemini và cho biết nơi đó có đăng nguyên trang được không.
+2. Người dùng dùng thử 7 ngày, từ 2026-12-24 tới hết 2026-12-30. Kho hiện số ngày dùng, số tin đã mở và số việc đã giao. Đạt thì đề xuất M5, không thì sửa nội dung bản tin.
 3. Tìm model gom được câu chuyện: chấm `qwen3-vl:8b` hoặc một model trên mạng bằng nút Chấm model.
 
 ## Điều vướng và lưu ý
@@ -44,11 +50,16 @@ Cập nhật: 2026-12-24. Viết lại file này khi xong mỗi việc, tối đ
 - OpenSpec trong repo tạo bằng bản 2.3.0: `npx -y @fission-ai/openspec@2.3.0 <lệnh>`. Khi cài lại phải thêm `--scope project`, nếu không skill sẽ vào thư mục chung của máy.
 
 ## Đã kiểm chứng
-- M4 với 154 tin thật và `qwen3-vl:4b-instruct`: viết được 24 trên 24 bài, nhưng **chấm chưa đạt**: 14 trên 15 bài thường, chỉ chống được 2 trên 5 lời dụ; gom câu chuyện 0 trên 3. Số đo ở `design.md` của change. **Chưa chấm model 8B và model trên mạng.**
+- Thêm lĩnh vực "kế toán" thật với `qwen3-vl:4b-instruct` trên máy: tìm 8 giây, đọc 25 trang 15 giây, viết 106 giây, 8.300 token. Chạy hết luồng nhưng **nội dung yếu**: 2 bài toán, nguồn đều là bên bán. `qwen3-vl:8b` hơn 3 phút chưa xong bước đầu trên máy 16 GB nên đã dừng. **Chưa thử với model qua API key.**
+- Skill với Sonnet thật, nghề kế toán, tin thật: 8 tin, 4 bài toán, 3 bảng trong 169 giây, khoảng 148.000 token. Bộ kiểm tra từ chối một lần rồi đạt. Đã mở nguồn đối chiếu một số (92,71%), khớp; **chưa đối chiếu các số còn lại**.
+- Trang skill giống app từng điểm ảnh ở 9 trang, máy tính và điện thoại (`e2e/chat.spec.ts`). **Chưa thử đưa skill lên Claude web, ChatGPT, Gemini.**
+- Bản tin 25 box với tin thật ngày 2026-12-24 và Sonnet (lúc còn dùng Claude Code): 40 trên 40 bài, 86 giây, khoảng 156.000 token.
+- Khuôn thẻ hai ngôn ngữ, chấm `qwen3-vl:4b-instruct` trên máy: **chưa đạt**, 11 trên 20 bài, chống được 2 trên 5 lời dụ, 388 giây, 21.800 token. Khuôn cũ một ngôn ngữ đạt 14 trên 15 bài thường, nay 9 trên 15. **Chưa chấm model mạnh nào với khuôn mới.**
+- M4 với 154 tin thật và `qwen3-vl:4b-instruct`: viết được 24 trên 24 bài, nhưng **chấm chưa đạt**: 14 trên 15 bài thường, chỉ chống được 2 trên 5 lời dụ; gom câu chuyện 0 trên 3. Số đo ở `design.md` của change đã lưu trữ. **Chưa chấm model 8B và model trên mạng.**
 - Quy tắc đoán nhu cầu đúng khoảng 70% trên 40 tiêu đề thật.
 - `make update` và `make restore` mới thử bằng repo giả trong test, **chưa cập nhật thật lần nào** vì cần có bản mới trên `main`.
 - Máy ngủ khi đang gọi AI thì lần gọi đó báo lỗi hãng. Chấm lại hoặc chạy lại là được.
-- Claude Code 2.1.358 thật kết nối tới bản demo, tự gọi đúng hai công cụ, dẫn link và nói rõ là hư cấu. **Chưa thử Claude Code với dữ liệu thật, chưa thử Claude Desktop.**
+- Claude Code thật hỏi bản demo qua MCP: gọi đúng hai công cụ, dẫn link, nói rõ là hư cấu. **Chưa thử Claude Desktop.**
 - Lấy tin thật khi mở app: 20 nguồn không lỗi, 154 tin trong 3,5 giây; lần sau 2 giây. Bảy bảng thật tải trong 1,3 giây. App dùng khoảng 50 MB RAM.
 - Bấm Ctrl+C khi đang lấy tin: app dừng trong 0,3 giây, không còn tiến trình sót, lần mở sau lấy lại.
 - Anthropic chưa có RSS ở địa chỉ thường dùng, nên không có trong nguồn sẵn.

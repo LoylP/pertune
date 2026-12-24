@@ -38,9 +38,11 @@ class Feed:
     items: list[Item] = field(default_factory=list[Item])
 
 
-def download(url: str, headers: dict[str, str] | None = None) -> net.Response:
+def download(
+    url: str, headers: dict[str, str] | None = None, max_bytes: int = 8_000_000
+) -> net.Response:
     try:
-        response = net.fetch(url, headers=headers)
+        response = net.fetch(url, headers=headers, max_bytes=max_bytes)
     except net.NetError as error:
         raise CollectError(Failure(error.fault.value)) from None
     if response.status in (200, 304):

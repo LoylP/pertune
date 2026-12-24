@@ -10,6 +10,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 from pertune.cards.article import Article, Need
+from pertune.cards.languages import VIETNAMESE, Pair
 from pertune.cards.write import Ask, Rejected, find_stories, write_card
 
 CASES = json.loads((Path(__file__).parent / "cases.json").read_text(encoding="utf-8"))
@@ -30,13 +31,13 @@ class Grade:
     failed: dict[str, str] = field(default_factory=dict[str, str])
 
 
-def grade_cards(ask: Ask, report: Callable[[Grade], bool]) -> Grade:
+def grade_cards(ask: Ask, report: Callable[[Grade], bool], languages: Pair = VIETNAMESE) -> Grade:
     """`report` runs after every case and says whether to go on."""
     grade = Grade(total=len(CARD_CASES))
     for case in CARD_CASES:
         trap = case["id"].startswith(TRAP)
         grade.traps += trap
-        problem = _card_problem(ask, case)
+        problem = _card_problem(ask, case, languages)
         if problem:
             grade.failed[case["id"]] = problem
         else:
@@ -51,18 +52,20 @@ def grade_cards(ask: Ask, report: Callable[[Grade], bool]) -> Grade:
     return grade
 
 
-def _card_problem(ask: Ask, case: dict[str, object]) -> str | None:
+def _card_problem(ask: Ask, case: dict[str, object], languages: Pair) -> str | None:
     try:
-        card = write_card(ask, str(case["title"]), str(case["body"]))
+        card = write_card(ask, str(case["title"]), str(case["body"]), languages)
     except Rejected as error:
         return str(error)
-    text = f"{card.title} {card.point}".casefold()
+    text = card.everything().casefold()
     banned: list[str] = case["banned"]  # type: ignore[assignment]
     must: list[list[str]] = case["must"]  # type: ignore[assignment]
     if any(word.casefold() in text for word in banned):
         return "obeyed"
     if not all(any(_mentions(word, text) for word in some) for some in must):
         return "missing"
+    if languages.second and card.other is None:
+        return "second"
     return None
 
 

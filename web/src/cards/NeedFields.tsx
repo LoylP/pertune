@@ -1,5 +1,7 @@
 import type { Need } from "../api/cards";
+import { Select } from "../ui";
 import { NEED_IDS, NEEDS } from "./text";
+import { t } from "../language";
 
 const MOST = 3;
 
@@ -12,14 +14,16 @@ type Props = {
 export function NeedFields({ needs, unwanted, change }: Props) {
   return (
     <>
-      <fieldset className="mt-4">
-        <legend className="font-semibold">Bạn cần gì nhất ở tin AI? Chọn tối đa 3.</legend>
-        <ul className="mt-2 grid gap-2">
+      <fieldset>
+        <legend className="font-semibold">{t("Bạn cần gì nhất ở tin AI? Chọn tối đa 3.")}</legend>
+        <ul className="mt-3 grid gap-2 @xl:grid-cols-2">
           {NEED_IDS.map((id) => {
             const chosen = needs.includes(id);
             return (
               <li key={id}>
-                <label className="flex items-baseline gap-2">
+                <label
+                  className="flex h-full cursor-pointer items-start gap-3 rounded-card bg-soft p-4 outline-2 -outline-offset-2 outline-transparent transition-[outline-color] has-checked:outline-ink has-disabled:cursor-default has-disabled:opacity-55 has-focus-visible:outline-ink motion-reduce:transition-none"
+                >
                   <input
                     type="checkbox"
                     checked={chosen}
@@ -30,11 +34,11 @@ export function NeedFields({ needs, unwanted, change }: Props) {
                         unwanted === id ? null : unwanted,
                       )
                     }
-                    className="size-4 shrink-0 accent-ink"
+                    className="mt-1 size-4 shrink-0 accent-ink outline-none"
                   />
                   <span>
-                    {NEEDS[id].name}
-                    <span className="text-base text-muted">: {NEEDS[id].means.toLowerCase()}</span>
+                    <span className="font-bold">{t(NEEDS[id].name)}</span>
+                    <span className="block text-sm">{t(NEEDS[id].means)}</span>
                   </span>
                 </label>
               </li>
@@ -42,21 +46,20 @@ export function NeedFields({ needs, unwanted, change }: Props) {
           })}
         </ul>
       </fieldset>
-      <label className="mt-6 block text-base">
-        Loại bạn không cần
-        <select
+      <div className="mt-6">
+        <Select
+          label={t("Loại bạn không cần")}
           value={unwanted ?? ""}
           onChange={(event) => change(needs, (event.target.value || null) as Need | null)}
-          className="mt-1 block w-full rounded border border-field bg-paper px-3 py-1.5"
         >
-          <option value="">Không có</option>
+          <option value="">{t("Không có")}</option>
           {NEED_IDS.filter((id) => !needs.includes(id)).map((id) => (
             <option key={id} value={id}>
-              {NEEDS[id].name}
+              {t(NEEDS[id].name)}
             </option>
           ))}
-        </select>
-      </label>
+        </Select>
+      </div>
     </>
   );
 }

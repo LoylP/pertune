@@ -518,10 +518,17 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Today */
+        /**
+         * Today
+         * @description `at_once` chooses now, without waiting for the AI.
+         */
         get: operations["getToday"];
         put?: never;
-        post?: never;
+        /**
+         * Renew Today
+         * @description The user asked for a new list. Cards they already did something with stay.
+         */
+        post: operations["renewToday"];
         delete?: never;
         options?: never;
         head?: never;
@@ -537,6 +544,43 @@ export interface paths {
         };
         /** Library */
         get: operations["getLibrary"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/cards": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Open Article
+         * @description A card for an article of the news page, so everything a card can do works there too.
+         */
+        post: operations["openArticle"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/cards/{card_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Card */
+        get: operations["getCard"];
         put?: never;
         post?: never;
         delete?: never;
@@ -618,6 +662,191 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/fields": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Fields */
+        get: operations["listFields"];
+        put?: never;
+        /** Add Field */
+        post: operations["addField"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/fields/suggest": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Suggest Phrases
+         * @description Works on this machine only. Nothing is sent.
+         */
+        post: operations["suggestPhrases"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/fields/{field_id}/renew": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Renew Field
+         * @description Without a new approval, the earlier one is used as it was.
+         */
+        post: operations["renewField"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/fields/{field_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Delete Field
+         * @description For one that Pertune ships with: first back to that version, then away.
+         */
+        delete: operations["deleteField"];
+        options?: never;
+        head?: never;
+        /** Change Field */
+        patch: operations["changeField"];
+        trace?: never;
+    };
+    "/api/fields/{field_id}/show": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Show Field */
+        post: operations["showField"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/fields/{field_id}/news": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Field News */
+        get: operations["listFieldNews"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/fields/{field_id}/problems/{problem_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Save Problem */
+        post: operations["saveProblem"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/fields/import": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Import Fields
+         * @description The data file of the skill, or one field of it. All of it or nothing.
+         */
+        post: operations["importFields"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/languages": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Languages */
+        get: operations["getLanguages"];
+        /** Save Languages */
+        put: operations["saveLanguages"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/skill": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Download */
+        get: operations["downloadSkill"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -644,6 +873,22 @@ export interface components {
             /** Catalog */
             catalog: components["schemas"]["CatalogView"][];
             default_model: components["schemas"]["DefaultModel"] | null;
+        };
+        /**
+         * Approved
+         * @description The user saw these phrases and who gets them, and pressed send.
+         */
+        Approved: {
+            /** Name */
+            name: string;
+            /** Phrases */
+            phrases: string[];
+            /**
+             * Links
+             * @default []
+             */
+            links: string[];
+            to: components["schemas"]["DefaultModel"];
         };
         /** BoardView */
         BoardView: {
@@ -726,6 +971,9 @@ export interface components {
             title: string;
             /** Text */
             text: string;
+            /** Language */
+            language: string | null;
+            other: components["schemas"]["OtherView"] | null;
             /** Written By */
             written_by: string | null;
             /** Original Title */
@@ -742,10 +990,33 @@ export interface components {
             why: components["schemas"]["Why"];
             /** Detail */
             detail: string;
+            kind: components["schemas"]["Kind"];
+            /** Large */
+            large: boolean;
+            /** Picture */
+            picture: string | null;
+            /** Short */
+            short: string;
+            /** Hook */
+            hook: string;
+            /** Hook Note */
+            hook_note: string;
+            /** Value */
+            value: string;
+            /** Points */
+            points: string[];
+            /** Facts */
+            facts: components["schemas"]["FactView"][];
+            /** Keywords */
+            keywords: string[];
+            /** Opened */
+            opened: boolean;
             /** Skipped */
             skipped: boolean;
             /** Followed */
             followed: boolean;
+            /** Briefed */
+            briefed: boolean;
         };
         /**
          * CatalogView
@@ -788,6 +1059,15 @@ export interface components {
             /** Kept Back */
             kept_back: string[];
         };
+        /** DayUsage */
+        DayUsage: {
+            /** Day */
+            day: string;
+            /** Tokens */
+            tokens: number;
+            /** Cost */
+            cost: number;
+        };
         /** DeclaredPrice */
         DeclaredPrice: {
             /** Input */
@@ -809,12 +1089,127 @@ export interface components {
          * @enum {string}
          */
         DiskEncryption: "on" | "off" | "unknown";
+        /** Evidence */
+        Evidence: {
+            /**
+             * Level
+             * @enum {string}
+             */
+            level: "independent" | "project" | "vendor" | "none";
+            /** Says */
+            says: {
+                [key: string]: string;
+            };
+            /**
+             * Source
+             * @default
+             */
+            source: string;
+            /**
+             * Date
+             * @default
+             */
+            date: string;
+            /**
+             * Link
+             * @default
+             */
+            link: string;
+        };
+        /** FactView */
+        FactView: {
+            /** Name */
+            name: string;
+            /** Value */
+            value: string;
+        };
         /**
          * Failure
          * @description Why a source gave nothing. Fixed words only, never text from the site.
          * @enum {string}
          */
         Failure: "address-refused" | "unreachable" | "interrupted" | "too-big" | "missing" | "turned-away" | "site-error" | "not-a-feed" | "bad-format" | "timed-out";
+        /** FieldChange */
+        FieldChange: {
+            /** Auto */
+            auto: boolean;
+        };
+        /** FieldContent */
+        FieldContent: {
+            /** Id */
+            id: string;
+            /** Name */
+            name: {
+                [key: string]: string;
+            };
+            /**
+             * Color
+             * @default business
+             * @enum {string}
+             */
+            color: "model" | "tool" | "guide" | "study" | "business" | "safety" | "policy" | "view";
+            /** Verdict */
+            verdict: {
+                [key: string]: string;
+            };
+            /**
+             * Words
+             * @default []
+             */
+            words: string[];
+            /**
+             * Updated
+             * @default
+             */
+            updated: string;
+            /**
+             * By
+             * @default
+             */
+            by: string;
+            /** Problems */
+            problems: components["schemas"]["Solved"][];
+        };
+        /** FieldView */
+        FieldView: {
+            /** Id */
+            id: string;
+            /** Name */
+            name: {
+                [key: string]: string;
+            };
+            /**
+             * Made
+             * @enum {string}
+             */
+            made: "pertune" | "here" | "elsewhere";
+            content: components["schemas"]["FieldContent"] | null;
+            /** Phrases */
+            phrases: string[];
+            /** Links */
+            links: string[];
+            approved: components["schemas"]["DefaultModel"] | null;
+            /** Approved Name */
+            approved_name: string | null;
+            /** Auto */
+            auto: boolean;
+            /** Waiting */
+            waiting: boolean;
+            /** Updated At */
+            updated_at: number | null;
+            /** Problem */
+            problem: string | null;
+        };
+        /** Fields */
+        Fields: {
+            /** Fields */
+            fields: components["schemas"]["FieldView"][];
+            /** Hidden */
+            hidden: components["schemas"]["FieldView"][];
+            /** Saved */
+            saved: components["schemas"]["SavedProblem"][];
+            working: components["schemas"]["Work"] | null;
+        };
         /** FindSource */
         FindSource: {
             /** Address */
@@ -892,6 +1287,20 @@ export interface components {
             total: number;
             problem?: components["schemas"]["Reason"] | null;
         };
+        /** Imported */
+        Imported: {
+            /**
+             * Names
+             * @default []
+             */
+            names: {
+                [key: string]: string;
+            }[];
+            /** Problem */
+            problem?: string | null;
+            /** Where */
+            where?: string | null;
+        };
         /** Item */
         Item: {
             /** Link */
@@ -940,9 +1349,33 @@ export interface components {
             problem: string | null;
             grade: components["schemas"]["GradeView"] | null;
         };
+        /**
+         * Kind
+         * @description What an article is about, as shown on its box.
+         * @enum {string}
+         */
+        Kind: "model" | "tool" | "guide" | "study" | "business" | "safety" | "policy" | "view";
         /** Known */
         Known: {
             profile: components["schemas"]["ProfileView"] | null;
+        };
+        /**
+         * Languages
+         * @description Texts are written in `main` and `second`. `show` is only about what is on the screen.
+         */
+        Languages: {
+            /**
+             * Main
+             * @enum {string}
+             */
+            main: "vi" | "en" | "ja" | "ko" | "zh" | "fr" | "de" | "es";
+            /** Second */
+            second: ("vi" | "en" | "ja" | "ko" | "zh" | "fr" | "de" | "es") | null;
+            /**
+             * Show
+             * @enum {string}
+             */
+            show: "main" | "both" | "second";
         };
         /** LaunchCode */
         LaunchCode: {
@@ -953,6 +1386,10 @@ export interface components {
         Library: {
             /** Followed */
             followed: components["schemas"]["CardView"][];
+            /** Seen */
+            seen: components["schemas"]["CardView"][];
+            /** Briefed */
+            briefed: components["schemas"]["CardView"][];
             /** Earlier */
             earlier: components["schemas"]["CardView"][];
             /** Stories */
@@ -1076,12 +1513,39 @@ export interface components {
             title: string;
             /** Excerpt */
             excerpt: string;
+            /** Language */
+            language: string | null;
+            other: components["schemas"]["OtherView"] | null;
+            kind: components["schemas"]["Kind"];
+            /** Picture */
+            picture: string | null;
             /** Published At */
             published_at: number;
             /** Dated */
             dated: boolean;
             /** Sources */
             sources: string[];
+        };
+        /** OpenArticle */
+        OpenArticle: {
+            /** Link */
+            link: string;
+        };
+        /**
+         * OtherView
+         * @description The same words in the second language. Each part is empty when there is none.
+         */
+        OtherView: {
+            /** Language */
+            language: string;
+            /** Title */
+            title: string;
+            /** Text */
+            text: string;
+            /** Value */
+            value: string;
+            /** Points */
+            points: string[];
         };
         /** Pair */
         Pair: {
@@ -1124,7 +1588,7 @@ export interface components {
              * Id
              * @enum {string}
              */
-            id: "news" | "rankings" | "cards";
+            id: "news" | "pages" | "rankings" | "cards" | "fields";
             /** Enabled */
             enabled: boolean;
             /** Running */
@@ -1152,6 +1616,11 @@ export interface components {
         Problem: {
             /** Detail */
             detail: string;
+        };
+        /** ProblemMark */
+        ProblemMark: {
+            /** On */
+            on: boolean;
         };
         /** ProfileView */
         ProfileView: {
@@ -1249,7 +1718,7 @@ export interface components {
          * @description Every job that uses an LLM. Adding one here makes it visible on the usage page.
          * @enum {string}
          */
-        Purpose: "try" | "cards" | "stories" | "grade";
+        Purpose: "try" | "cards" | "stories" | "grade" | "fields";
         /** RankedView */
         RankedView: {
             /** Rank */
@@ -1260,6 +1729,7 @@ export interface components {
             organization: string;
             /** Score */
             score: number;
+            usable: components["schemas"]["UsableModel"] | null;
         };
         /**
          * Reason
@@ -1285,10 +1755,67 @@ export interface components {
             /** Added */
             added: number;
         };
+        /** SavedProblem */
+        SavedProblem: {
+            /** Field Id */
+            field_id: string;
+            /** Field Name */
+            field_name: {
+                [key: string]: string;
+            };
+            /** Color */
+            color: string;
+            problem: components["schemas"]["Solved"];
+            /** Current */
+            current: boolean;
+        };
         /** SessionToken */
         SessionToken: {
             /** Token */
             token: string;
+        };
+        /**
+         * Solved
+         * @description One problem and how AI helps with it.
+         */
+        Solved: {
+            /** Id */
+            id: string;
+            /**
+             * Ready
+             * @enum {string}
+             */
+            ready: "now" | "try" | "wait";
+            /** Title */
+            title: {
+                [key: string]: string;
+            };
+            /** About */
+            about: {
+                [key: string]: string;
+            };
+            /** Hook */
+            hook: {
+                [key: string]: string;
+            };
+            /** Hook Note */
+            hook_note: {
+                [key: string]: string;
+            };
+            /** Advice */
+            advice: {
+                [key: string]: string;
+            };
+            /** Good */
+            good: {
+                [key: string]: string;
+            }[];
+            /** Careful */
+            careful: {
+                [key: string]: string;
+            }[];
+            /** Ways */
+            ways: components["schemas"]["Way"][];
         };
         /** SourceChange */
         SourceChange: {
@@ -1363,6 +1890,25 @@ export interface components {
             /** Yours */
             yours: string[];
         };
+        /** SuggestFor */
+        SuggestFor: {
+            /** Name */
+            name: string;
+            /**
+             * English
+             * @default
+             */
+            english: string;
+        };
+        /** Suggestion */
+        Suggestion: {
+            /** English */
+            english: string;
+            /** Phrases */
+            phrases: string[];
+            /** Places */
+            places: string[];
+        };
         /** System */
         System: {
             /** Data Dir */
@@ -1375,11 +1921,26 @@ export interface components {
              * State
              * @enum {string}
              */
-            state: "welcome" | "collecting" | "no-news" | "nothing" | "ready";
+            state: "welcome" | "collecting" | "writing" | "no-news" | "nothing" | "ready";
             /** News At */
             news_at: number | null;
             /** Cards */
             cards: components["schemas"]["CardView"][];
+            progress?: components["schemas"]["Writing"] | null;
+            /**
+             * Can Renew
+             * @default false
+             */
+            can_renew: boolean;
+        };
+        /** Tool */
+        Tool: {
+            /** Name */
+            name: string;
+            /** Note */
+            note: {
+                [key: string]: string;
+            };
         };
         /** TryResult */
         TryResult: {
@@ -1395,6 +1956,15 @@ export interface components {
             cost: number;
             /** Estimated */
             estimated: boolean;
+        };
+        /** UsableModel */
+        UsableModel: {
+            /** Provider Id */
+            provider_id: string;
+            /** Provider */
+            provider: string;
+            /** Model */
+            model: string;
         };
         /** UsageLine */
         UsageLine: {
@@ -1417,6 +1987,8 @@ export interface components {
             output_tokens: number;
             /** Cost */
             cost: number;
+            /** Local */
+            local: boolean;
             /** Estimated */
             estimated: boolean;
         };
@@ -1426,8 +1998,38 @@ export interface components {
             month: string;
             /** Months */
             months: string[];
+            /** Days */
+            days: components["schemas"]["DayUsage"][];
             /** Lines */
             lines: components["schemas"]["UsageLine"][];
+        };
+        /** Way */
+        Way: {
+            /** Title */
+            title: {
+                [key: string]: string;
+            };
+            /** When */
+            when: {
+                [key: string]: string;
+            };
+            /** Steps */
+            steps: {
+                [key: string]: string;
+            }[];
+            /**
+             * Tools
+             * @default []
+             */
+            tools: components["schemas"]["Tool"][];
+            /**
+             * Skill
+             * @default general
+             * @enum {string}
+             */
+            skill: "general" | "chat" | "webdev" | "agent" | "vision" | "document" | "search";
+            /** Evidence */
+            evidence: components["schemas"]["Evidence"][];
         };
         /** WeekView */
         WeekView: {
@@ -1445,7 +2047,37 @@ export interface components {
          * @description The thing that counted most. Shown to the user, so it has to be true.
          * @enum {string}
          */
-        Why: "need" | "words" | "followed" | "loud" | "outside";
+        Why: "need" | "words" | "followed" | "loud" | "outside" | "opened";
+        /**
+         * Work
+         * @description What is being done for which field.
+         */
+        Work: {
+            /** Field Id */
+            field_id: string;
+            /**
+             * Step
+             * @enum {string}
+             */
+            step: "search" | "read" | "write";
+            /**
+             * Done
+             * @default 0
+             */
+            done: number;
+            /**
+             * Total
+             * @default 0
+             */
+            total: number;
+        };
+        /** Writing */
+        Writing: {
+            /** Done */
+            done: number;
+            /** Total */
+            total: number;
+        };
         /** WritingView */
         WritingView: {
             /** Jobs */
@@ -2462,6 +3094,7 @@ export interface operations {
         parameters: {
             query?: {
                 source?: string | null;
+                kind?: components["schemas"]["Kind"] | null;
                 search?: string;
                 skip?: number;
             };
@@ -2931,7 +3564,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                pipeline_id: "news" | "rankings" | "cards";
+                pipeline_id: "news" | "pages" | "rankings" | "cards" | "fields";
             };
             cookie?: never;
         };
@@ -2993,7 +3626,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                pipeline_id: "news" | "rankings" | "cards";
+                pipeline_id: "news" | "pages" | "rankings" | "cards" | "fields";
             };
             cookie?: never;
         };
@@ -3328,6 +3961,64 @@ export interface operations {
     };
     getToday: {
         parameters: {
+            query?: {
+                at_once?: boolean;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Today"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Unprocessable Content */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    renewToday: {
+        parameters: {
             query?: never;
             header?: never;
             path?: never;
@@ -3398,6 +4089,124 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Library"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Unprocessable Content */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    openArticle: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["OpenArticle"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CardView"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Unprocessable Content */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    getCard: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                card_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CardView"];
                 };
             };
             /** @description Unauthorized */
@@ -3772,6 +4581,748 @@ export interface operations {
             };
             /** @description Conflict */
             409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Unprocessable Content */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    listFields: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Fields"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Unprocessable Content */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    addField: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Approved"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Fields"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Unprocessable Content */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    suggestPhrases: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SuggestFor"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Suggestion"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Unprocessable Content */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    renewField: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                field_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["Approved"] | null;
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Fields"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Unprocessable Content */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    deleteField: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                field_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Fields"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Unprocessable Content */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    changeField: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                field_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FieldChange"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Fields"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Unprocessable Content */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    showField: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                field_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Fields"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Unprocessable Content */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    listFieldNews: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                field_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NewsView"][];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Unprocessable Content */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    saveProblem: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                field_id: string;
+                problem_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ProblemMark"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Fields"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Unprocessable Content */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    importFields: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    [key: string]: unknown;
+                };
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Imported"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Unprocessable Content */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    getLanguages: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Languages"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Unprocessable Content */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    saveLanguages: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Languages"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Languages"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Unprocessable Content */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    downloadSkill: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not Found */
+            404: {
                 headers: {
                     [name: string]: unknown;
                 };

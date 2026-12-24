@@ -1,9 +1,10 @@
 import { type FormEvent, useState } from "react";
 
 import { ai, type Model, type ProviderModels } from "../api/ai";
-import { Button, Check, Field, Problem, Section } from "../ui";
+import { Button, Field, Problem, Section, Switch, TextButton } from "../ui";
 import { explain, matches, modelNote, parseDollars } from "./text";
 import { useAction } from "../useAction";
+import { locale, t } from "../language";
 
 const SHOWN = 50;
 
@@ -19,33 +20,29 @@ export function ProviderModelList({ list, pricesAt, changed }: Props) {
   const found = list.models.filter((model) => matches(search, model.name, model.id));
   const usesReference = list.models.some((model) => model.price_source === "reference");
   return (
-    <Section id="models" title="Model">
-      <p className="mt-1 text-base text-muted">
-        Model đang bật và biết giá sẽ có trong mọi chỗ chọn model.
-        {usesReference &&
+    <Section id="models" title={t("Model")}>
+      <p className="mt-1 text-sm text-muted">{t("Model đang bật và biết giá sẽ có trong mọi chỗ chọn model.")}{usesReference &&
           pricesAt !== null &&
-          ` Giá tham khảo lấy từ models.dev ngày ${new Date(pricesAt * 1000).toLocaleDateString("vi-VN")}, có thể sai.`}
+          t(" Giá tham khảo lấy từ models.dev ngày {0}, có thể sai.", new Date(pricesAt * 1000).toLocaleDateString(locale()))}
       </p>
       {list.models.length > 8 && (
         <div className="mt-3">
           <Field
-            label={`Tìm trong ${list.models.length} model`}
+            label={t("Tìm trong {0} model", list.models.length)}
             type="search"
             value={search}
             onChange={(event) => setSearch(event.target.value)}
           />
         </div>
       )}
-      <ul className="mt-2" aria-label="Model">
+      <ul className="mt-2" aria-label={t("Model")}>
         {found.slice(0, SHOWN).map((model) => (
           <Row key={model.id} providerId={list.provider_id} model={model} changed={changed} />
         ))}
       </ul>
-      {found.length === 0 && <p className="mt-2 text-base">Không có model nào khớp.</p>}
+      {found.length === 0 && <p className="mt-2 text-base">{t("Không có model nào khớp.")}</p>}
       {found.length > SHOWN && (
-        <p className="mt-2 text-base text-muted">
-          Đang hiện {SHOWN} trên {found.length} model. Gõ thêm để tìm hẹp hơn.
-        </p>
+        <p className="mt-2 text-sm text-muted">{t("Đang hiện {0} trên {1} model. Gõ thêm để tìm hẹp hơn.", SHOWN, found.length)}</p>
       )}
     </Section>
   );
@@ -76,8 +73,8 @@ function Row(props: { providerId: string; model: Model; changed: Props["changed"
   }
 
   return (
-    <li className="border-b border-rule py-2 text-base wrap-anywhere" aria-label={model.name}>
-      <Check
+    <li className="border-b border-rule py-3 wrap-anywhere" aria-label={model.name}>
+      <Switch
         label={model.name}
         checked={model.enabled}
         disabled={busy}
@@ -86,36 +83,32 @@ function Row(props: { providerId: string; model: Model; changed: Props["changed"
           void run(() => ai.switchModel(providerId, { model: model.id, enabled }), () => void changed());
         }}
       />
-      <p className="pl-6 text-muted">
+      <p className="text-sm text-muted">
         {modelNote(model)}
         {canPrice && !pricing && (
           <>
             {" · "}
-            <button
-              type="button"
+            <TextButton
               onClick={() => setPricing(true)}
-              aria-label={`${model.price ? "Sửa giá" : "Nhập giá"} của ${model.name}`}
-              className="cursor-pointer text-ink underline underline-offset-4"
+              aria-label={t("{0} của {1}", model.price ? t("Sửa giá") : t("Nhập giá"), model.name)}
             >
-              {model.price ? "Sửa giá" : "Nhập giá"}
-            </button>
+              {model.price ? t("Sửa giá") : t("Nhập giá")}
+            </TextButton>
           </>
         )}
       </p>
       {pricing && (
-        <form onSubmit={savePrice} className="mt-2 pl-6">
-          <p className="text-muted">Tính bằng USD cho một triệu token, theo bảng giá của hãng.</p>
+        <form onSubmit={savePrice} className="mt-3">
+          <p className="text-sm text-muted">{t("Tính bằng USD cho một triệu token, theo bảng giá của hãng.")}</p>
           <div className="mt-2 grid grid-cols-2 gap-3">
-            <Field label="Giá đầu vào" name="input" inputMode="decimal" defaultValue={shown(model.price?.input)} required />
-            <Field label="Giá đầu ra" name="output" inputMode="decimal" defaultValue={shown(model.price?.output)} required />
+            <Field label={t("Giá đầu vào")} name="input" inputMode="decimal" defaultValue={shown(model.price?.input)} required />
+            <Field label={t("Giá đầu ra")} name="output" inputMode="decimal" defaultValue={shown(model.price?.output)} required />
           </div>
-          <div className="mt-2 flex gap-3">
-            <Button type="submit" disabled={busy}>
-              Lưu giá
-            </Button>
-            <Button onClick={() => setPricing(false)}>Thôi</Button>
+          <div className="mt-3 flex gap-3">
+            <Button type="submit" disabled={busy}>{t("Lưu giá")}</Button>
+            <Button onClick={() => setPricing(false)}>{t("Thôi")}</Button>
           </div>
-          {invalid && <Problem>Giá phải là một số, ví dụ 0,3.</Problem>}
+          {invalid && <Problem>{t("Giá phải là một số, ví dụ 0,3.")}</Problem>}
         </form>
       )}
       {problem && <Problem>{explain(problem)}</Problem>}

@@ -23,19 +23,19 @@ Hệ thống MUST cài phần còn thiếu, build giao diện, khởi động v�
 - **THEN** app dừng và cổng được trả lại
 
 ### Requirement: Trang trạng thái trung thực
-Trang đầu MUST hiện app có đang chạy không, phiên bản, và nói rõ phần nào đã dùng được, phần nào chưa có. Trang MUST dùng được bằng bàn phím và hiển thị đúng dấu tiếng Việt.
+App MUST cho biết có đang chạy không và phiên bản, nói rõ phần nào dùng được, phần nào chưa. Trang MUST dùng được bằng bàn phím và hiển thị đúng dấu tiếng Việt.
 
 #### Scenario: Backend đang chạy
-- **WHEN** người dùng mở trang đầu
-- **THEN** trang hiện trạng thái đang chạy và phiên bản lấy từ backend
+- **WHEN** người dùng mở Settings
+- **THEN** trang hiện phiên bản lấy từ backend
 
 #### Scenario: Backend không trả lời
 - **WHEN** trang không lấy được trạng thái
 - **THEN** trang báo mất kết nối và cách mở lại app, không hiện trạng thái đang chạy
 
 #### Scenario: Mới có Settings
-- **WHEN** app chưa có thu thập tin và thẻ
-- **THEN** trang đầu nói rõ điều đó và có đường tới Settings
+- **WHEN** app chưa lấy tin lần nào hoặc người dùng chưa làm quen
+- **THEN** Hôm nay nói rõ điều đó và có đường tới bước cần làm
 
 ### Requirement: Chỉ phục vụ máy này
 App MUST chỉ nghe ở 127.0.0.1 và MUST từ chối yêu cầu có Host hoặc Origin không phải của app.
@@ -61,8 +61,8 @@ Mọi trang MUST có CSP chỉ cho phép tài nguyên của chính app. Giao di�
 - **AND** trình duyệt không báo vi phạm CSP
 
 ### Requirement: Trang đầu dẫn tới phần đã có
-Trang đầu MUST cho biết lần lấy tin gần nhất và có đường tới Tin mới, Model mạnh và Settings, đồng thời nói rõ thẻ chưa có.
+Trang đầu MUST là Hôm nay, cho biết lần lấy tin gần nhất, và có đường tới Kho, Tin mới, Model mạnh và Settings.
 
 #### Scenario: Đã lấy tin
-- **WHEN** app đã lấy tin ít nhất một lần
-- **THEN** trang đầu hiện giờ lấy gần nhất và số tin mới, kèm đường tới Tin mới
+- **WHEN** app đã lấy tin ít nhất một lần và người dùng đã làm quen
+- **THEN** trang đầu hiện các thẻ hôm nay và giờ lấy tin gần nhất

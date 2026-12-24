@@ -53,7 +53,7 @@ test("the shown command lets Claude read public news until it is turned off", as
   await context.grantPermissions(["clipboard-read", "clipboard-write"], { origin: pertune.url });
   await page.goto(pertune.launchUrl);
   await collect(page);
-  await page.goto(`${pertune.url}/#/settings`);
+  await page.goto(`${pertune.url}/#/settings/claude`);
   const section = page.getByRole("region", { name: "Claude" });
   const allow = section.getByLabel("Cho Claude hỏi Pertune");
   await expect(allow).not.toBeChecked();

@@ -224,7 +224,7 @@ def test_news_from_the_previous_version_waits_for_a_source(tmp_path: Path) -> No
         )
         db.execute("INSERT INTO news_sources VALUES (1, 'openai')")
     setup = Setup(tmp_path)
-    assert NewsStore(setup.database).news(None, "", 0, 10)[0].title == "one"
+    assert NewsStore(setup.database).news(None)[0].title == "one"
     assert turn(setup, True)["news"] == 0
     setup.give("openai", item("one"))
     setup.run()

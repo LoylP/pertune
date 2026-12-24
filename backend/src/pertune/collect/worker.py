@@ -8,9 +8,21 @@ from functools import partial
 from threading import Lock
 
 from pertune.collect.boards import collect_board
-from pertune.collect.catalog import BOARDS
+from pertune.collect.catalog import BOARDS, SEARCHES
 from pertune.collect.feeds import collect_source, find_feeds
-from pertune.collect.model import Board, Failure, FeedJob, Found, Line, SourceResult, Work
+from pertune.collect.model import (
+    Board,
+    Failure,
+    FeedJob,
+    Found,
+    Hits,
+    Line,
+    Page,
+    SourceResult,
+    Work,
+)
+from pertune.collect.pages import collect_page
+from pertune.collect.search import search
 
 AT_ONCE = 12
 
@@ -21,6 +33,8 @@ def main() -> None:
     parts: list[Callable[[], Line]] = [
         *(partial(_news, job, now) for job in work.news),
         *(partial(_board, board) for board in work.boards),
+        *(partial(_page, link, work.pictures) for link in work.pages),
+        *(partial(_search, place, work.phrases) for place in SEARCHES if work.phrases),
     ]
     if work.find is not None:
         parts.append(partial(_find, work.find, now))
@@ -59,6 +73,20 @@ def _find(address: str, now: float) -> Line:
         return Line(found=find_feeds(address, now))
     except Exception:
         return Line(found=Found(failure=Failure.BAD_FORMAT))
+
+
+def _search(place: str, phrases: list[str]) -> Line:
+    try:
+        return Line(hits=search(place, phrases))
+    except Exception:
+        return Line(hits=Hits(place=place, failure=Failure.BAD_FORMAT))
+
+
+def _page(link: str, pictures: bool) -> Line:
+    try:
+        return Line(page=collect_page(link, pictures=pictures))
+    except Exception:
+        return Line(page=Page(link=link, failure=Failure.BAD_FORMAT))
 
 
 if __name__ == "__main__":

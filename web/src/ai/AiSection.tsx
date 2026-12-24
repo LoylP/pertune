@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 
 import { ai, type AiSettings } from "../api/ai";
-import { Button, Check, Field, Link, Problem, Section } from "../ui";
+import { Button, Field, Link, Panel, Problem, Switch } from "../ui";
 import { AddProvider } from "./AddProvider";
 import { ModelSection } from "./ModelSection";
 import { ProviderPage } from "./ProviderPage";
@@ -10,6 +10,7 @@ import { dollars, explain, parseDollars } from "./text";
 import { useAction } from "../useAction";
 import { WritingSection } from "./WritingSection";
 import { type ModelsState, useModels } from "./useModels";
+import { t } from "../language";
 
 export type Props = {
   settings: AiSettings;
@@ -46,7 +47,7 @@ export function AiSection({ address, lost }: { address: string; lost: () => void
   );
 
   if (!settings) {
-    return problem ? <Problem>{explain(problem)}</Problem> : <p className="mt-4">Đang tải…</p>;
+    return problem ? <Problem>{explain(problem)}</Problem> : <p className="mt-4">{t("Đang tải…")}</p>;
   }
   const props = { settings, update, state };
   const [, , page, id] = address.split("/");
@@ -55,37 +56,35 @@ export function AiSection({ address, lost }: { address: string; lost: () => void
   return (
     <>
       {state.problem && <Problem>{explain(state.problem)}</Problem>}
-      <Switch {...props} />
       <Providers {...props} />
-      <ModelSection {...props} onCall={() => void refresh()} />
       <WritingSection {...props} />
+      <Allow {...props} />
+      <ModelSection {...props} onCall={() => void refresh()} />
       <Limit {...props} />
     </>
   );
 }
 
-function Switch({ settings, update }: Props) {
+function Allow({ settings, update }: Props) {
   const { busy, problem, run } = useAction();
   return (
-    <Section id="ai" title="AI">
-      <div className="mt-2">
-        <Check
-          label="Cho phép Pertune gọi AI"
-          checked={settings.enabled}
-          disabled={busy}
-          onChange={(event) => {
-            const enabled = event.target.checked;
-            void run(() => ai.change({ enabled }), update);
-          }}
-        />
-      </div>
-      <p className="mt-2 text-base text-muted">
-        AI chỉ dùng cho viết thẻ và gom câu chuyện, khi bạn bật ở dưới, cùng nút Thử model và Chấm
-        model. Dữ liệu riêng tư của bạn không bao giờ được gửi
-        cho AI, kể cả AI chạy trên máy này.
-      </p>
+    <Panel
+      id="ai"
+      title={t("Dùng AI")}
+      note={t("Dữ liệu riêng tư của bạn không bao giờ được gửi cho AI, kể cả AI chạy trên máy này.")}
+    >
+      <Switch
+        label={t("Cho phép Pertune gọi AI")}
+        checked={settings.enabled}
+        disabled={busy}
+        onChange={(event) => {
+          const enabled = event.target.checked;
+          void run(() => ai.change({ enabled }), update);
+        }}
+      />
+      <p className="mt-2 text-sm text-muted">{t("Chỉ dùng cho viết bản tin và gom câu chuyện khi bạn bật ở trên, lĩnh vực bạn đã duyệt, cùng nút Thử model và Chấm model.")}</p>
       {problem && <Problem>{explain(problem)}</Problem>}
-    </Section>
+    </Panel>
   );
 }
 
@@ -101,31 +100,30 @@ function Limit({ settings, update }: Props) {
   }
 
   return (
-    <Section id="limit" title="Hạn mức tháng">
-      <p className="mt-2">
-        Tháng này đã dùng {dollars(settings.spent)} trên {dollars(settings.monthly_limit)}.{" "}
-        <Link href="#/usage">Xem chi tiết</Link>
+    <Panel
+      id="limit"
+      title={t("Hạn mức tháng")}
+      note={
+        settings.monthly_limit === 0
+          ? t("Ở mức 0, chỉ model miễn phí hoặc chạy trên máy dùng được.")
+          : t("Giá tham khảo có thể sai, nên hãy đặt thêm hạn mức ở trang của hãng.")
+      }
+    >
+      <p>{t("Tháng này đã dùng {0} trên {1}.", dollars(settings.spent), dollars(settings.monthly_limit))}{" "}<Link href="#/usage">{t("Xem chi tiết")}</Link>
       </p>
-      <p className="mt-1 text-base text-muted">
-        {settings.monthly_limit === 0
-          ? "Ở mức 0, chỉ model miễn phí hoặc chạy trên máy dùng được."
-          : "Giá tham khảo có thể sai, nên hãy đặt thêm hạn mức ở trang của hãng."}
-      </p>
-      <form onSubmit={save} className="mt-3 flex items-end gap-3">
+      <form onSubmit={save} className="mt-4 flex items-end gap-3">
         <Field
           key={settings.monthly_limit}
-          label="Hạn mức mới, tính bằng USD"
+          label={t("Hạn mức mới, tính bằng USD")}
           name="limit"
           inputMode="decimal"
           defaultValue={String(settings.monthly_limit / 1_000_000)}
           required
         />
-        <Button type="submit" disabled={busy}>
-          Lưu
-        </Button>
+        <Button type="submit" disabled={busy}>{t("Lưu")}</Button>
       </form>
-      {invalid && <Problem>Hạn mức phải là một số, ví dụ 5 hoặc 2,5.</Problem>}
+      {invalid && <Problem>{t("Hạn mức phải là một số, ví dụ 5 hoặc 2,5.")}</Problem>}
       {problem && <Problem>{explain(problem)}</Problem>}
-    </Section>
+    </Panel>
   );
 }
