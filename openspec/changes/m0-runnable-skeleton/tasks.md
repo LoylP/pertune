@@ -37,7 +37,7 @@
 
 - [x] 6.1 Chạy `make check`, dán kết quả thật; mở app và thử tay trang trạng thái, tắt backend, cổng bận
 - [x] 6.2 Viết lại `docs/STATE.md` và đưa người dùng tối đa 5 bước tự kiểm tra
-- [ ] 6.3 Khi người dùng yêu cầu push và mở PR: xác nhận CI xanh trên GitHub
+- [x] 6.3 Khi người dùng yêu cầu push và mở PR: xác nhận CI xanh trên GitHub
 
 ## Workflow follow-up
 
