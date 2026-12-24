@@ -11,7 +11,9 @@ from pathlib import Path
 import uvicorn
 
 from pertune.api.app import create_app, protect
+from pertune.api.pipelines import Pipelines
 from pertune.api.session import Session
+from pertune.collect import Collector
 from pertune.llm import KeyStore, system_backend
 from pertune.store import Database, StoreError, default_data_dir
 
@@ -85,7 +87,8 @@ def run() -> None:
     with bind(port) as listener:
         database = Database(default_data_dir())
         session = Session()
-        app = create_app(database, KeyStore(system_backend()), session, WEB_DIR)
+        pipelines = Pipelines(database, Collector())
+        app = create_app(database, KeyStore(system_backend()), session, WEB_DIR, pipelines)
         config = uvicorn.Config(
             protect(app, session, port),
             host=HOST,
@@ -95,7 +98,12 @@ def run() -> None:
             server_header=False,
             timeout_graceful_shutdown=2,
         )
-        Server(config, session.code).run(sockets=[listener])
+        if not os.environ.get("PERTUNE_NO_AUTORUN"):
+            pipelines.start()
+        try:
+            Server(config, session.code).run(sockets=[listener])
+        finally:
+            pipelines.stop()
 
 
 def main() -> None:

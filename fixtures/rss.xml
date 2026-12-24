@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<rss version="2.0">
+  <channel>
+    <title>Demo Lab</title>
+    <link>https://lab.example/</link>
+    <item>
+      <title>Demo Lab ra mắt model Sao Mai 2</title>
+      <link>https://lab.example/sao-mai-2?utm_source=rss</link>
+      <description>&lt;p&gt;Model nhỏ, chạy được trên máy cá nhân. &lt;img src="https://lab.example/track.gif"&gt;&lt;/p&gt;</description>
+      <pubDate>{{hours:2}}</pubDate>
+    </item>
+    <item>
+      <title>Cách Demo Lab đo độ tin cậy của agent</title>
+      <link>https://lab.example/do-tin-cay</link>
+      <description>Ba phép đo đơn giản, kèm mã nguồn.</description>
+      <pubDate>{{hours:30}}</pubDate>
+    </item>
+    <item>
+      <title>Bài từ tháng trước</title>
+      <link>https://lab.example/cu</link>
+      <pubDate>{{hours:800}}</pubDate>
+    </item>
+  </channel>
+</rss>

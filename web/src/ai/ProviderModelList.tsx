@@ -3,7 +3,7 @@ import { type FormEvent, useState } from "react";
 import { ai, type Model, type ProviderModels } from "../api/ai";
 import { Button, Check, Field, Problem, Section } from "../ui";
 import { explain, matches, modelNote, parseDollars } from "./text";
-import { useAction } from "./useAction";
+import { useAction } from "../useAction";
 
 const SHOWN = 50;
 

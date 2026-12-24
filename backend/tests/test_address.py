@@ -6,7 +6,7 @@ import httpcore
 import pytest
 
 from pertune.llm import LlmError, clean_address
-from pertune.llm.address import CheckedNetwork, is_public
+from pertune.net import CheckedNetwork, NetError, article_link, is_public, site_address
 
 
 @pytest.mark.parametrize(
@@ -99,7 +99,7 @@ def test_a_name_that_points_inside_is_not_contacted(
     monkeypatch: pytest.MonkeyPatch, answer: list[str]
 ) -> None:
     connected = pretend_dns(monkeypatch, answer)
-    with pytest.raises(LlmError, match="address-refused"):
+    with pytest.raises(NetError, match="address-refused"):
         CheckedNetwork().connect_tcp("ai.example", 443)
     assert connected == []
 
@@ -113,6 +113,67 @@ def test_the_checked_address_is_the_one_used(monkeypatch: pytest.MonkeyPatch) ->
 
 def test_localhost_must_really_be_this_machine(monkeypatch: pytest.MonkeyPatch) -> None:
     connected = pretend_dns(monkeypatch, ["8.8.8.8"])
-    with pytest.raises(LlmError):
-        CheckedNetwork().connect_tcp("localhost", 80)
+    with pytest.raises(NetError, match="address-refused"):
+        CheckedNetwork(local=True).connect_tcp("localhost", 80)
     assert connected == []
+
+
+def test_a_public_site_never_leads_to_this_machine(monkeypatch: pytest.MonkeyPatch) -> None:
+    connected = pretend_dns(monkeypatch, ["127.0.0.1"])
+    with pytest.raises(NetError, match="address-refused"):
+        CheckedNetwork().connect_tcp("localhost", 443)
+    assert connected == []
+
+
+@pytest.mark.parametrize(
+    ("typed", "clean"),
+    [
+        ("https://News.example", "https://news.example/"),
+        ("https://news.example/feed?format=rss#top", "https://news.example/feed?format=rss"),
+        ("https://news.example/tin mới", "https://news.example/tin%20m%E1%BB%9Bi"),
+    ],
+)
+def test_good_site_addresses(typed: str, clean: str) -> None:
+    assert site_address(typed) == clean
+
+
+@pytest.mark.parametrize(
+    "typed",
+    [
+        "",
+        "http://news.example",
+        "file:///etc/passwd",
+        "https://user:pass@news.example/",
+        "https://news.example:99999/",
+        "https://",
+    ],
+)
+def test_bad_site_addresses(typed: str) -> None:
+    with pytest.raises(NetError, match="address-refused"):
+        site_address(typed)
+
+
+def test_the_same_article_is_recognized() -> None:
+    plain = article_link("https://news.example/a?id=7")
+    tracked = article_link("http://www.news.example/a/?utm_source=x&id=7&fbclid=1")
+    assert plain and tracked
+    assert plain[1] == tracked[1]
+    assert tracked[0] == "http://www.news.example/a/?id=7"
+    other = article_link("https://news.example/a?id=8")
+    assert other and other[1] != plain[1]
+
+
+@pytest.mark.parametrize(
+    "link",
+    [
+        "javascript:alert(1)",
+        "javascript://a.example/%0aalert(1)",
+        "ftp://a.example/x",
+        "data:text/html,x",
+        "/a",
+        "https://a@b.example/",
+        "https://[",
+    ],
+)
+def test_unsafe_article_links_are_dropped(link: str) -> None:
+    assert article_link(link) is None

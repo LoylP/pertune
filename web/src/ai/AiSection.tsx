@@ -7,7 +7,7 @@ import { ModelSection } from "./ModelSection";
 import { ProviderPage } from "./ProviderPage";
 import { Providers } from "./Providers";
 import { dollars, explain, parseDollars } from "./text";
-import { useAction } from "./useAction";
+import { useAction } from "../useAction";
 import { type ModelsState, useModels } from "./useModels";
 
 export type Props = {

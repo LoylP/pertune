@@ -12,8 +12,11 @@ from starlette.types import ASGIApp
 
 from pertune.api.ai import Problem, create_ai_routes
 from pertune.api.guard import LocalOnlyGuard
+from pertune.api.news import create_news_routes
+from pertune.api.pipelines import Pipelines
 from pertune.api.session import Session, SessionGuard
 from pertune.api.system import DiskEncryption, disk_encryption
+from pertune.collect import Collector
 from pertune.llm import KeyStore, LlmError
 from pertune.store import Database
 
@@ -37,7 +40,11 @@ class System(BaseModel):
 
 
 def create_app(
-    database: Database, keys: KeyStore, session: Session, web_dir: Path | None = None
+    database: Database,
+    keys: KeyStore,
+    session: Session,
+    web_dir: Path | None = None,
+    pipelines: Pipelines | None = None,
 ) -> FastAPI:
     # The automatic docs pages load scripts from a CDN, so they stay off.
     app = FastAPI(
@@ -78,6 +85,7 @@ def create_app(
         return System(data_dir=str(database.data_dir), disk_encryption=disk_encryption())
 
     app.include_router(create_ai_routes(database, keys))
+    app.include_router(create_news_routes(pipelines or Pipelines(database, Collector())))
 
     if web_dir is not None:
         app.mount("/", StaticFiles(directory=web_dir, html=True), name="web")

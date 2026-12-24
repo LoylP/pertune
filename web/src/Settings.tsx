@@ -2,6 +2,9 @@ import { useCallback, useEffect, useState } from "react";
 
 import { AiSection } from "./ai/AiSection";
 import { type Failure, fetchSystem, type System } from "./api/client";
+import { NewsSection } from "./news/NewsSection";
+import { PipelinesPage } from "./news/Pipelines";
+import { SourcesPage } from "./news/Sources";
 import { NoSession } from "./NoSession";
 import { Problem, Section } from "./ui";
 
@@ -28,8 +31,19 @@ export function Settings({ address }: { address: string }) {
       {system === "no-session" && <NoSession />}
       {typeof system === "object" && (
         <>
-          <AiSection address={address} lost={lost} />
-          {address === "#/settings" && <Data system={system} />}
+          {address === "#/settings/sources" ? (
+            <SourcesPage />
+          ) : address === "#/settings/pipelines" ? (
+            <PipelinesPage />
+          ) : (
+            <AiSection address={address} lost={lost} />
+          )}
+          {address === "#/settings" && (
+            <>
+              <NewsSection />
+              <Data system={system} />
+            </>
+          )}
         </>
       )}
     </>

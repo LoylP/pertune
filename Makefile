@@ -5,7 +5,10 @@
 PY := cd backend && uv run --no-sync
 WEB := cd web && npm run --silent
 WEB_SOURCES := $(shell find web/src web/public -type f) web/index.html web/vite.config.ts
-CHECKS := check-python-style check-python-types check-python-tests check-boundaries \
+# These start whole programs and take the longest, so they run beside the other tests.
+SLOW_TESTS := tests/test_ai_api.py tests/test_boundaries.py tests/test_main.py
+CHECKS := check-python-style check-python-types check-python-tests check-python-programs \
+	check-boundaries \
 	check-api-types check-web-style check-web-types check-web-tests check-app
 
 .PHONY: app check types setup browser $(CHECKS)
@@ -43,7 +46,10 @@ check-python-types:
 	@$(PY) pyright
 
 check-python-tests:
-	@$(PY) pytest
+	@$(PY) pytest $(SLOW_TESTS:%=--ignore=%)
+
+check-python-programs:
+	@$(PY) pytest $(SLOW_TESTS)
 
 check-boundaries:
 	@$(PY) lint-imports

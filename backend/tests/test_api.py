@@ -10,6 +10,7 @@ from fastapi.routing import APIRoute
 
 from pertune.api.app import create_app, protect
 from pertune.api.guard import SECURITY_HEADERS
+from pertune.api.pipelines import Pipelines
 from pertune.api.session import HEADER, PUBLIC_API, Session
 from pertune.api.system import parse_filevault
 from pertune.llm import KeyStore
@@ -45,6 +46,24 @@ def call(
         return asyncio.run(send())
     finally:
         shutil.rmtree(folder)
+
+
+def call_app(
+    database: Database, pipelines: Pipelines, method: str, path: str, json: object = None
+) -> httpx.Response:
+    """Call an app that keeps its data between calls, with a valid session."""
+    session = Session()
+    token = session.exchange(session.code)
+    app = create_app(database, KeyStore(None), session, pipelines=pipelines)
+
+    async def send() -> httpx.Response:
+        transport = httpx.ASGITransport(protect(app, session, PORT))
+        async with httpx.AsyncClient(
+            transport=transport, base_url=f"http://127.0.0.1:{PORT}"
+        ) as client:
+            return await client.request(method, path, headers={HEADER: token or ""}, json=json)
+
+    return asyncio.run(send())
 
 
 def get(path: str, headers: dict[str, str] | None = None) -> httpx.Response:

@@ -5,7 +5,7 @@ import { Button, Problem, Section } from "../ui";
 import type { Props } from "./AiSection";
 import { ModelPicker } from "./ModelPicker";
 import { dollars, explain, shortReason } from "./text";
-import { useAction } from "./useAction";
+import { useAction } from "../useAction";
 
 export function ModelSection({ settings, update, state, onCall }: Props & { onCall: () => void }) {
   const { problem, run } = useAction();

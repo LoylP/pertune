@@ -6,6 +6,7 @@ license = "MIT"
 requires-python = ">=3.13"
 dependencies = [
   "fastapi==0.166.0",
+  "feedparser==6.0.14",
   "httpcore==1.0.9",
   "keyring==25.7.0",
   "uvicorn==0.56.0",
@@ -63,7 +64,7 @@ name = "private-data-has-no-network"
 type = "forbidden"
 source_modules = ["pertune.store", "pertune.learn", "pertune.tasks"]
 forbidden_modules = [
-  "pertune.collect", "pertune.llm", "pertune.mcp", "pertune.handoff",
+  "pertune.collect", "pertune.llm", "pertune.mcp", "pertune.handoff", "pertune.net",
   "aiohttp", "asyncio", "ftplib", "http", "httpcore", "httpx", "httpx2", "imaplib", "poplib", "requests",
   "smtplib", "socket", "socketserver", "ssl", "urllib", "urllib3", "webbrowser",
   "websockets", "xmlrpc",
@@ -81,7 +82,7 @@ name = "ranking-has-no-llm"
 type = "forbidden"
 source_modules = ["pertune.cards.rank"]
 forbidden_modules = [
-  "pertune.llm", "pertune.mcp", "pertune.handoff",
+  "pertune.llm", "pertune.mcp", "pertune.handoff", "pertune.net",
   "aiohttp", "http", "httpcore", "httpx", "httpx2", "requests", "socket", "urllib", "urllib3",
 ]
 
@@ -97,7 +98,7 @@ type = "forbidden"
 source_modules = ["pertune.mcp"]
 forbidden_modules = [
   "pertune.api", "pertune.cards", "pertune.collect", "pertune.handoff",
-  "pertune.labels", "pertune.learn", "pertune.llm", "pertune.store", "pertune.tasks",
+  "pertune.labels", "pertune.learn", "pertune.llm", "pertune.net", "pertune.store", "pertune.tasks",
 ]
 
 [[tool.importlinter.contracts]]
@@ -106,7 +107,7 @@ type = "forbidden"
 source_modules = ["pertune.labels"]
 forbidden_modules = [
   "pertune.api", "pertune.cards", "pertune.collect", "pertune.handoff",
-  "pertune.learn", "pertune.llm", "pertune.mcp", "pertune.store", "pertune.tasks",
+  "pertune.learn", "pertune.llm", "pertune.mcp", "pertune.net", "pertune.store", "pertune.tasks",
   "aiohttp", "http", "httpcore", "httpx", "httpx2", "requests", "socket", "urllib", "urllib3",
 ]
 
@@ -115,7 +116,7 @@ name = "only-llm-reads-keys"
 type = "forbidden"
 source_modules = [
   "pertune.api", "pertune.cards", "pertune.collect", "pertune.handoff", "pertune.labels",
-  "pertune.learn", "pertune.mcp", "pertune.store", "pertune.tasks",
+  "pertune.learn", "pertune.mcp", "pertune.net", "pertune.store", "pertune.tasks",
 ]
 forbidden_modules = ["keyring"]
 allow_indirect_imports = true
@@ -125,7 +126,7 @@ name = "nothing-imports-api"
 type = "forbidden"
 source_modules = [
   "pertune.cards", "pertune.collect", "pertune.handoff", "pertune.learn",
-  "pertune.llm", "pertune.mcp", "pertune.store", "pertune.tasks",
+  "pertune.llm", "pertune.mcp", "pertune.net", "pertune.store", "pertune.tasks",
 ]
 forbidden_modules = ["pertune.api"]
 
@@ -135,6 +136,26 @@ type = "forbidden"
 source_modules = ["pertune.api"]
 forbidden_modules = [
   "aiohttp", "ftplib", "http", "httpcore", "httpx", "httpx2", "requests", "smtplib", "urllib", "urllib3",
-  "websockets", "xmlrpc",
+  "websockets", "xmlrpc", "pertune.net",
+]
+allow_indirect_imports = true
+
+[[tool.importlinter.contracts]]
+name = "net-stays-neutral"
+type = "forbidden"
+source_modules = ["pertune.net"]
+forbidden_modules = [
+  "pertune.api", "pertune.cards", "pertune.collect", "pertune.handoff", "pertune.labels",
+  "pertune.learn", "pertune.llm", "pertune.mcp", "pertune.store", "pertune.tasks",
+]
+
+# Collecting goes where strangers point it, so it may only use the checked connections of net.
+[[tool.importlinter.contracts]]
+name = "collect-connects-through-net"
+type = "forbidden"
+source_modules = ["pertune.collect"]
+forbidden_modules = [
+  "aiohttp", "ftplib", "http", "httpcore", "httpx", "httpx2", "requests", "smtplib", "socket",
+  "ssl", "urllib", "urllib3", "webbrowser", "websockets", "xmlrpc",
 ]
 allow_indirect_imports = true

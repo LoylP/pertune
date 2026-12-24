@@ -1,6 +1,6 @@
 import { useState } from "react";
 
-import type { Result } from "../api/ai";
+import type { Result } from "./api/client";
 
 /** Runs one request at a time and remembers what went wrong. */
 export function useAction() {
