@@ -24,7 +24,7 @@ Duyệt một lần, làm liền tất cả trong một PR.
 ## 5. Hoàn tất
 - [x] 5.1 Playwright: làm quen, Hôm nay, ba nút, tắt AI; soi ảnh nền sáng, tối và màn hẹp
 - [x] 5.2 `make check`; thử với tin thật trong thư mục tạm; cập nhật README và `docs/`
-- [ ] 5.3 Người dùng thử, merge, rồi dùng 7 ngày
+- [x] 5.3 Người dùng merge PR #6. Dùng thử 7 ngày theo dõi ở `docs/STATE.md`
 
 ## Workflow follow-up
 - Người dùng merge PR, rồi chạy `/openspec-archive-change`.
