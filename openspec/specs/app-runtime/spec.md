@@ -23,7 +23,7 @@ Hệ thống MUST cài phần còn thiếu, build giao diện, khởi động v�
 - **THEN** app dừng và cổng được trả lại
 
 ### Requirement: Trang trạng thái trung thực
-Trang đầu MUST hiện app có đang chạy không, phiên bản, và nói rõ chưa có tính năng nào. Trang MUST dùng được bằng bàn phím và hiển thị đúng dấu tiếng Việt.
+Trang đầu MUST hiện app có đang chạy không, phiên bản, và nói rõ phần nào đã dùng được, phần nào chưa có. Trang MUST dùng được bằng bàn phím và hiển thị đúng dấu tiếng Việt.
 
 #### Scenario: Backend đang chạy
 - **WHEN** người dùng mở trang đầu
@@ -32,6 +32,10 @@ Trang đầu MUST hiện app có đang chạy không, phiên bản, và nói rõ
 #### Scenario: Backend không trả lời
 - **WHEN** trang không lấy được trạng thái
 - **THEN** trang báo mất kết nối và cách mở lại app, không hiện trạng thái đang chạy
+
+#### Scenario: Mới có Settings
+- **WHEN** app chưa có thu thập tin và thẻ
+- **THEN** trang đầu nói rõ điều đó và có đường tới Settings
 
 ### Requirement: Chỉ phục vụ máy này
 App MUST chỉ nghe ở 127.0.0.1 và MUST từ chối yêu cầu có Host hoặc Origin không phải của app.

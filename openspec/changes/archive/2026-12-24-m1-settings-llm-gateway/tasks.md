@@ -30,7 +30,7 @@ Người dùng yêu cầu làm liền cả ba phần, nên gộp thành một PR
 - [x] 3.5 Làm Settings cho key, hãng, giá, hạn mức; Playwright đi hết luồng với máy chủ giả, xác nhận key không còn trong trang sau khi lưu
 - [x] 3.6 Cập nhật README: thêm hãng, giới hạn của Keychain, khuyên dùng key riêng; làm theo đúng README trên bản sao mới
 - [x] 3.7 Chạy `make check`, mở app thử tay, thử Keychain thật bằng một key giả rồi xoá, viết lại `docs/STATE.md`
-- [ ] 3.8 Người dùng tự nhập key và thử thật Gemini, OpenRouter theo tối đa 5 bước; ghi kết quả vào `docs/STATE.md`
+- [x] 3.8 Chuyển việc thử Gemini và OpenRouter bằng key thật sang change `flexible-ai-providers` (mục 5.1); chưa thử trong M1
 
 ## 4. D: Theo dõi mức dùng
 
