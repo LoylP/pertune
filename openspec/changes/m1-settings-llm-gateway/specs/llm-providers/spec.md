@@ -67,6 +67,14 @@ Người dùng MUST kiểm tra được kết nối mà không tốn tiền. K�
 ### Requirement: Chọn model mặc định
 App MUST tải danh sách model từ hãng, cho tìm theo tên, và cho chọn một model mặc định. Danh sách MUST ghi giá khi hãng có cung cấp, và ghi rõ khi không biết giá.
 
+#### Scenario: Vừa thêm Ollama hoặc địa chỉ
+- **WHEN** người dùng thêm Ollama, thêm hoặc đổi một địa chỉ
+- **THEN** danh sách model của nơi đó tự hiện ra để chọn
+
+#### Scenario: Vừa lưu key
+- **WHEN** người dùng lưu một key
+- **THEN** app kiểm tra key, và key đúng thì danh sách model tự hiện ra để chọn
+
 #### Scenario: Model đã chọn biến mất
 - **WHEN** model mặc định không còn trong danh sách của hãng
 - **THEN** Settings báo cần chọn lại, app không tự đổi sang model khác

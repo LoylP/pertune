@@ -10,21 +10,10 @@ async function openSettings(page: Page, launchUrl: string) {
   await expect(page.getByRole("heading", { name: "Hãng AI" })).toBeVisible();
 }
 
-async function chooseModel(page: Page, provider: string, model: string) {
-  await page.getByRole("button", { name: /(Chọn|Đổi) model/ }).click();
-  await page.getByRole("combobox", { name: "Hãng" }).selectOption({ label: provider });
-  await page.getByLabel(/Tìm trong/).fill(model);
-  await page.getByRole("button", { name: model }).click();
-}
-
 test("Ollama: from nothing to an answer, then the switch stops it", async ({ page, pertune }) => {
   await openSettings(page, pertune.launchUrl);
   await page.getByRole("button", { name: "Thêm Ollama" }).click();
-  await page.getByRole("button", { name: "Kiểm tra kết nối" }).click();
-  await expect(page.getByText("Kết nối được.")).toBeVisible();
-
-  await page.getByRole("button", { name: "Chọn model" }).click();
-  await page.getByRole("combobox", { name: "Hãng" }).selectOption({ label: "Ollama" });
+  // The models appear without asking for them.
   await expect(page.getByRole("button", { name: /far:big.*ra ngoài máy/ })).toBeVisible();
   await page.getByRole("button", { name: /local:4b.*trên máy này/ }).click();
 
@@ -54,19 +43,21 @@ test("OpenRouter: the key disappears, and the limit must be raised first", async
   await page.getByRole("button", { name: "Thêm OpenRouter" }).click();
   await page.getByLabel("Key", { exact: true }).fill("wrong-key");
   await page.getByRole("button", { name: "Lưu key" }).click();
-  await page.getByRole("button", { name: "Kiểm tra kết nối" }).click();
+  // OpenRouter lists models for anyone, so a wrong key must stop here.
   await expect(page.getByRole("alert")).toContainText("key không đúng");
+  await expect(page.getByRole("list", { name: "Model" })).toBeHidden();
 
   await page.getByRole("button", { name: "Thay key" }).click();
   await page.getByLabel("Key", { exact: true }).fill(KEY);
   await page.getByRole("button", { name: "Lưu key" }).click();
-  await expect(page.getByText("Đã có key")).toBeVisible();
+  await expect(page.getByRole("button", { name: /Demo Paid/ })).toBeVisible();
   await page.reload();
   await expect(page.getByText("Đã có key")).toBeVisible();
   expect(await page.content()).not.toContain(KEY);
   expect(await page.evaluate(() => JSON.stringify([localStorage, sessionStorage]))).not.toContain(KEY);
 
-  await chooseModel(page, "OpenRouter", "Demo Paid");
+  await page.getByRole("button", { name: "Chọn model" }).click();
+  await page.getByRole("button", { name: /Demo Paid/ }).click();
   await page.getByRole("button", { name: "Thử model" }).click();
   await expect(page.getByRole("region", { name: "Model" }).getByRole("alert")).toContainText("hạn mức");
 
@@ -86,7 +77,7 @@ test("Gemini asks about the plan; a custom address can be added and removed", as
   await page.getByRole("button", { name: "Thêm Gemini" }).click();
   await page.getByLabel("Key", { exact: true }).fill(KEY);
   await page.getByRole("button", { name: "Lưu key" }).click();
-  await chooseModel(page, "Gemini", "demo-model");
+  await page.getByRole("button", { name: /demo-model/ }).click();
   await page.getByRole("button", { name: "Thử model" }).click();
   await expect(page.getByRole("region", { name: "Model" }).getByRole("alert")).toContainText("Chưa biết giá");
   const free = page.getByLabel("Key này thuộc gói miễn phí");
@@ -103,7 +94,7 @@ test("Gemini asks about the plan; a custom address can be added and removed", as
   await page.getByRole("button", { name: "Thêm địa chỉ", exact: true }).click();
 
   const card = page.getByRole("listitem", { name: "Địa chỉ tuỳ chỉnh" });
-  await expect(card).toBeVisible();
+  await expect(card.getByRole("button", { name: /demo-model/ })).toBeVisible();
   await card.getByRole("button", { name: "Xoá hãng" }).click();
   await card.getByRole("button", { name: "Xoá", exact: true }).click();
   await expect(card).toBeHidden();

@@ -2,34 +2,56 @@ import { useState, type FormEvent } from "react";
 
 import { ai, type AiSettings, type Provider } from "../api/ai";
 import { Button, Check, Field, Problem } from "../ui";
+import { ModelList } from "./ModelList";
 import { explain, KIND_NAMES } from "./text";
 import { useAction } from "./useAction";
 
 type Props = {
   provider: Provider;
   keyStoreAvailable: boolean;
+  /** Just added by the user, so show its models without another click. */
+  isNew: boolean;
+  chosenModel: string | undefined;
   update: (settings: AiSettings) => void;
 };
 
-export function ProviderCard({ provider, keyStoreAvailable, update }: Props) {
+export function ProviderCard({ provider, keyStoreAvailable, isNew, chosenModel, update }: Props) {
   const { id, kind } = provider;
   const { busy, problem, run } = useAction();
   const [checked, setChecked] = useState<string>();
   const [removing, setRemoving] = useState(false);
   const needsKey = kind === "gemini" || kind === "openrouter";
   const editable = kind === "ollama" || kind === "custom";
+  // The number changes to load the list afresh. Null: closed.
+  const [list, setList] = useState<number | null>(isNew && !needsKey ? 0 : null);
+  const openList = () => setList((current) => (current ?? 0) + 1);
 
-  function check() {
+  function check(then?: () => void) {
     setChecked(undefined);
     void run(
       () => ai.check(id),
-      ({ key_confirmed }) =>
+      ({ key_confirmed }) => {
         setChecked(
           key_confirmed
             ? "Kết nối được."
             : "Kết nối được, nhưng chưa chắc key đúng. Hãy chọn model rồi bấm Thử model.",
-        ),
+        );
+        then?.();
+      },
     );
+  }
+
+  function keySaved(settings: AiSettings) {
+    update(settings);
+    setList(null);
+    // Some providers list models even for a wrong key, so check the key first.
+    check(openList);
+  }
+
+  function addressSaved(settings: AiSettings) {
+    update(settings);
+    setChecked(undefined);
+    openList();
   }
 
   return (
@@ -58,7 +80,7 @@ export function ProviderCard({ provider, keyStoreAvailable, update }: Props) {
           provider={provider}
           optional={!needsKey}
           available={keyStoreAvailable}
-          update={update}
+          update={keySaved}
         />
       )}
       {(kind === "gemini" || kind === "custom") && (
@@ -82,10 +104,25 @@ export function ProviderCard({ provider, keyStoreAvailable, update }: Props) {
           )}
         </div>
       )}
-      {editable && <AddressForm key={provider.base_url} provider={provider} update={update} />}
+      {editable && <AddressForm key={provider.base_url} provider={provider} update={addressSaved} />}
+
+      {list !== null && provider.enabled && (
+        <ModelList
+          key={list}
+          provider={provider}
+          chosen={chosenModel}
+          update={update}
+          close={() => setList(null)}
+        />
+      )}
 
       <div className="mt-4 flex flex-wrap items-center gap-3">
-        <Button onClick={check} disabled={busy || (needsKey && !provider.has_key)}>
+        {list === null && (
+          <Button onClick={openList} disabled={!provider.enabled || (needsKey && !provider.has_key)}>
+            {chosenModel ? "Đổi model" : "Chọn model"}
+          </Button>
+        )}
+        <Button onClick={() => check()} disabled={busy || (needsKey && !provider.has_key)}>
           Kiểm tra kết nối
         </Button>
         {removing ? (

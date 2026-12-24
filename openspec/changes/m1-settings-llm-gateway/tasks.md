@@ -38,6 +38,7 @@ Người dùng yêu cầu thêm ngày 2026-12-24, xem `docs/decisions/0003-it-ph
 
 - [x] 4.1 Ghi việc của mỗi lời gọi và tách lời gọi bị chặn; test cộng tổng và test nâng cấp từ CSDL cũ đều đạt
 - [x] 4.2 Làm trang Mức dùng AI, chuyển nhật ký sang đó; Playwright gọi model rồi thấy token và chi phí trên trang
+- [x] 4.3 Tự hiện danh sách model sau khi thêm địa chỉ hoặc lưu key; Playwright xác nhận không cần bấm thêm, và key sai thì không hiện danh sách
 
 ## Workflow follow-up
 

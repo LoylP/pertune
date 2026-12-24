@@ -66,6 +66,11 @@ function Switch({ settings, update }: Props) {
 function Providers({ settings, update }: Props) {
   const { busy, problem, run } = useAction();
   const [address, setAddress] = useState<string>();
+  const [newId, setNewId] = useState<string>();
+  const added = (next: AiSettings) => {
+    setNewId(next.providers.at(-1)?.id);
+    update(next);
+  };
   const kinds: Kind[] = ["ollama", "gemini", "openrouter"];
   const missing = kinds.filter((kind) => !settings.providers.some((p) => p.kind === kind));
 
@@ -82,13 +87,19 @@ function Providers({ settings, update }: Props) {
             key={provider.id}
             provider={provider}
             keyStoreAvailable={settings.key_store_available}
+            isNew={provider.id === newId}
+            chosenModel={
+              settings.default_model?.provider_id === provider.id
+                ? settings.default_model.model
+                : undefined
+            }
             update={update}
           />
         ))}
       </ul>
       <div className="mt-4 flex flex-wrap gap-3">
         {missing.map((kind) => (
-          <Button key={kind} disabled={busy} onClick={() => void run(() => ai.add(kind), update)}>
+          <Button key={kind} disabled={busy} onClick={() => void run(() => ai.add(kind), added)}>
             Thêm {KIND_NAMES[kind]}
           </Button>
         ))}
@@ -105,7 +116,7 @@ function Providers({ settings, update }: Props) {
               () => ai.add("custom", address),
               (next) => {
                 setAddress(undefined);
-                update(next);
+                added(next);
               },
             );
           }}

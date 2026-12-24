@@ -24,7 +24,7 @@ Dữ liệu nằm ngoài repo: `~/Library/Application Support/pertune/` trên ma
 
 ## Kết nối AI
 
-Vào **Settings**, thêm một hãng rồi chọn model mặc định và bấm **Thử model**.
+Vào **Settings** và thêm một hãng. Nhập địa chỉ hoặc key xong, danh sách model tự hiện ra: chọn một model rồi bấm **Thử model**.
 
 - **Ollama:** không cần key. Cài và mở [Ollama](https://ollama.com/) trước. Model có chữ `cloud` gửi dữ liệu ra ngoài máy; Settings ghi rõ model nào như vậy.
 - **Gemini, OpenRouter:** cần key. Hạn mức ban đầu là 0 USD, nên chỉ model miễn phí chạy được cho đến khi bạn nâng hạn mức.

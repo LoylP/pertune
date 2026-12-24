@@ -1,11 +1,9 @@
 import { useState, type FormEvent } from "react";
 
-import { ai, type AiSettings, type Model, type Provider, type TryResult } from "../api/ai";
+import { ai, type AiSettings, type TryResult } from "../api/ai";
 import { Button, Field, Problem, Section } from "../ui";
-import { dollars, explain, KIND_NAMES, modelNote, parseDollars } from "./text";
+import { dollars, explain, KIND_NAMES, parseDollars } from "./text";
 import { useAction } from "./useAction";
-
-const SHOWN = 50;
 
 type Props = {
   settings: AiSettings;
@@ -15,12 +13,10 @@ type Props = {
 
 export function ModelSection({ settings, update, onCall }: Props) {
   const { default_model: chosen, providers } = settings;
-  const usable = providers.filter((provider) => provider.enabled);
   const provider = providers.find(({ id }) => id === chosen?.provider_id);
-  const [choosing, setChoosing] = useState(false);
 
   return (
-    <Section id="model" title="Model mặc định">
+    <Section id="model" title="Model đang dùng">
       {provider && chosen ? (
         <>
           <p className="mt-2 wrap-anywhere">
@@ -39,112 +35,11 @@ export function ModelSection({ settings, update, onCall }: Props) {
           )}
         </>
       ) : (
-        <p className="mt-2">Chưa chọn model nào.</p>
-      )}
-      {usable.length > 0 && !choosing && (
-        <div className="mt-4">
-          <Button onClick={() => setChoosing(true)}>{chosen ? "Đổi model" : "Chọn model"}</Button>
-        </div>
-      )}
-      {choosing && (
-        <Picker
-          providers={usable}
-          close={() => setChoosing(false)}
-          update={(next) => {
-            setChoosing(false);
-            update(next);
-          }}
-        />
-      )}
-    </Section>
-  );
-}
-
-function Picker(props: {
-  providers: Provider[];
-  close: () => void;
-  update: Props["update"];
-}) {
-  const { busy, problem, run } = useAction();
-  const [providerId, setProviderId] = useState("");
-  const [models, setModels] = useState<Model[]>();
-  const [search, setSearch] = useState("");
-
-  const kind = props.providers.find(({ id }) => id === providerId)?.kind;
-  const words = search.toLowerCase().split(/\s+/);
-  const found = models?.filter((model) => {
-    const text = `${model.name} ${model.id}`.toLowerCase();
-    return words.every((word) => text.includes(word));
-  });
-
-  function load(id: string) {
-    setProviderId(id);
-    setModels(undefined);
-    if (id) void run(() => ai.models(id), setModels);
-  }
-
-  return (
-    <div className="mt-4 border-l-2 border-rule pl-4">
-      <label className="block text-base">
-        Hãng
-        <select
-          value={providerId}
-          disabled={busy}
-          onChange={(event) => load(event.target.value)}
-          className="mt-1 block w-full rounded border border-field bg-paper px-3 py-1"
-        >
-          <option value="">Chọn hãng</option>
-          {props.providers.map((provider) => (
-            <option key={provider.id} value={provider.id}>
-              {KIND_NAMES[provider.kind]}
-              {provider.kind === "custom" && ` (${provider.base_url})`}
-            </option>
-          ))}
-        </select>
-      </label>
-      {busy && (
-        <p role="status" className="mt-2 text-base">
-          Đang tải…
+        <p className="mt-2">
+          Chưa chọn model nào. Thêm một hãng ở trên, rồi chọn từ danh sách hiện ra.
         </p>
       )}
-      {problem && <Problem>{explain(problem)}</Problem>}
-      {models && found && kind && (
-        <>
-          <div className="mt-4">
-            <Field
-              label={`Tìm trong ${models.length} model`}
-              type="search"
-              value={search}
-              onChange={(event) => setSearch(event.target.value)}
-            />
-          </div>
-          <ul className="mt-2 max-h-96 overflow-y-auto">
-            {found.slice(0, SHOWN).map((model) => (
-              <li key={model.id}>
-                <button
-                  type="button"
-                  disabled={busy}
-                  onClick={() => void run(() => ai.setDefault(providerId, model.id), props.update)}
-                  className="block w-full cursor-pointer border-b border-rule px-1 py-2 text-left text-base wrap-anywhere hover:underline focus-visible:-outline-offset-2"
-                >
-                  {model.name}
-                  <span className="block text-muted">{modelNote(model, kind)}</span>
-                </button>
-              </li>
-            ))}
-          </ul>
-          {found.length === 0 && <p className="mt-2 text-base">Không có model nào khớp.</p>}
-          {found.length > SHOWN && (
-            <p className="mt-2 text-base text-muted">
-              Đang hiện {SHOWN} trên {found.length} model. Gõ thêm để tìm hẹp hơn.
-            </p>
-          )}
-        </>
-      )}
-      <div className="mt-3">
-        <Button onClick={props.close}>Đóng</Button>
-      </div>
-    </div>
+    </Section>
   );
 }
 
