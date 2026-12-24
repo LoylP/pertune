@@ -1,0 +1,27 @@
+@import "tailwindcss";
+
+/* The one place for colors, type and spacing. */
+@theme {
+  --color-*: initial;
+  --color-paper: light-dark(#f7f4ec, #1b1a17);
+  --color-ink: light-dark(#23211c, #ece7db);
+  --color-muted: light-dark(#5f5a4e, #aea795);
+  --color-rule: light-dark(#d6cfbf, #3b382f);
+  --color-alert: light-dark(#9a2f16, #f0a184);
+
+  --font-sans: system-ui, sans-serif;
+  --container-column: 36rem;
+}
+
+:root {
+  color-scheme: light dark;
+}
+
+body {
+  @apply bg-paper font-sans text-ink;
+}
+
+:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 3px;
+}
