@@ -67,8 +67,8 @@ def test_only_public_text_is_anywhere_in_the_file(setup: Setup) -> None:
         for number, label in enumerate(labels):
             text = "shown-text" if label == "public" else f"CANARY-{number}"
             db.execute(
-                "INSERT INTO news VALUES (?, ?, ?, ?, ?, ?, 1, ?)",
-                (number + 1, text, f"https://{text}/", text, text, NOW, label),
+                "INSERT INTO news VALUES (?, ?, ?, ?, ?, ?, 1, ?, ?)",
+                (number + 1, text, f"https://{text}/", text, text, NOW, label, "CANARY-body"),
             )
             db.execute("INSERT INTO news_sources VALUES (?, 'openai', 1)", (number + 1,))
         db.execute("INSERT INTO settings VALUES ('CANARY-setting', 'CANARY-value')")
@@ -76,7 +76,7 @@ def test_only_public_text_is_anywhere_in_the_file(setup: Setup) -> None:
     source = next(row for row in news.sources() if row.own)
     news.save_result(
         source,
-        [NewNews("CANARY-l", "CANARY-s", "CANARY-t", "CANARY-e", NOW, True, "public")],
+        [NewNews("CANARY-l", "CANARY-s", "CANARY-t", "CANARY-e", NOW, True, "public", "CANARY-b")],
         now=NOW,
         problem=None,
         etag="CANARY-etag",

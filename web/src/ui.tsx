@@ -55,3 +55,16 @@ export function Problem({ children }: { children: ReactNode }) {
     </p>
   );
 }
+
+export function Area(props: ComponentProps<"textarea"> & { label: string }) {
+  const { label, ...input } = props;
+  return (
+    <label className="block text-base">
+      {label}
+      <textarea
+        {...input}
+        className="mt-1 block w-full rounded border border-field bg-transparent px-3 py-1"
+      />
+    </label>
+  );
+}

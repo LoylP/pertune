@@ -10,16 +10,19 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 from starlette.types import ASGIApp
 
-from pertune.api.ai import Problem, create_ai_routes
+from pertune.api.ai import Problem, StoredLedger, create_ai_routes
+from pertune.api.cards import create_card_routes
 from pertune.api.claude import create_claude_routes
 from pertune.api.guard import LocalOnlyGuard
 from pertune.api.news import create_news_routes
 from pertune.api.pipelines import Pipelines
 from pertune.api.session import Session, SessionGuard
 from pertune.api.system import DiskEncryption, disk_encryption
+from pertune.api.writing import Writer, create_writing_routes
 from pertune.collect import Collector
-from pertune.llm import KeyStore, LlmError
-from pertune.store import Database
+from pertune.llm import Gateway, KeyStore, LlmError
+from pertune.store import AiStore, Database, WritingStore
+from pertune.store.cards import CardStore
 
 
 class Status(BaseModel):
@@ -85,10 +88,15 @@ def create_app(
     def get_system() -> System:  # pyright: ignore[reportUnusedFunction]
         return System(data_dir=str(database.data_dir), disk_encryption=disk_encryption())
 
-    app.include_router(create_ai_routes(database, keys))
+    ai = AiStore(database)
+    gateway = Gateway(StoredLedger(ai), keys)
     pipelines = pipelines or Pipelines(database, Collector())
+    pipelines.writer = Writer(pipelines.news, WritingStore(database), ai, gateway, pipelines.clock)
+    app.include_router(create_ai_routes(database, keys, gateway))
     app.include_router(create_news_routes(pipelines))
     app.include_router(create_claude_routes(pipelines))
+    app.include_router(create_writing_routes(pipelines, pipelines.writer))
+    app.include_router(create_card_routes(pipelines, CardStore(database), database))
 
     if web_dir is not None:
         app.mount("/", StaticFiles(directory=web_dir, html=True), name="web")

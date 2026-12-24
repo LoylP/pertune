@@ -15,7 +15,7 @@ from pertune.api.pipelines import Pipelines
 from pertune.api.session import Session
 from pertune.collect import Collector
 from pertune.llm import KeyStore, system_backend
-from pertune.store import Database, StoreError, default_data_dir
+from pertune.store import Database, StoreError, default_data_dir, only_user
 
 HOST = "127.0.0.1"
 DEFAULT_PORT = 4747
@@ -84,7 +84,7 @@ def run() -> None:
     if not (WEB_DIR / "index.html").is_file():
         raise StartupError("Chưa có giao diện. Chạy `make app` ở thư mục gốc của repo.")
     # Holding the port first means a second Pertune never touches the database.
-    with bind(port) as listener:
+    with bind(port) as listener, only_user(default_data_dir()):
         database = Database(default_data_dir())
         session = Session()
         pipelines = Pipelines(database, Collector())

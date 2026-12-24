@@ -16,7 +16,7 @@ PAGE = 50
 OLD_DAYS = 30
 MAX_OWN_SOURCES = 40
 
-PipelineId = Literal["news", "rankings"]
+PipelineId = Literal["news", "rankings", "cards"]
 Address = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=2000)]
 Word = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=40)]
 Words = Annotated[list[Word], Field(max_length=50)]
@@ -150,6 +150,7 @@ def create_news_routes(pipelines: Pipelines) -> APIRouter:  # noqa: C901
                 for b in store.boards().values()
                 if b.problem and b.id in BOARDS
             ],
+            "cards": [],
         }
         return [
             PipelineView(

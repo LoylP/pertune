@@ -5,6 +5,7 @@ import sys
 import time
 from collections.abc import Callable
 from dataclasses import dataclass
+from datetime import datetime
 from threading import Event, Lock, Thread
 from typing import Protocol
 
@@ -22,6 +23,7 @@ from pertune.store import (
 )
 
 HOUR = 3600
+DAY = 24 * HOUR
 ORIGINAL_WORDS = {preset.id: preset.words for preset in PRESETS}
 KEEP_NEWS = 90 * 24 * HOUR
 RETRY = HOUR // 4
@@ -48,9 +50,20 @@ class Result:
         return "failed" if self.failed == self.total else "partial"
 
 
+def local_day(moment: float) -> str:
+    """The date on the user's clock."""
+    return datetime.fromtimestamp(moment).astimezone().date().isoformat()
+
+
 def is_shareable(source: SourceRow) -> bool:
     """The user's own sources, and words they chose, tell what they care about."""
     return not source.own and source.words == ORIGINAL_WORDS.get(source.id)
+
+
+class Writes(Protocol):
+    def wanted(self) -> bool: ...
+    def write(self, stopping: Event) -> Result | None: ...
+    def stop(self) -> None: ...
 
 
 class Pipelines:
@@ -67,10 +80,16 @@ class Pipelines:
             ),
         )
         self.collector = collector
-        self._clock = clock
-        # Hours between runs, and the work itself. None of it uses AI, so all of it is free.
-        self.every = {"news": 6, "rankings": 24}
-        self._work = {"news": self._collect_news, "rankings": self._collect_rankings}
+        self.clock = clock
+        # Set by the app. The only pipeline that may use AI.
+        self.writer: Writes | None = None
+        # Hours between runs, and the work itself.
+        self.every = {"news": 6, "rankings": 24, "cards": 24}
+        self._work = {
+            "news": self._collect_news,
+            "rankings": self._collect_rankings,
+            "cards": self._write,
+        }
         self._threads: dict[str, Thread] = {}
         self._again: set[str] = set()
         self._stopping = Event()
@@ -112,14 +131,40 @@ class Pipelines:
     def due(self, pipeline: str) -> bool:
         if not self.runs.enabled(pipeline):
             return False
+        if pipeline == "cards":
+            return self._cards_due()
         last = next(iter(self.runs.recent(pipeline, 1)), None)
         if last is None or last.outcome == "interrupted":
             return True
-        waited = self._clock() - last.started_at
+        waited = self.clock() - last.started_at
         # A clock that was set back must not stop the pipeline for good.
         return waited < 0 or waited >= (
             RETRY if last.outcome == "failed" else self.every[pipeline] * HOUR
         )
+
+    def fresh_news_at(self) -> float | None:
+        """When news last arrived, if that is recent enough to choose from."""
+        good = (r for r in self.runs.recent("news") if r.outcome in ("ok", "partial"))
+        last = next(good, None)
+        if last is None or self.clock() - last.started_at > DAY:
+            return None
+        return last.started_at
+
+    def _cards_due(self) -> bool:
+        """Once a day, after news has arrived, and only when the user turned it on."""
+        if self.writer is None or not self.writer.wanted():
+            return False
+        if self.running("news") or self.fresh_news_at() is None:
+            return False
+        last = next(iter(self.runs.recent("cards", 1)), None)
+        if last is None or local_day(last.started_at) != local_day(self.clock()):
+            return True
+        return last.outcome == "interrupted" or (
+            last.outcome == "failed" and self.clock() - last.started_at >= HOUR
+        )
+
+    def _write(self) -> Result | None:
+        return self.writer.write(self._stopping) if self.writer else Result(0, 0, 0)
 
     def start(self) -> None:
         """Keep looking for pipelines whose time has come."""
@@ -147,6 +192,8 @@ class Pipelines:
     def stop(self) -> None:
         self._stopping.set()
         self.collector.stop()
+        if self.writer:
+            self.writer.stop()
         with self._lock:
             threads = list(self._threads.values())
         for thread in threads:
@@ -172,7 +219,7 @@ class Pipelines:
                 return
 
     def _run_once(self, pipeline: str) -> None:
-        run_id = self.runs.begin(pipeline, self._clock())
+        run_id = self.runs.begin(pipeline, self.clock())
         outcome, result = "failed", Result(0, 0, 0)
         try:
             found = self._work[pipeline]()
@@ -185,7 +232,7 @@ class Pipelines:
             print(f"pipeline {pipeline}: {type(error).__name__}", file=sys.stderr)
         finally:
             self.runs.finish(
-                run_id, self._clock(), outcome, result.total, result.failed, result.added
+                run_id, self.clock(), outcome, result.total, result.failed, result.added
             )
         self.share()
 
@@ -207,7 +254,7 @@ class Pipelines:
         results = self.collector.news(jobs) if jobs else []
         if self._stopping.is_set():
             return None
-        now = self._clock()
+        now = self.clock()
         added = failed = 0
         for result in results:
             source = sources[result.source_id]
@@ -224,6 +271,7 @@ class Pipelines:
                         item.published_at,
                         item.dated,
                         Label.PUBLIC,
+                        item.body,
                     )
                     for item in result.items
                 ],
@@ -240,7 +288,7 @@ class Pipelines:
         boards = self.collector.boards(list(BOARDS))
         if self._stopping.is_set():
             return None
-        now = self._clock()
+        now = self.clock()
         for board in boards:
             if board.failure is not None:
                 self.news.save_board_problem(board.board_id, board.failure)

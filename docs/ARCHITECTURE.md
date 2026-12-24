@@ -1,12 +1,12 @@
 # Pertune: kiến trúc
 
-Trạng thái: đã có M0 đến M3. Phần đã chạy được: xem `STATE.md`. Cập nhật cùng lúc với code.
+Trạng thái: đã có M0 đến M4. Phần đã chạy được: xem `STATE.md`. Cập nhật cùng lúc với code.
 
 ## Lựa chọn chính
 | Phần | Chọn | Vì sao |
 |---|---|---|
 | Backend | Python, FastAPI | Các engine muốn tận dụng phần lớn viết bằng Python |
-| Giao diện | React, Vite, TypeScript, Tailwind. shadcn/ui: xem lại ở M4, theo [quyết định 0002](decisions/0002-chua-dung-shadcn.md) | Build ra file tĩnh, backend phục vụ luôn. Người dùng chỉ bật một chương trình |
+| Giao diện | React, Vite, TypeScript, Tailwind. Không dùng shadcn/ui, theo [quyết định 0002](decisions/0002-chua-dung-shadcn.md) | Build ra file tĩnh, backend phục vụ luôn. Người dùng chỉ bật một chương trình |
 | Dữ liệu | SQLite | Một người dùng, một file, dễ sao lưu |
 | Kiểu dữ liệu | Client TypeScript sinh từ OpenAPI | Hai đầu không lệch nhau |
 | Lấy tin | `feedparser` trong tiến trình riêng, theo [quyết định 0004](decisions/0004-doc-rss-truc-tiep.md) | Không cần Docker, thấy lỗi từng nguồn |
@@ -32,14 +32,14 @@ web ---> api ---> collect ---> cards ---> store <--- learn, tasks
 | `api` | API, phiên, kiểm tra Host và Origin, lịch chạy pipeline | 127.0.0.1 | Có |
 | `collect` | Đọc nguồn tin và bảng xếp hạng trong tiến trình riêng, chuẩn hoá thành `Item` | Chỉ qua `net` | Chỉ địa chỉ nguồn cần đọc |
 | `net` | Luật kết nối: HTTPS, IP công khai, giới hạn thời gian và kích thước, kiểm tra từng lần chuyển hướng | Có | Không |
-| `cards` | Gộp trùng, gom câu chuyện, xếp hạng, tạo thẻ | Qua `llm` | Chỉ ở phần xếp hạng, tách khỏi phần gọi LLM |
+| `cards` | Gộp trùng, xếp hạng (`cards.rank`), viết thẻ và gom câu chuyện (`cards.write`) | Qua `llm` | Chỉ ở phần xếp hạng, tách khỏi phần gọi LLM |
 | `llm` | Cổng LLM duy nhất, giữ key | Hãng đã cấu hình, và bảng giá công khai models.dev | Không |
 | `learn` | Quan sát, phát hiện lệch, đề xuất | Không | Có |
 | `tasks` | Task, ý tưởng, so khớp | Không | Có |
 | `labels` | Nhãn PUBLIC, TOPIC, PRIVATE dùng chung ([quyết định 0001](decisions/0001-module-labels.md)) | Không | Không |
 | `store` | SQLite, migration, sao lưu, xuất `public.db` | Không | Có |
 | `mcp` | MCP server chỉ đọc, chỉ mở `public.db` | Trả dữ liệu cho Claude | Không, không có đường tới CSDL chính |
-| `handoff` | Soạn bản giao việc, gọi Orca CLI, theo dõi PR | Qua Orca và GitHub CLI | Chỉ nội dung người dùng đã bấm gửi |
+| `handoff` | Soạn bản giao việc. Gọi Orca CLI, theo dõi PR: M5 | Hiện không | Chỉ nội dung người dùng đã bấm gửi |
 | `engines/*` | Repo ngoài, khoá commit SHA | Có | Không |
 
 Không phần nào có đủ ba khả năng: đọc dữ liệu riêng tư, đọc nội dung lạ, gửi ra Internet. Phải có test import giữ ranh giới này.
@@ -58,6 +58,13 @@ Không phần nào có đủ ba khả năng: đọc dữ liệu riêng tư, đ�
 - Câu "vì sao hiện cho bạn" tạo trên máy bằng quy tắc.
 - Nguồn tin người dùng tự thêm là PRIVATE vì nói lên sở thích. Địa chỉ chỉ được gửi tới chính trang đó, không vào nhật ký, không được xuất ra `public.db`.
 - Câu tìm kiếm phải ra Internet, nên app hiện nội dung trước khi gửi.
+
+## Thẻ
+- AI viết trước, app chọn sau. Bài gửi cho AI (`cards.write.pool`) được chọn không dựa vào dữ liệu riêng tư, nên hãng AI không suy ra được sở thích. Bài được chọn mà chưa có bản tiếng Việt thì hiện chữ gốc, không gửi bù.
+- `api/writing.py` lo hai việc dùng AI và không import được hồ sơ, xếp hạng hay thẻ đã chọn; import-linter giữ luật này. `api/cards.py` lo phần riêng tư và không gọi AI.
+- Kết quả AI sai khuôn, có link, có số lạ hoặc không phải tiếng Việt thì bỏ. Link trên thẻ luôn lấy từ CSDL.
+- `store/cards.py` giữ hồ sơ, thẻ và thao tác. Xoá là xoá cả trong phần trống của file CSDL. Bản sao lưu cũ vẫn còn.
+- Bộ chấm model: `cards/write/cases.json`, nội dung hư cấu.
 
 ## MCP server
 - `store` xuất riêng một file `public.db` chỉ gồm bản ghi PUBLIC. Tiến trình `mcp` mở file này ở chế độ chỉ đọc. Nhờ vậy lỗi lọc trong code MCP cũng không làm lộ dữ liệu riêng tư.
@@ -94,7 +101,7 @@ Thứ tự: kiểm tra đầu vào, kiểm tra nhãn, chạy trong giới hạn,
 ## Chất lượng và phát hành
 - Python: Ruff, Pyright, Pytest. Web: ESLint, TypeScript, Vitest, Playwright.
 - Một lệnh kiểm tra chung, CI chạy đúng lệnh đó.
-- SemVer. Tag trên `main` khi CI xanh thì tạo bản phát hành. Cập nhật trên máy: sao lưu, lấy bản mới, migration, kiểm tra, lỗi thì khôi phục.
+- SemVer. Tag trên `main` khi CI xanh thì tạo bản phát hành. Cập nhật trên máy: `scripts/update.py` sao lưu, lấy bản mới, mở thử trên bản sao dữ liệu, lỗi thì về commit cũ. App khoá `pertune.lock` khi chạy.
 
 ## Chưa kiểm chứng
 - Máy 16 GB RAM chạy Docker cùng Ollama có đủ nhanh không.

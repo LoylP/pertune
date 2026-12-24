@@ -7,6 +7,8 @@ from pydantic import BaseModel, Field, StringConstraints
 
 MAX_TITLE = 300
 MAX_EXCERPT = 500
+# Only what the feed itself carries. The page of the article is never fetched.
+MAX_BODY = 6000
 
 Kind = Literal["feed", "hackernews"]
 
@@ -47,6 +49,8 @@ class Item(BaseModel):
     same: Annotated[str, StringConstraints(max_length=2000)]
     title: Annotated[str, StringConstraints(min_length=1, max_length=MAX_TITLE)]
     excerpt: Annotated[str, StringConstraints(max_length=MAX_EXCERPT)]
+    # The longest text the feed gives, when that is more than the excerpt.
+    body: Annotated[str, StringConstraints(max_length=MAX_BODY)] = ""
     # Seconds since 1970. When the source gives no date, the time it was read.
     published_at: float
     dated: bool

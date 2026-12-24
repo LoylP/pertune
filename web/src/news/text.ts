@@ -34,11 +34,17 @@ export const PIPELINES: Record<Pipeline["id"], { name: string; does: string; uni
     does: "Tải bảng xếp hạng công khai của Arena và Epoch AI.",
     unit: "bảng",
   },
+  cards: {
+    name: "Viết bằng AI",
+    does: "Viết thẻ tiếng Việt và gom câu chuyện từ tin công khai, khi bạn đã bật ở mục Việc dùng AI trong Settings.",
+    unit: "việc",
+  },
 };
 
 export function runText(id: Pipeline["id"], run: Run): string {
   const { unit } = PIPELINES[id];
   const added = id === "news" ? `, thêm ${run.added} tin` : "";
+  if (id === "cards" && run.outcome === "ok" && run.total === 0) return "Không có gì mới để viết";
   switch (run.outcome) {
     case "running":
       return "Đang chạy";

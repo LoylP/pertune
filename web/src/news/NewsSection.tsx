@@ -31,7 +31,7 @@ export function NewsSection() {
       </Section>
       <Section id="pipelines" title="Pipeline">
         <ul className="mt-2">
-          {(["news", "rankings"] as const).map((id) => {
+          {(["news", "rankings", "cards"] as const).map((id) => {
             const pipeline = state.get(id);
             const last = pipeline?.runs[0];
             return (

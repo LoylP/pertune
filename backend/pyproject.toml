@@ -45,7 +45,9 @@ line-length = 100
 select = ["E", "F", "I", "B", "UP", "S", "SIM"]
 
 [tool.ruff.lint.per-file-ignores]
-"tests/*" = ["S101", "S603"]
+"tests/*" = ["S101", "S603", "S607"]
+# In ../scripts: they start git, make and this app, never something typed by a user.
+"{trial,update}.py" = ["S603", "S607"]
 
 [tool.pyright]
 include = ["src", "tests"]
@@ -90,8 +92,17 @@ forbidden_modules = [
 [[tool.importlinter.contracts]]
 name = "writing-has-no-private-data"
 type = "forbidden"
-source_modules = ["pertune.cards.write"]
+source_modules = ["pertune.cards.write", "pertune.cards.article", "pertune.cards.topics"]
 forbidden_modules = ["pertune.store", "pertune.learn", "pertune.tasks", "pertune.cards.rank"]
+
+# The import rules above cannot see what api passes on, so its AI part may not know the profile,
+# the chosen cards or what the user did either.
+[[tool.importlinter.contracts]]
+name = "ai-jobs-know-no-user"
+type = "forbidden"
+source_modules = ["pertune.api.writing"]
+forbidden_modules = ["pertune.api.cards", "pertune.cards.rank", "pertune.store.cards"]
+allow_indirect_imports = true
 
 [[tool.importlinter.contracts]]
 name = "mcp-stands-alone"

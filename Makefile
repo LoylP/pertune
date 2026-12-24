@@ -1,5 +1,7 @@
 # make app    open Pertune
 # make mcp-demo  show how to connect Claude to made-up data
+# make update  get the newest version, or keep this one when the new one does not work
+# make restore  bring back an older backup of the data
 # make check  run every check (CI runs exactly this)
 # make types  regenerate TypeScript types after changing the API
 
@@ -8,15 +10,26 @@ WEB := cd web && npm run --silent
 WEB_SOURCES := $(shell find web/src web/public -type f) web/index.html web/vite.config.ts
 # These start whole programs and take the longest, so they run beside the other tests.
 SLOW_TESTS := tests/test_ai_api.py tests/test_boundaries.py tests/test_main.py \
-	tests/test_mcp.py
+	tests/test_mcp.py tests/test_update.py
 CHECKS := check-python-style check-python-types check-python-tests check-python-programs \
 	check-boundaries \
 	check-api-types check-web-style check-web-types check-web-tests check-app
 
-.PHONY: app mcp-demo check types setup browser $(CHECKS)
+.PHONY: app mcp-demo update restore trial check types setup browser $(CHECKS)
 
 app: setup web/dist/index.html
 	@$(PY) pertune
+
+# Outside the project environment, which an update replaces.
+update:
+	@uv run --no-project --quiet python scripts/update.py
+
+restore:
+	@uv run --no-project --quiet python scripts/restore.py
+
+# Does this version start with a copy of the data?
+trial: setup web/dist/index.html
+	@$(PY) python ../scripts/trial.py
 
 mcp-demo: setup
 	@echo "Chạy lệnh này để Claude Code dùng thử Pertune với dữ liệu hư cấu:"
@@ -49,7 +62,7 @@ browser:
 	@cd web && npx playwright install --only-shell chromium
 
 check-python-style:
-	@$(PY) ruff format --check . && uv run --no-sync ruff check .
+	@$(PY) ruff format --check . ../scripts && uv run --no-sync ruff check . ../scripts
 
 check-python-types:
 	@$(PY) pyright

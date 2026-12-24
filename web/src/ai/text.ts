@@ -3,6 +3,9 @@ import type { Call, Model } from "../api/ai";
 /** Every job that uses AI. The type makes a new job without a name an error. */
 export const PURPOSE_NAMES: Record<Call["purpose"], string> = {
   try: "Thử model",
+  cards: "Viết thẻ",
+  stories: "Gom câu chuyện",
+  grade: "Chấm model",
 };
 
 export function monthName(month: string): string {
@@ -32,6 +35,9 @@ const PROBLEMS: Record<string, string> = {
   "bad-answer": "Hãng trả lời không đúng dạng.",
   "answer-cut": "Model dùng hết giới hạn để suy nghĩ nên chưa kịp trả lời. Hãy thử model khác.",
   "default-model-missing": "Chưa chọn model mặc định.",
+  "job-needs-model": "Hãy chọn model cho việc này trước.",
+  "already-grading": "Đang chấm một model khác. Chờ xong hoặc bấm Dừng.",
+  "answer-rejected": "Model trả lời không dùng được. Hãy thử model khác.",
   "provider-missing": "Hãng này đã bị xoá. Hãy tải lại trang.",
   "invalid-input": "Nội dung vừa nhập không hợp lệ. Kiểm tra lại, ví dụ key có dấu cách thừa.",
   offline: "Không gọi được Pertune trên máy bạn.",

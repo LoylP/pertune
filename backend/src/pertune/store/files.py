@@ -1,7 +1,10 @@
 """Where private data lives, readable by its owner only."""
 
+import fcntl
 import os
 import sys
+from collections.abc import Generator
+from contextlib import contextmanager
 from pathlib import Path
 
 from pertune.store.errors import StoreError
@@ -32,3 +35,17 @@ def private_file(path: Path) -> Path:
     except OSError as error:
         raise StoreError(f"Không dùng được file dữ liệu: {path}") from error
     return path
+
+
+@contextmanager
+def only_user(data_dir: Path) -> Generator[None]:
+    """One program at a time works with this data. `make update` and `make restore` ask too."""
+    lock = private_file(private_dir(data_dir) / "pertune.lock")
+    with lock.open("w") as file:
+        try:
+            fcntl.flock(file, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        except OSError:
+            raise StoreError(
+                "Pertune đang mở với dữ liệu này ở một cửa sổ khác. Hãy tắt nó trước."
+            ) from None
+        yield

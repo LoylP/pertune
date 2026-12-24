@@ -7,7 +7,7 @@ import { type PipelinesState, usePipelines } from "./usePipelines";
 
 export function PipelinesPage() {
   const state = usePipelines();
-  const pipelines = (["news", "rankings"] as const).map(state.get).filter((found) => found !== undefined);
+  const pipelines = (["news", "rankings", "cards"] as const).map(state.get).filter((found) => found !== undefined);
   return (
     <>
       <Link href="#/settings">Settings</Link>
@@ -33,7 +33,7 @@ function Row({ pipeline, state }: { pipeline: Pipeline; state: PipelinesState })
       <h2 id={id} className="text-xl font-semibold">
         {name}
       </h2>
-      <p className="mt-1 text-base">{does} Không dùng AI, chi phí 0 đồng.</p>
+      <p className="mt-1 text-base">{does} {id !== "cards" && "Không dùng AI, chi phí 0 đồng."}</p>
       <div className="mt-3 flex flex-wrap items-center justify-between gap-3">
         <Check
           label={`Tự chạy mỗi ${pipeline.every_hours} giờ`}
