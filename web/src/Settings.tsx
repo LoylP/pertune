@@ -1,9 +1,13 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 
+import { AiSection } from "./ai/AiSection";
 import { type Failure, fetchSystem, type System } from "./api/client";
+import { Problem, Section } from "./ui";
 
 export function Settings() {
   const [system, setSystem] = useState<System | Failure>();
+
+  const lost = useCallback(() => setSystem("no-session"), []);
 
   useEffect(() => {
     const load = () => void fetchSystem().then(setSystem);
@@ -18,12 +22,15 @@ export function Settings() {
       <h1 className="text-2xl font-semibold">Settings</h1>
       {system === undefined && <p className="mt-4">Đang tải…</p>}
       {system === "offline" && (
-        <p role="alert" className="mt-4">
-          Không tải được Settings. Hãy tải lại trang.
-        </p>
+        <Problem>Không tải được Settings. Hãy tải lại trang.</Problem>
       )}
       {system === "no-session" && <NoSession />}
-      {typeof system === "object" && <Data system={system} />}
+      {typeof system === "object" && (
+        <>
+          <AiSection lost={lost} />
+          <Data system={system} />
+        </>
+      )}
     </>
   );
 }
@@ -50,10 +57,7 @@ const ENCRYPTION = {
 
 function Data({ system }: { system: System }) {
   return (
-    <section aria-labelledby="data" className="mt-8">
-      <h2 id="data" className="text-xl font-semibold">
-        Dữ liệu
-      </h2>
+    <Section id="data" title="Dữ liệu">
       <p className="mt-2">
         Nằm trên máy này, tại{" "}
         <code className="text-base wrap-anywhere">{system.data_dir}</code>
@@ -61,6 +65,6 @@ function Data({ system }: { system: System }) {
       <p className={system.disk_encryption === "off" ? "mt-2 text-alert" : "mt-2"}>
         {ENCRYPTION[system.disk_encryption]}
       </p>
-    </section>
+    </Section>
   );
 }

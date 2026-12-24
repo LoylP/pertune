@@ -1,6 +1,8 @@
 import asyncio
+import shutil
 from importlib.metadata import version
 from pathlib import Path
+from tempfile import TemporaryDirectory, mkdtemp
 
 import httpx
 import pytest
@@ -10,6 +12,8 @@ from pertune.api.app import create_app, protect
 from pertune.api.guard import SECURITY_HEADERS
 from pertune.api.session import HEADER, PUBLIC_API, Session
 from pertune.api.system import parse_filevault
+from pertune.llm import KeyStore
+from pertune.store import Database
 
 PORT = 4747
 
@@ -26,7 +30,8 @@ def call(
     json: object = None,
 ) -> httpx.Response:
     session = session or Session()
-    app = create_app(Path("/data"), session)
+    folder = Path(mkdtemp(prefix="pertune-test-"))
+    app = create_app(Database(folder), KeyStore(None), session)
     app.add_api_route("/crash", crash)
     transport = httpx.ASGITransport(protect(app, session, PORT), raise_app_exceptions=False)
 
@@ -36,7 +41,10 @@ def call(
         ) as client:
             return await client.request(method, path, headers=headers, json=json)
 
-    return asyncio.run(send())
+    try:
+        return asyncio.run(send())
+    finally:
+        shutil.rmtree(folder)
 
 
 def get(path: str, headers: dict[str, str] | None = None) -> httpx.Response:
@@ -101,16 +109,21 @@ def test_every_response_has_security_headers(
 
 
 def test_every_api_needs_a_session_unless_listed_as_public() -> None:
-    app = create_app(Path("/data"), Session())
+    with TemporaryDirectory() as folder:
+        app = create_app(Database(Path(folder)), KeyStore(None), Session())
     app.add_api_route("/api/forgotten", crash, methods=["DELETE"])
     endpoints = {
         (method, route.path)
         for route in app.routes
         if isinstance(route, APIRoute)
         for method in route.methods or ()
+    } | {
+        (method.upper(), path)
+        for path, methods in app.openapi()["paths"].items()
+        for method in methods
     }
     assert endpoints >= PUBLIC_API
-    assert ("GET", "/api/system") in endpoints
+    assert {("GET", "/api/system"), ("POST", "/api/ai/try")} <= endpoints
     for method, path in endpoints - PUBLIC_API:
         assert path.startswith("/api/")
         for headers in ({}, {HEADER: ""}, {HEADER: "wrong"}):
@@ -128,7 +141,7 @@ def test_launch_code_works_once_and_opens_the_api() -> None:
 
     system = call("GET", "/api/system", {HEADER: token}, session)
     assert system.status_code == 200
-    assert system.json()["data_dir"] == "/data"
+    assert "pertune-test-" in system.json()["data_dir"]
     assert call("GET", "/api/system", {HEADER: token}, Session()).status_code == 401
 
     again = call("POST", "/api/session", session=session, json={"code": session.code})

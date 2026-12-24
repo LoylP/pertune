@@ -39,7 +39,7 @@ Không làm trong M1:
 
 ## Impact
 
-- Thư viện mới lúc chạy: `keyring` 25.7.0. `httpx` 0.29.0 chuyển từ chỉ dùng trong test sang dùng thật. Xem bảng trong `design.md`.
+- Thư viện mới lúc chạy: `keyring` 25.7.0. `httpcore` 1.0.9, vốn đã có sẵn trong `httpx`, chuyển sang dùng thật. Xem bảng trong `design.md`.
 - Đổi so với `docs/ARCHITECTURE.md`: M1 chưa dùng shadcn/ui; thêm module `labels`. Ghi vào `docs/decisions/`.
 - Thư mục dữ liệu mới ngoài repo: `~/Library/Application Support/pertune/`.
 - Cần bạn tự làm: nhập key Gemini và OpenRouter của bạn vào Settings để thử thật. Đừng gửi key qua chat.

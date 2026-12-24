@@ -40,6 +40,8 @@ VIOLATIONS: list[tuple[str, dict[str, str]]] = [
     ("writing-has-no-private-data", {"cards/write": "import pertune.learn"}),
     ("mcp-stands-alone", {"mcp": "import pertune.store"}),
     ("labels-stay-neutral", {"labels": "import pertune.store"}),
+    ("only-llm-reads-keys", {"collect": "import keyring"}),
+    ("only-llm-reads-keys", {"api": "import keyring"}),
     ("nothing-imports-api", {"collect": "import pertune.api"}),
     ("api-makes-no-internet-calls", {"api": "import httpx"}),
 ]

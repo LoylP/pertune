@@ -10,13 +10,12 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 from starlette.types import ASGIApp
 
+from pertune.api.ai import Problem, create_ai_routes
 from pertune.api.guard import LocalOnlyGuard
 from pertune.api.session import Session, SessionGuard
 from pertune.api.system import DiskEncryption, disk_encryption
-
-
-class Problem(BaseModel):
-    detail: str
+from pertune.llm import KeyStore, LlmError
+from pertune.store import Database
 
 
 class Status(BaseModel):
@@ -37,7 +36,9 @@ class System(BaseModel):
     disk_encryption: DiskEncryption
 
 
-def create_app(data_dir: Path, session: Session, web_dir: Path | None = None) -> FastAPI:
+def create_app(
+    database: Database, keys: KeyStore, session: Session, web_dir: Path | None = None
+) -> FastAPI:
     # The automatic docs pages load scripts from a CDN, so they stay off.
     app = FastAPI(
         title="Pertune",
@@ -55,6 +56,12 @@ def create_app(data_dir: Path, session: Session, web_dir: Path | None = None) ->
         # The default answer repeats what was sent, which may be a secret.
         return JSONResponse({"detail": "invalid request"}, status_code=422)
 
+    @app.exception_handler(LlmError)
+    def explain_llm_error(  # pyright: ignore[reportUnusedFunction]
+        _request: Request, error: LlmError
+    ) -> JSONResponse:
+        return JSONResponse({"detail": error.reason.value}, status_code=409)
+
     @app.get("/api/status", operation_id="getStatus")
     def get_status() -> Status:  # pyright: ignore[reportUnusedFunction]
         return Status(name="Pertune", version=app.version)
@@ -68,7 +75,9 @@ def create_app(data_dir: Path, session: Session, web_dir: Path | None = None) ->
 
     @app.get("/api/system", operation_id="getSystem", responses={401: {"model": Problem}})
     def get_system() -> System:  # pyright: ignore[reportUnusedFunction]
-        return System(data_dir=str(data_dir), disk_encryption=disk_encryption())
+        return System(data_dir=str(database.data_dir), disk_encryption=disk_encryption())
+
+    app.include_router(create_ai_routes(database, keys))
 
     if web_dir is not None:
         app.mount("/", StaticFiles(directory=web_dir, html=True), name="web")

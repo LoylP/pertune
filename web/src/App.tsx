@@ -71,8 +71,8 @@ function Home({ version }: { version: string }) {
       <h1 className="text-2xl font-semibold">Đang chạy</h1>
       <p className="text-muted">Phiên bản {version}</p>
       <p className="mt-4">
-        Hiện mới có trang <a href="#/settings" className="underline underline-offset-4">Settings</a>.
-        Pertune chưa thu thập tin, chưa có thẻ và chưa dùng AI.
+        Hiện mới có trang <a href="#/settings" className="underline underline-offset-4">Settings</a>,
+        nơi bạn kết nối và thử AI. Pertune chưa thu thập tin và chưa có thẻ.
       </p>
     </>
   );

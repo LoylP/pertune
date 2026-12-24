@@ -12,6 +12,7 @@ import uvicorn
 
 from pertune.api.app import create_app, protect
 from pertune.api.session import Session
+from pertune.llm import KeyStore, system_backend
 from pertune.store import Database, StoreError, default_data_dir
 
 HOST = "127.0.0.1"
@@ -84,7 +85,7 @@ def run() -> None:
     with bind(port) as listener:
         database = Database(default_data_dir())
         session = Session()
-        app = create_app(database.data_dir, session, WEB_DIR)
+        app = create_app(database, KeyStore(system_backend()), session, WEB_DIR)
         config = uvicorn.Config(
             protect(app, session, port),
             host=HOST,

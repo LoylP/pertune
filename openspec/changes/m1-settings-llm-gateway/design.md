@@ -50,7 +50,7 @@ Chỉ nhận Keychain và Secret Service; loại khác bị từ chối, không 
 Lỗi kiểm tra dữ liệu mặc định của FastAPI nhắc lại nội dung vừa gửi, gồm cả key. Phải thay bằng lỗi không có nội dung.
 
 ### 5. Kết nối ra ngoài
-Dùng `httpx`, không đọc proxy từ biến môi trường, không theo chuyển hướng, giới hạn thời gian và kích thước phản hồi. App tự phân giải tên miền, kiểm tra mọi IP rồi kết nối đúng IP đã kiểm tra, để tên miền không đổi địa chỉ giữa hai bước. Lỗi của hãng được đổi thành vài loại cố định, không chuyển nguyên văn.
+Dùng `httpcore`, lớp kết nối bên trong `httpx`. Nó cho phép thay bước phân giải tên miền bằng API công khai, còn `httpx` thì không. App không đọc proxy từ biến môi trường, không theo chuyển hướng, giới hạn thời gian và kích thước phản hồi. App tự phân giải tên miền, kiểm tra mọi IP rồi kết nối đúng IP đã kiểm tra, để tên miền không đổi địa chỉ giữa hai bước. Lỗi của hãng được đổi thành vài loại cố định, không chuyển nguyên văn.
 
 ### 6. Token phiên
 Trình duyệt mở địa chỉ có mã dùng một lần ở phần sau dấu `#`, phần này không được gửi lên máy chủ. Trang đổi mã lấy token, lưu trong `localStorage`, gửi kèm mỗi yêu cầu bằng header riêng.
@@ -63,6 +63,8 @@ Dùng `sqlite3` và các bước nâng cấp đánh số, lưu số bước tron
 ### 8. Chi phí tối đa
 Token đầu vào tính bằng số byte của nội dung cộng phần khung, luôn cao hơn hoặc bằng thực tế với các bộ tách từ thông dụng. Token đầu ra bị giới hạn trong yêu cầu. Kết quả cao hơn thật, nhưng sau lời gọi sẽ chốt lại theo số thật.
 
+OpenRouter có thể chọn nhà cung cấp đắt hơn giá niêm yết, nên mỗi yêu cầu kèm `provider.max_price`. Model tăng giá theo độ dài hoặc theo giờ thì tính theo mức cao nhất. Model có phí theo lần gọi hoặc giá -1 thì coi là không rõ giá.
+
 ### 9. Chưa dùng shadcn/ui
 Settings chỉ cần ô nhập, danh sách, nút và hộp xác nhận, HTML có sẵn đủ và hỗ trợ bàn phím tốt. Một số phần của Radix, nền của shadcn/ui, chèn style lúc chạy, có thể vướng CSP hiện tại. Xem lại ở M4. Chuyển trang bằng `#/settings`, tự viết vài dòng, chưa cần thư viện.
 
@@ -70,9 +72,9 @@ Settings chỉ cần ô nhập, danh sách, nút và hộp xác nhận, HTML có
 | Thư viện | Bản | Ngày | Giấy phép | Để làm gì |
 |---|---|---|---|---|
 | keyring | 25.7.0 | 2025-11-16 | MIT | Đọc, ghi Keychain và Secret Service |
-| httpx | 0.29.0 | 2026-11-26 | BSD-3-Clause | Gọi hãng AI. Đã duyệt ở M0 cho test |
+| httpcore | 1.0.9 | có sẵn trong httpx | BSD-3-Clause | Gọi hãng AI. Thay cho `httpx` trong bảng lúc duyệt; `httpx` vẫn chỉ dùng trong test |
 
-Gói đi kèm của `keyring`: `jaraco.classes`, `jaraco.functools`, `jaraco.context`; trên Linux thêm `SecretStorage`, `jeepney`. Giấy phép của chúng được kiểm tra ở mục 3.1 của `tasks.md`. Giao diện không thêm thư viện.
+Gói đi kèm của `keyring`: `jaraco.classes`, `jaraco.functools`, `jaraco.context`; trên Linux thêm `SecretStorage`, `jeepney`. `SecretStorage` kéo theo `cryptography`, `cffi`, `pycparser`. Đã kiểm tra: tất cả là MIT, BSD hoặc Apache-2.0. `certifi`, đi kèm `httpcore`, là MPL-2.0, dùng nguyên bản nên không ảnh hưởng giấy phép của Pertune. Giao diện không thêm thư viện.
 
 ## Risks / Trade-offs
 
@@ -81,8 +83,8 @@ Gói đi kèm của `keyring`: `jaraco.classes`, `jaraco.functools`, `jaraco.con
 - [`remote_host` của Ollama chưa thử được với model trên mây thật] → Không xác nhận được thì coi là trên mạng.
 - [Nhãn do code gắn, gắn sai thì cổng không biết] → Thiếu nhãn là PRIVATE. Từ M2, nhãn được gắn ngay lúc thu thập.
 - [Hạn mức của Pertune không tính tiền do app khác dùng chung key] → Khuyên dùng key riêng.
-- [Tôi không thử được Gemini và OpenRouter thật vì không được cầm key] → Test bằng máy chủ giả, rồi bạn thử theo hướng dẫn trước khi đóng M1.
+- [Tôi không thử được Gemini và OpenRouter với key đúng] → Đã thử key giả với máy chủ thật: cả hai báo key sai đúng loại. Phần còn lại dùng máy chủ giả, rồi bạn thử theo hướng dẫn trước khi đóng M1.
 
 ## Migration Plan
 
-M0 chưa có dữ liệu, nên không cần chuyển đổi. Làm thành ba PR theo thứ tự trong `tasks.md`, mỗi PR chạy được riêng. Quay lại bản M0 thì thư mục dữ liệu nằm yên, không ảnh hưởng.
+M0 chưa có dữ liệu, nên không cần chuyển đổi. Ban đầu chia ba PR; người dùng yêu cầu làm liền nên gộp thành một. Quay lại bản M0 thì thư mục dữ liệu nằm yên, không ảnh hưởng.

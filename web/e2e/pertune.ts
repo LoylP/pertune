@@ -6,15 +6,15 @@ import { join } from "node:path";
 
 import { test as base } from "@playwright/test";
 
-type Pertune = { url: string; launchUrl: string; dataDir: string };
+type Pertune = { url: string; launchUrl: string; dataDir: string; fakeProvider: string };
 
-/** A real Pertune with its own port and empty data folder, never the user's. */
+/** A real Pertune with pretend AI providers, its own port and empty data folder, never the user's. */
 export const test = base.extend<{ pertune: Pertune }>({
   // eslint-disable-next-line no-empty-pattern -- Playwright requires this form
   pertune: async ({}, provide, testInfo) => {
     const port = 4757 + testInfo.parallelIndex;
     const dataDir = await mkdtemp(join(tmpdir(), "pertune-e2e-"));
-    const app = spawn("../backend/.venv/bin/pertune", {
+    const app = spawn("../backend/.venv/bin/python", ["../backend/tests/demo_app.py"], {
       env: {
         ...process.env,
         PERTUNE_PORT: String(port),
@@ -24,8 +24,8 @@ export const test = base.extend<{ pertune: Pertune }>({
     });
     const stopped = once(app, "exit");
     try {
+      let output = "";
       const launchUrl = await new Promise<string>((resolve, reject) => {
-        let output = "";
         const read = (chunk: Buffer) => {
           output += chunk.toString();
           const link = /^http\S+#code=\S+$/m.exec(output);
@@ -36,7 +36,8 @@ export const test = base.extend<{ pertune: Pertune }>({
         app.on("error", reject);
         app.on("exit", () => reject(new Error(`Pertune stopped early:\n${output}`)));
       });
-      await provide({ url: `http://127.0.0.1:${port}`, launchUrl, dataDir });
+      const fakeProvider = /^fake provider: (\S+)$/m.exec(output)?.[1] ?? "";
+      await provide({ url: `http://127.0.0.1:${port}`, launchUrl, dataDir, fakeProvider });
     } finally {
       app.kill("SIGINT");
       await stopped;
