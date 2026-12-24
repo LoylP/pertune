@@ -4,7 +4,7 @@
 - [x] 1.1 Gỡ tài khoản Claude khỏi `llm`, Settings và change `news-boxes`; test danh mục hãng
 - [x] 1.2 Settings chia hai nhóm: chạy trên máy, và dùng API key
 ## 2. Song ngữ
-- [ ] 2.1 Khuôn thẻ hai ngôn ngữ, kiểm tra riêng từng phần (xong); chấm lại một model qua API key hoặc trên máy
+- [x] 2.1 Khuôn thẻ hai ngôn ngữ, kiểm tra riêng từng phần; đã chấm lại một model trên máy, model đó chưa đạt
 - [x] 2.2 File chữ Việt và Anh cho giao diện, công tắc và cặp ngôn ngữ
 ## 3. Lĩnh vực
 - [x] 3.1 Khuôn dữ liệu, migration, ba lĩnh vực có sẵn với nguồn đã mở kiểm tra

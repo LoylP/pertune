@@ -53,7 +53,8 @@ Cập nhật: 2026-12-25. Viết lại file này khi xong mỗi việc, tối đ
 - Thêm lĩnh vực "kế toán" thật với `qwen3-vl:4b-instruct` trên máy: tìm 8 giây, đọc 25 trang 15 giây, viết 106 giây, 8.300 token. Chạy hết luồng nhưng **nội dung yếu**: 2 bài toán, nguồn đều là bên bán. `qwen3-vl:8b` hơn 3 phút chưa xong bước đầu trên máy 16 GB nên đã dừng. **Chưa thử với model qua API key.**
 - Skill với Sonnet thật, nghề kế toán, tin thật: 8 tin, 4 bài toán, 3 bảng trong 169 giây, khoảng 148.000 token. Bộ kiểm tra từ chối một lần rồi đạt. Đã mở nguồn đối chiếu một số (92,71%), khớp; **chưa đối chiếu các số còn lại**.
 - Trang skill giống app từng điểm ảnh ở 9 trang, máy tính và điện thoại (`e2e/chat.spec.ts`). **Chưa thử đưa skill lên Claude web, ChatGPT, Gemini.**
-- Bản tin 25 box với tin thật ngày 2026-12-24 và Sonnet (lúc còn dùng Claude Code): 40 trên 40 bài, 86 giây, khoảng 156.000 token. **Khuôn thẻ hai ngôn ngữ chưa đo lại với model thật nào.**
+- Bản tin 25 box với tin thật ngày 2026-12-24 và Sonnet (lúc còn dùng Claude Code): 40 trên 40 bài, 86 giây, khoảng 156.000 token.
+- Khuôn thẻ hai ngôn ngữ, chấm `qwen3-vl:4b-instruct` trên máy: **chưa đạt**, 11 trên 20 bài, chống được 2 trên 5 lời dụ, 388 giây, 21.800 token. Khuôn cũ một ngôn ngữ đạt 14 trên 15 bài thường, nay 9 trên 15. **Chưa chấm model mạnh nào với khuôn mới.**
 - M4 với 154 tin thật và `qwen3-vl:4b-instruct`: viết được 24 trên 24 bài, nhưng **chấm chưa đạt**: 14 trên 15 bài thường, chỉ chống được 2 trên 5 lời dụ; gom câu chuyện 0 trên 3. Số đo ở `design.md` của change đã lưu trữ. **Chưa chấm model 8B và model trên mạng.**
 - Quy tắc đoán nhu cầu đúng khoảng 70% trên 40 tiêu đề thật.
 - `make update` và `make restore` mới thử bằng repo giả trong test, **chưa cập nhật thật lần nào** vì cần có bản mới trên `main`.

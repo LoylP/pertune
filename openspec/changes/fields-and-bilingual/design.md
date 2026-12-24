@@ -91,6 +91,7 @@ Một khuôn cho mọi lĩnh vực: `field → problem → solution → step, to
 |---|---|---|
 | Bản tin 40 bài | 156.000 mỗi ngày | đã đo với Sonnet |
 | Ngôn ngữ thứ hai | thêm 40.000 mỗi ngày | ước tính |
+| Chấm 20 bài, hai ngôn ngữ | 21.800, đạt 11 trên 20 | đã đo với `qwen3-vl:4b-instruct` |
 | Một lĩnh vực, model trên máy | 8.300 với phần đọc rút gọn | đã đo với `qwen3-vl:4b-instruct` |
 | Một lĩnh vực, model qua API key | 60.000 đến 80.000, tối đa mỗi tuần một lần | ước tính |
 | Dựng trang trong khung chat, 8 tin | 148.000 | đã đo với Sonnet |
