@@ -1,7 +1,7 @@
 import { type FormEvent, useState } from "react";
 
 import { ai, type Model, type ProviderModels } from "../api/ai";
-import { Button, Check, Field, Problem, Section } from "../ui";
+import { Button, Field, Problem, Section, Switch, TextButton } from "../ui";
 import { explain, matches, modelNote, parseDollars } from "./text";
 import { useAction } from "../useAction";
 
@@ -20,7 +20,7 @@ export function ProviderModelList({ list, pricesAt, changed }: Props) {
   const usesReference = list.models.some((model) => model.price_source === "reference");
   return (
     <Section id="models" title="Model">
-      <p className="mt-1 text-base text-muted">
+      <p className="mt-1 text-sm text-muted">
         Model đang bật và biết giá sẽ có trong mọi chỗ chọn model.
         {usesReference &&
           pricesAt !== null &&
@@ -43,7 +43,7 @@ export function ProviderModelList({ list, pricesAt, changed }: Props) {
       </ul>
       {found.length === 0 && <p className="mt-2 text-base">Không có model nào khớp.</p>}
       {found.length > SHOWN && (
-        <p className="mt-2 text-base text-muted">
+        <p className="mt-2 text-sm text-muted">
           Đang hiện {SHOWN} trên {found.length} model. Gõ thêm để tìm hẹp hơn.
         </p>
       )}
@@ -76,8 +76,8 @@ function Row(props: { providerId: string; model: Model; changed: Props["changed"
   }
 
   return (
-    <li className="border-b border-rule py-2 text-base wrap-anywhere" aria-label={model.name}>
-      <Check
+    <li className="border-b border-rule py-3 wrap-anywhere" aria-label={model.name}>
+      <Switch
         label={model.name}
         checked={model.enabled}
         disabled={busy}
@@ -86,30 +86,28 @@ function Row(props: { providerId: string; model: Model; changed: Props["changed"
           void run(() => ai.switchModel(providerId, { model: model.id, enabled }), () => void changed());
         }}
       />
-      <p className="pl-6 text-muted">
+      <p className="text-sm text-muted">
         {modelNote(model)}
         {canPrice && !pricing && (
           <>
             {" · "}
-            <button
-              type="button"
+            <TextButton
               onClick={() => setPricing(true)}
               aria-label={`${model.price ? "Sửa giá" : "Nhập giá"} của ${model.name}`}
-              className="cursor-pointer text-ink underline underline-offset-4"
             >
               {model.price ? "Sửa giá" : "Nhập giá"}
-            </button>
+            </TextButton>
           </>
         )}
       </p>
       {pricing && (
-        <form onSubmit={savePrice} className="mt-2 pl-6">
-          <p className="text-muted">Tính bằng USD cho một triệu token, theo bảng giá của hãng.</p>
+        <form onSubmit={savePrice} className="mt-3">
+          <p className="text-sm text-muted">Tính bằng USD cho một triệu token, theo bảng giá của hãng.</p>
           <div className="mt-2 grid grid-cols-2 gap-3">
             <Field label="Giá đầu vào" name="input" inputMode="decimal" defaultValue={shown(model.price?.input)} required />
             <Field label="Giá đầu ra" name="output" inputMode="decimal" defaultValue={shown(model.price?.output)} required />
           </div>
-          <div className="mt-2 flex gap-3">
+          <div className="mt-3 flex gap-3">
             <Button type="submit" disabled={busy}>
               Lưu giá
             </Button>

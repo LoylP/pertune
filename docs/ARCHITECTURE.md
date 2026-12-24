@@ -6,7 +6,7 @@ Trạng thái: đã có M0 đến M4. Phần đã chạy được: xem `STATE.md
 | Phần | Chọn | Vì sao |
 |---|---|---|
 | Backend | Python, FastAPI | Các engine muốn tận dụng phần lớn viết bằng Python |
-| Giao diện | React, Vite, TypeScript, Tailwind. Không dùng shadcn/ui, theo [quyết định 0002](decisions/0002-chua-dung-shadcn.md) | Build ra file tĩnh, backend phục vụ luôn. Người dùng chỉ bật một chương trình |
+| Giao diện | React, Vite, TypeScript, Tailwind, phông Be Vietnam Pro nằm sẵn trong app. Không dùng shadcn/ui, theo [quyết định 0002](decisions/0002-chua-dung-shadcn.md) | Build ra file tĩnh, backend phục vụ luôn. Người dùng chỉ bật một chương trình |
 | Dữ liệu | SQLite | Một người dùng, một file, dễ sao lưu |
 | Kiểu dữ liệu | Client TypeScript sinh từ OpenAPI | Hai đầu không lệch nhau |
 | Lấy tin | `feedparser` trong tiến trình riêng, theo [quyết định 0004](decisions/0004-doc-rss-truc-tiep.md) | Không cần Docker, thấy lỗi từng nguồn |
@@ -65,6 +65,11 @@ Không phần nào có đủ ba khả năng: đọc dữ liệu riêng tư, đ�
 - Kết quả AI sai khuôn, có link, có số lạ hoặc không phải tiếng Việt thì bỏ. Link trên thẻ luôn lấy từ CSDL.
 - `store/cards.py` giữ hồ sơ, thẻ và thao tác. Xoá là xoá cả trong phần trống của file CSDL. Bản sao lưu cũ vẫn còn.
 - Bộ chấm model: `cards/write/cases.json`, nội dung hư cấu.
+
+## Giao diện
+- `web/src/theme.css` khai mọi màu, chữ và bo góc; `ui.tsx` có nút, ô nhập, công tắc và khuôn `Panel` của Settings; `Frame.tsx` là điều hướng. Trang mới dùng lại các phần này.
+- Màu của thẻ lấy từ `data-need`. `theme.test.tsx` kiểm tra tương phản ở nền sáng và tối.
+- Không tải phông, biểu tượng hay ảnh từ mạng. Ảnh của bài báo sẽ cho máy chủ của họ biết người dùng đang xem gì.
 
 ## MCP server
 - `store` xuất riêng một file `public.db` chỉ gồm bản ghi PUBLIC. Tiến trình `mcp` mở file này ở chế độ chỉ đọc. Nhờ vậy lỗi lọc trong code MCP cũng không làm lộ dữ liệu riêng tư.

@@ -44,11 +44,11 @@ export function AddProvider({ catalogId, settings, update, state }: Props & { ca
 
   return (
     <>
-      <Link href="#/settings">Settings</Link>
-      <h1 className="mt-4 text-2xl font-semibold">
+      <Link href="#/settings/ai">Tất cả hãng AI</Link>
+      <h2 className="mt-4 text-2xl leading-tight font-extrabold tracking-[-0.025em]">
         {custom ? "Thêm hãng khác" : `Thêm ${entry.name}`}
-      </h1>
-      <p className="mt-2 text-base text-muted">
+      </h2>
+      <p className="mt-2 text-sm text-muted">
         {custom
           ? "Dùng được với mọi nơi tương thích OpenAI, qua HTTPS hoặc trên chính máy này."
           : entry.on_this_machine
@@ -58,7 +58,7 @@ export function AddProvider({ catalogId, settings, update, state }: Props & { ca
       {noKeyStore ? (
         <Problem>{explain("key-store-unavailable")}</Problem>
       ) : (
-        <form onSubmit={(event) => void save(event)} className="mt-6 grid gap-4">
+        <form onSubmit={(event) => void save(event)} className="mt-6 grid max-w-xl gap-4">
           {custom && <Field label="Tên" name="name" maxLength={60} required />}
           {entry.address !== null && (
             <Field
@@ -78,7 +78,7 @@ export function AddProvider({ catalogId, settings, update, state }: Props & { ca
                 autoComplete="off"
                 required={entry.key === "required"}
               />
-              <p className="mt-2 text-base text-muted">
+              <p className="mt-2 text-sm text-muted">
                 {entry.key_url && (
                   <>
                     <Link href={entry.key_url} target="_blank" rel="noreferrer">
@@ -97,7 +97,7 @@ export function AddProvider({ catalogId, settings, update, state }: Props & { ca
             <Button type="submit" disabled={busy}>
               {busy ? "Đang kết nối…" : "Kết nối"}
             </Button>
-            <Link href="#/settings">Thôi</Link>
+            <Link href="#/settings/ai">Thôi</Link>
           </div>
         </form>
       )}

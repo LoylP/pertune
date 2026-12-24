@@ -14,8 +14,12 @@ test("the launch link opens Settings from the keyboard, all on this machine", as
 
   await page.goto(pertune.launchUrl);
   await expect(page.getByRole("heading", { name: "Hôm nay" })).toBeVisible();
-  // Proves the stylesheet was applied, not just served.
-  await expect(page.locator("#root > div")).toHaveCSS("max-width", "576px");
+  // Proves the stylesheet and the font were applied, not just served.
+  await expect(page.getByRole("main")).toHaveCSS("padding-left", "56px");
+  const letters = await page.evaluate(
+    async () => (await document.fonts.load('800 16px "Be Vietnam Pro"', "Hôm nay ẫ")).length,
+  );
+  expect(letters).toBeGreaterThan(0);
   expect(page.url()).not.toContain("code");
 
   for (let link = 0; link < 6; link++) await page.keyboard.press("Tab");
@@ -23,8 +27,12 @@ test("the launch link opens Settings from the keyboard, all on this machine", as
   await page.keyboard.press("Enter");
   await expect(page.getByRole("heading", { name: "Settings" })).toBeVisible();
   await expect(page.getByText(/đang chạy, phiên bản \d+\.\d+\.\d+/)).toBeVisible();
+  const parts = page.getByRole("navigation", { name: "Các mục Settings" });
+  await parts.getByRole("link", { name: "Dữ liệu" }).focus();
+  await page.keyboard.press("Enter");
   await expect(page.getByText(pertune.dataDir)).toBeVisible();
 
+  // The same part is still open.
   await page.reload();
   await expect(page.getByText(pertune.dataDir)).toBeVisible();
 

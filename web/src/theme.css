@@ -1,17 +1,87 @@
 @import "tailwindcss";
+@import "@fontsource/be-vietnam-pro/latin-400.css";
+@import "@fontsource/be-vietnam-pro/latin-ext-400.css";
+@import "@fontsource/be-vietnam-pro/vietnamese-400.css";
+@import "@fontsource/be-vietnam-pro/latin-500.css";
+@import "@fontsource/be-vietnam-pro/latin-ext-500.css";
+@import "@fontsource/be-vietnam-pro/vietnamese-500.css";
+@import "@fontsource/be-vietnam-pro/latin-600.css";
+@import "@fontsource/be-vietnam-pro/latin-ext-600.css";
+@import "@fontsource/be-vietnam-pro/vietnamese-600.css";
+@import "@fontsource/be-vietnam-pro/latin-700.css";
+@import "@fontsource/be-vietnam-pro/latin-ext-700.css";
+@import "@fontsource/be-vietnam-pro/vietnamese-700.css";
+@import "@fontsource/be-vietnam-pro/latin-800.css";
+@import "@fontsource/be-vietnam-pro/latin-ext-800.css";
+@import "@fontsource/be-vietnam-pro/vietnamese-800.css";
 
-/* The one place for colors, type and spacing. */
+/* The one place for colors, type and corners. theme.test.tsx checks the contrast. */
 @theme {
   --color-*: initial;
-  --color-paper: light-dark(#f7f4ec, #1b1a17);
-  --color-ink: light-dark(#23211c, #ece7db);
-  --color-muted: light-dark(#5f5a4e, #aea795);
-  --color-rule: light-dark(#d6cfbf, #3b382f);
-  --color-field: light-dark(#8a8372, #7d7665);
-  --color-alert: light-dark(#9a2f16, #f0a184);
+  --color-white: #ffffff;
+  --color-black: #000000;
+  --color-paper: light-dark(#ffffff, #121417);
+  --color-ink: light-dark(#14171c, #eceef1);
+  --color-muted: light-dark(#5b616b, #a3a9b3);
+  --color-soft: light-dark(#f3f4f6, #1c1f24);
+  --color-rule: light-dark(#e1e4e8, #2c3037);
+  --color-field: light-dark(#858b95, #7c838e);
+  --color-alert: light-dark(#c42d1a, #ff9a85);
+  --color-good: light-dark(#0a6b4b, #74d8ae);
 
-  --font-sans: system-ui, sans-serif;
-  --container-column: 36rem;
+  --font-sans: "Be Vietnam Pro", system-ui, sans-serif;
+  --radius-card: 1.125rem;
+}
+
+/* Set by data-need on a card: a color for text, and a deep one that carries white text. */
+@theme inline {
+  --color-need: var(--need);
+  --color-need-deep: var(--need-deep);
+  --color-need-tint: light-dark(
+    color-mix(in srgb, var(--need) 8%, var(--color-paper)),
+    color-mix(in srgb, var(--need) 12%, var(--color-paper))
+  );
+  --color-alert-tint: light-dark(
+    color-mix(in srgb, var(--color-alert) 8%, var(--color-paper)),
+    color-mix(in srgb, var(--color-alert) 12%, var(--color-paper))
+  );
+  --color-good-tint: light-dark(
+    color-mix(in srgb, var(--color-good) 8%, var(--color-paper)),
+    color-mix(in srgb, var(--color-good) 12%, var(--color-paper))
+  );
+}
+
+[data-need="update"] {
+  --need-deep: #c42d1a;
+  --need: light-dark(#c42d1a, #ff9a85);
+}
+[data-need="engage"] {
+  --need-deep: #a24e00;
+  --need: light-dark(#a24e00, #ffb066);
+}
+[data-need="educate"] {
+  --need-deep: #1d54c0;
+  --need: light-dark(#1d54c0, #9dbbff);
+}
+[data-need="perspective"] {
+  --need-deep: #842c68;
+  --need: light-dark(#842c68, #f0a3d3);
+}
+[data-need="help"] {
+  --need-deep: #0a6b4b;
+  --need: light-dark(#0a6b4b, #74d8ae);
+}
+[data-need="inspire"] {
+  --need-deep: #7a5c00;
+  --need: light-dark(#7a5c00, #e8c658);
+}
+[data-need="connect"] {
+  --need-deep: #0a6474;
+  --need: light-dark(#0a6474, #7cd3e3);
+}
+[data-need="divert"] {
+  --need-deep: #b02a64;
+  --need: light-dark(#b02a64, #ff9fc4);
 }
 
 :root {
@@ -19,10 +89,20 @@
 }
 
 body {
-  @apply bg-paper font-sans text-ink;
+  @apply bg-paper font-sans leading-normal text-ink antialiased;
+}
+
+h1,
+h2,
+h3 {
+  text-wrap: balance;
+}
+
+main :is(p, dd) {
+  max-width: 72ch;
 }
 
 :focus-visible {
   outline: 2px solid currentColor;
-  outline-offset: 3px;
+  outline-offset: 2px;
 }

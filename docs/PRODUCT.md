@@ -74,7 +74,7 @@ Chọn hãng hoặc Tuỳ chỉnh, nhập URL và key, kiểm tra kết nối, t
 3. Bằng plugin: engine mới theo một khuôn chung, không đụng lõi.
 
 ## Giao diện
-- Cảm giác một tờ báo sáng của riêng bạn, không phải dashboard. Dễ đọc, có điểm kết thúc, ít màu, không biểu đồ trang trí.
+- Cảm giác một tờ báo sáng của riêng bạn, không phải dashboard. Dễ đọc, có điểm kết thúc, không biểu đồ trang trí. Màu chỉ để phân biệt loại nhu cầu, luôn kèm tên.
 - Thiết kế phải tránh kiểu giao diện AI rập khuôn. Màu, chữ, khoảng cách khai báo một chỗ.
 - Phông chữ hiển thị đủ dấu tiếng Việt. Đạt WCAG 2.2 mức AA, dùng được bằng bàn phím.
 - Câu chữ nói rõ app biết gì, đoán gì.

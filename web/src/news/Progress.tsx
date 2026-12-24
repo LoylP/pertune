@@ -20,7 +20,7 @@ export function Progress(props: { id: Pipeline["id"]; state: PipelinesState; act
               : "Chưa tải lần nào."}
         </p>
         {/* Not disabled while running: that would throw away the keyboard focus. */}
-        <Button onClick={() => void state.run(id)} aria-disabled={pipeline.running}>
+        <Button primary onClick={() => void state.run(id)} aria-disabled={pipeline.running}>
           {action}
         </Button>
       </div>

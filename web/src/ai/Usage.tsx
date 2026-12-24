@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 
 import { ai, type AiSettings, type Call, type UsageLine, type UsageReport } from "../api/ai";
 import { NoSession } from "../NoSession";
-import { Problem, Section } from "../ui";
+import { Link, Problem, Section, Select, Title } from "../ui";
 import { dollars, explain, monthName, outcome, PURPOSE_NAMES } from "./text";
 
 type Loaded = { report: UsageReport; settings: AiSettings; calls: Call[] };
@@ -30,7 +30,7 @@ export function Usage() {
 
   return (
     <>
-      <h1 className="text-2xl font-semibold">Mức dùng AI</h1>
+      <Title>Mức dùng AI</Title>
       {problem === "no-session" ? (
         <NoSession />
       ) : (
@@ -46,40 +46,37 @@ export function Usage() {
 
 function Report({ report, settings, calls, choose }: Loaded & { choose: (month: string) => void }) {
   const { lines } = report;
-  const total = add(lines);
+  const total = lines.length > 0 ? add(lines) : null;
   const thisMonth = report.month === report.months[0];
 
   return (
     <>
-      <label className="mt-4 block text-base">
-        Tháng
-        <select
+      <div className="mt-5 max-w-60">
+        <Select
+          label="Tháng"
           value={report.month}
           onChange={(event) => choose(event.target.value)}
-          className="ml-2 rounded border border-field bg-paper px-3 py-1"
         >
           {report.months.map((month) => (
             <option key={month} value={month}>
               {monthName(month)}
             </option>
           ))}
-        </select>
-      </label>
+        </Select>
+      </div>
 
-      {lines.length === 0 ? (
+      {total === null ? (
         <p className="mt-6">Tháng này chưa gọi AI lần nào.</p>
       ) : (
         <>
-          <p className="mt-6">
+          <p className="mt-6 text-lg">
             <strong>{cost(total)}</strong> cho {count(total.calls)} lần gọi, gồm{" "}
             {count(total.input_tokens)} token vào và {count(total.output_tokens)} token ra.
           </p>
           {thisMonth && (
-            <p className="mt-1 text-base text-muted">
+            <p className="mt-1 text-sm text-muted">
               Hạn mức tháng là {dollars(settings.monthly_limit)}. Đổi trong{" "}
-              <a href="#/settings" className="underline underline-offset-4">
-                Settings
-              </a>
+              <Link href="#/settings/ai">Settings</Link>
               .
             </p>
           )}
@@ -91,7 +88,7 @@ function Report({ report, settings, calls, choose }: Loaded & { choose: (month: 
               name={(line) => (
                 <>
                   {line.model}
-                  <span className="block text-muted">{line.provider_name}</span>
+                  <span className="block text-sm font-normal text-muted">{line.provider_name}</span>
                 </>
               )}
             />
@@ -102,7 +99,7 @@ function Report({ report, settings, calls, choose }: Loaded & { choose: (month: 
               rows={group(lines, (line) => line.purpose)}
               name={(line) => PURPOSE_NAMES[line.purpose]}
             />
-            <p className="mt-2 text-base text-muted">
+            <p className="mt-2 text-sm text-muted">
               Việc nào không có ở đây thì không dùng AI.
             </p>
           </Section>
@@ -124,7 +121,7 @@ function Notes({ total }: { total: UsageLine }) {
   ].filter((note) => note !== false);
   if (notes.length === 0) return null;
   return (
-    <ul className="mt-3 text-base text-muted">
+    <ul className="mt-3 text-sm text-muted">
       {notes.map((note) => (
         <li key={note}>{note}</li>
       ))}
@@ -137,11 +134,11 @@ function Table(props: {
   rows: UsageLine[];
   name: (line: UsageLine) => React.ReactNode;
 }) {
-  const number = "py-2 pl-3 text-right align-top tabular-nums";
+  const number = "py-3 pl-3 text-right align-top tabular-nums";
   return (
     <div className="mt-2 overflow-x-auto" tabIndex={0} role="group" aria-label={`Bảng theo ${props.first.toLowerCase()}`}>
-      <table className="w-full text-base">
-        <thead className="border-b border-ink">
+      <table className="w-full">
+        <thead className="border-b border-rule text-sm text-muted">
           <tr>
             <th className="py-2 text-left font-medium">{props.first}</th>
             <th className={`${number} font-medium`}>Lần gọi</th>
@@ -153,7 +150,7 @@ function Table(props: {
         <tbody>
           {props.rows.map((line) => (
             <tr key={`${line.provider_name} ${line.model} ${line.purpose}`} className="border-b border-rule">
-              <th scope="row" className="min-w-32 py-2 text-left align-top font-normal wrap-anywhere">
+              <th scope="row" className="min-w-32 py-3 text-left align-top font-semibold wrap-anywhere">
                 {props.name(line)}
               </th>
               <td className={number}>{count(line.calls)}</td>
@@ -171,15 +168,15 @@ function Table(props: {
 function Log({ calls }: { calls: Call[] }) {
   return (
     <Section id="log" title="Các lần gọi gần nhất">
-      <p className="mt-2 text-base text-muted">
+      <p className="mt-2 text-sm text-muted">
         Tối đa 20 lần. Pertune không lưu câu hỏi và câu trả lời.
       </p>
       {calls.length === 0 && <p className="mt-2">Chưa có lần nào.</p>}
-      <ul className="mt-2 text-base">
+      <ul className="mt-2">
         {calls.map((call, index) => (
           <li key={index} className="border-b border-rule py-2 wrap-anywhere">
             <span className={call.outcome === "ok" ? "" : "text-alert"}>{outcome(call.outcome)}</span>
-            <span className="block text-muted">
+            <span className="block text-sm text-muted">
               {new Date(call.started_at).toLocaleString("vi-VN")} · {PURPOSE_NAMES[call.purpose]} ·{" "}
               {call.provider_name} · {call.model} · {cost(call)}
             </span>

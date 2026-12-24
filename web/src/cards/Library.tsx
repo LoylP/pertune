@@ -3,8 +3,8 @@ import { useCallback, useEffect, useState } from "react";
 import { type Card, cards, type Library as LibraryData, type Story } from "../api/cards";
 import { explain, moment } from "../news/text";
 import { NoSession } from "../NoSession";
-import { Link, Problem, Section } from "../ui";
-import { CardItem } from "./CardItem";
+import { Link, Problem, Section, Title } from "../ui";
+import { CARD_GRID, CardItem } from "./CardItem";
 
 const DAY = { weekday: "long", day: "numeric", month: "numeric" } as const;
 
@@ -32,7 +32,7 @@ export function Library() {
 
   return (
     <>
-      <h1 className="text-2xl font-semibold">Kho</h1>
+      <Title>Kho</Title>
       {problem === "no-session" ? (
         <NoSession />
       ) : (
@@ -48,7 +48,7 @@ export function Library() {
             {library.followed.length === 0 && (
               <p className="mt-2">Chưa có thẻ nào. Bấm Theo dõi trên một thẻ để giữ nó ở đây.</p>
             )}
-            <ul>
+            <ul className={`${CARD_GRID} mt-4`}>
               {library.followed.map((card) => (
                 <CardItem key={card.id} card={card} update={update} />
               ))}
@@ -58,10 +58,10 @@ export function Library() {
             {library.earlier.length === 0 && <p className="mt-2">Chưa có thẻ của ngày nào khác.</p>}
             {[...Map.groupBy(library.earlier, (card) => card.day)].map(([day, list]) => (
               <details key={day} className="mt-3 border-b border-rule pb-3">
-                <summary className="cursor-pointer">
+                <summary className="cursor-pointer font-semibold">
                   {new Date(`${day}T12:00:00`).toLocaleDateString("vi-VN", DAY)}, {list.length} thẻ
                 </summary>
-                <ul>
+                <ul className={`${CARD_GRID} mt-4`}>
                   {list.map((card) => (
                     <CardItem key={card.id} card={card} update={update} />
                   ))}
@@ -78,7 +78,7 @@ export function Library() {
 function Week({ week }: { week: LibraryData["week"] }) {
   if (week.shown === 0) return null;
   return (
-    <p className="mt-2 text-base text-muted">
+    <p className="mt-2 text-sm text-muted">
       7 ngày qua: bạn dùng thẻ trong {week.days} ngày, mở {week.opened} trên {week.shown} thẻ, giao{" "}
       {week.briefed} việc.
     </p>
@@ -90,7 +90,7 @@ function Stories({ library }: { library: LibraryData }) {
     return (
       <>
         {library.stories_at && (
-          <p className="mt-1 text-base text-muted">
+          <p className="mt-1 text-sm text-muted">
             AI gom từ tin công khai lúc {moment(library.stories_at)}, có thể sai.
           </p>
         )}
@@ -105,7 +105,7 @@ function Stories({ library }: { library: LibraryData }) {
       {library.stories_on
         ? "Chưa thấy ý nào được ít nhất 3 bài từ 2 nguồn cùng bàn."
         : "Gom nhiều bài cùng bàn một ý là việc cần AI, hiện đang tắt. "}
-      {!library.stories_on && <Link href="#/settings">Bật trong Settings, mục Việc dùng AI</Link>}
+      {!library.stories_on && <Link href="#/settings/ai">Bật trong Settings, mục Việc dùng AI</Link>}
     </p>
   );
 }
@@ -115,7 +115,7 @@ const KINDS = { view: "Ý kiến", evidence: "Bằng chứng", counter: "Ý ngư
 function StoryItem({ story }: { story: Story }) {
   return (
     <article className="mt-6 border-b border-rule pb-6 wrap-anywhere">
-      <h3 className="text-lg font-semibold">{story.idea}</h3>
+      <h3 className="text-2xl leading-tight font-extrabold tracking-[-0.025em]">{story.idea}</h3>
       {(["view", "evidence", "counter"] as const).map((kind) => {
         const claims = story.claims.filter((claim) => claim.kind === kind);
         if (claims.length === 0) {
@@ -126,9 +126,9 @@ function StoryItem({ story }: { story: Story }) {
           ) : null;
         }
         return (
-          <div key={kind} className="mt-3 text-base">
-            <h4 className="font-semibold">{KINDS[kind]}</h4>
-            <ul className="mt-1 grid gap-2">
+          <div key={kind} className="mt-4 grid gap-x-6 gap-y-1 @xl:grid-cols-[7rem_minmax(0,1fr)]">
+            <h4 className="font-bold">{KINDS[kind]}</h4>
+            <ul className="grid gap-2">
               {claims.map((claim) => {
                 const from = story.articles[claim.article];
                 return (

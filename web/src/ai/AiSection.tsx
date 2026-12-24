@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 
 import { ai, type AiSettings } from "../api/ai";
-import { Button, Check, Field, Link, Problem, Section } from "../ui";
+import { Button, Field, Link, Panel, Problem, Switch } from "../ui";
 import { AddProvider } from "./AddProvider";
 import { ModelSection } from "./ModelSection";
 import { ProviderPage } from "./ProviderPage";
@@ -55,37 +55,38 @@ export function AiSection({ address, lost }: { address: string; lost: () => void
   return (
     <>
       {state.problem && <Problem>{explain(state.problem)}</Problem>}
-      <Switch {...props} />
+      <Allow {...props} />
+      <WritingSection {...props} />
       <Providers {...props} />
       <ModelSection {...props} onCall={() => void refresh()} />
-      <WritingSection {...props} />
       <Limit {...props} />
     </>
   );
 }
 
-function Switch({ settings, update }: Props) {
+function Allow({ settings, update }: Props) {
   const { busy, problem, run } = useAction();
   return (
-    <Section id="ai" title="AI">
-      <div className="mt-2">
-        <Check
-          label="Cho phép Pertune gọi AI"
-          checked={settings.enabled}
-          disabled={busy}
-          onChange={(event) => {
-            const enabled = event.target.checked;
-            void run(() => ai.change({ enabled }), update);
-          }}
-        />
-      </div>
-      <p className="mt-2 text-base text-muted">
-        AI chỉ dùng cho viết thẻ và gom câu chuyện, khi bạn bật ở dưới, cùng nút Thử model và Chấm
-        model. Dữ liệu riêng tư của bạn không bao giờ được gửi
-        cho AI, kể cả AI chạy trên máy này.
+    <Panel
+      id="ai"
+      title="Dùng AI"
+      note="Dữ liệu riêng tư của bạn không bao giờ được gửi cho AI, kể cả AI chạy trên máy này."
+    >
+      <Switch
+        label="Cho phép Pertune gọi AI"
+        checked={settings.enabled}
+        disabled={busy}
+        onChange={(event) => {
+          const enabled = event.target.checked;
+          void run(() => ai.change({ enabled }), update);
+        }}
+      />
+      <p className="mt-2 text-sm text-muted">
+        Chỉ dùng cho viết thẻ và gom câu chuyện, khi bạn bật ở dưới, cùng nút Thử model và Chấm
+        model.
       </p>
       {problem && <Problem>{explain(problem)}</Problem>}
-    </Section>
+    </Panel>
   );
 }
 
@@ -101,17 +102,20 @@ function Limit({ settings, update }: Props) {
   }
 
   return (
-    <Section id="limit" title="Hạn mức tháng">
-      <p className="mt-2">
+    <Panel
+      id="limit"
+      title="Hạn mức tháng"
+      note={
+        settings.monthly_limit === 0
+          ? "Ở mức 0, chỉ model miễn phí hoặc chạy trên máy dùng được."
+          : "Giá tham khảo có thể sai, nên hãy đặt thêm hạn mức ở trang của hãng."
+      }
+    >
+      <p>
         Tháng này đã dùng {dollars(settings.spent)} trên {dollars(settings.monthly_limit)}.{" "}
         <Link href="#/usage">Xem chi tiết</Link>
       </p>
-      <p className="mt-1 text-base text-muted">
-        {settings.monthly_limit === 0
-          ? "Ở mức 0, chỉ model miễn phí hoặc chạy trên máy dùng được."
-          : "Giá tham khảo có thể sai, nên hãy đặt thêm hạn mức ở trang của hãng."}
-      </p>
-      <form onSubmit={save} className="mt-3 flex items-end gap-3">
+      <form onSubmit={save} className="mt-4 flex items-end gap-3">
         <Field
           key={settings.monthly_limit}
           label="Hạn mức mới, tính bằng USD"
@@ -126,6 +130,6 @@ function Limit({ settings, update }: Props) {
       </form>
       {invalid && <Problem>Hạn mức phải là một số, ví dụ 5 hoặc 2,5.</Problem>}
       {problem && <Problem>{explain(problem)}</Problem>}
-    </Section>
+    </Panel>
   );
 }

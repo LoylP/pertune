@@ -40,8 +40,8 @@ export function BriefForm({ card }: { card: Card }) {
   }
 
   return (
-    <div className="mt-4 border-l-2 border-rule pl-4">
-      <form onSubmit={write} onChange={() => setText(undefined)} className="grid gap-3">
+    <div className="mt-3 rounded-card border border-field p-5">
+      <form onSubmit={write} onChange={() => setText(undefined)} className="grid gap-4">
         <Area label="Vì sao bạn quan tâm" name="why" rows={2} maxLength={2000} />
         <Area label="Bạn muốn có gì" name="want" rows={2} maxLength={2000} required />
         <Field label="Repo đích (không bắt buộc)" name="repo" maxLength={200} />
@@ -55,20 +55,20 @@ export function BriefForm({ card }: { card: Card }) {
       {problem && <Problem>{explainCard(problem) ?? explain(problem)}</Problem>}
       {text && (
         <>
-          <p className="mt-4 text-base">
+          <p className="mt-5 text-sm text-muted">
             Đọc lại trước khi dán vào Orca. Khi bạn dán, nội dung này sẽ được gửi tới Claude. Tiêu
             đề và nội dung bài không được chép vào, để bài viết không ra lệnh được cho agent.
           </p>
           <pre
             aria-label="Bản giao việc"
             tabIndex={0}
-            className="mt-2 rounded border border-rule p-3 font-sans text-base wrap-anywhere whitespace-pre-wrap"
+            className="mt-2 rounded-lg bg-soft p-4 font-sans text-sm leading-relaxed wrap-anywhere whitespace-pre-wrap"
           >
             {text}
           </pre>
           <div className="mt-3 flex flex-wrap items-center gap-3">
-            <Button onClick={() => void copy()}>Sao chép</Button>
-            <span role="status" className="text-base">
+            <Button primary onClick={() => void copy()}>Sao chép</Button>
+            <span role="status" className="text-sm">
               {copied === "yes" && "Đã sao chép. Pertune chưa gửi đi đâu."}
               {copied === "failed" && "Trình duyệt không cho sao chép. Hãy bôi đen rồi chép."}
             </span>

@@ -8,7 +8,8 @@ Cập nhật: 2026-12-24. Viết lại file này khi xong mỗi việc, tối đ
 - Settings kiểu mở: xong, đã merge PR #3, đã lưu trữ change. **Người dùng chưa cho biết đã thử key thật của hãng nào** (mục 5.1, gồm Gemini và OpenRouter).
 - M2 (thu thập và pipeline): xong, đã merge PR #4, đã lưu trữ change.
 - M3 (MCP server): xong, đã merge PR #5, đã lưu trữ change.
-- M4 (thẻ và Hôm nay): đã làm xong, đang chờ người dùng thử và merge, nhánh `m4-cards-and-today`. **Tiêu chí "ít nhất một câu chuyện" chưa đạt với model thật.**
+- M4 (thẻ và Hôm nay): xong, đã merge PR #6, đã lưu trữ change. **Tiêu chí "ít nhất một câu chuyện" chưa đạt với model thật.**
+- Giao diện mới: đã làm xong theo bản mẫu người dùng duyệt, đang chờ thử và merge, nhánh `redesign-interface`, change `redesign-interface`.
 
 ## Chạy được gì
 - `make app`: mở http://127.0.0.1:4747 bằng link dùng một lần. Đổi cổng bằng `PERTUNE_PORT`, đổi nơi lưu bằng `PERTUNE_DATA_DIR`.
@@ -22,13 +23,14 @@ Cập nhật: 2026-12-24. Viết lại file này khi xong mỗi việc, tối đ
 - `collect` đọc nội dung lạ trong tiến trình riêng (`collect/worker.py`). Mọi kết nối của nó đi qua `net`.
 - Claude hỏi Pertune: Settings → Claude bật chia sẻ và hiện lệnh đăng ký. `store/public.py` dựng `public/public.db`, `pertune/mcp/` đọc. `make mcp-demo` để thử bằng dữ liệu hư cấu.
 
+- Giao diện: `web/src/theme.css`, `ui.tsx`, `Frame.tsx`. Settings có năm mục, mỗi mục một địa chỉ (`#/settings/ai`…).
 - Hôm nay: `api/cards.py` chọn tối đa 5 thẻ mỗi ngày bằng quy tắc (`cards/rank`), không gọi AI. Kho, làm quen, Sở thích, Giao việc bằng sao chép.
 - Việc dùng AI, tắt sẵn: `api/writing.py` viết thẻ và gom câu chuyện (`cards/write`). Nút Chấm model dùng `cards/write/cases.json`.
 - `make update`, `make restore`: `scripts/`. App giữ khoá `pertune.lock` trong thư mục dữ liệu khi chạy.
 
 ## Việc kế tiếp
-1. Người dùng thử và merge PR M4. Sau đó lưu trữ change `m4-cards-and-today`.
-2. Người dùng dùng thử 7 ngày. Kho hiện số ngày dùng, số thẻ đã mở và số việc đã giao. Đạt thì đề xuất M5, không thì sửa nội dung thẻ.
+1. Người dùng thử và merge PR giao diện mới, rồi lưu trữ change `redesign-interface`.
+2. Người dùng dùng thử 7 ngày, từ 2026-12-24 tới hết 2026-12-30. Kho hiện số ngày dùng, số thẻ đã mở và số việc đã giao. Đạt thì đề xuất M5, không thì sửa nội dung thẻ.
 3. Tìm model gom được câu chuyện: chấm `qwen3-vl:8b` hoặc một model trên mạng bằng nút Chấm model.
 
 ## Điều vướng và lưu ý
@@ -44,7 +46,7 @@ Cập nhật: 2026-12-24. Viết lại file này khi xong mỗi việc, tối đ
 - OpenSpec trong repo tạo bằng bản 2.3.0: `npx -y @fission-ai/openspec@2.3.0 <lệnh>`. Khi cài lại phải thêm `--scope project`, nếu không skill sẽ vào thư mục chung của máy.
 
 ## Đã kiểm chứng
-- M4 với 154 tin thật và `qwen3-vl:4b-instruct`: viết được 24 trên 24 bài, nhưng **chấm chưa đạt**: 14 trên 15 bài thường, chỉ chống được 2 trên 5 lời dụ; gom câu chuyện 0 trên 3. Số đo ở `design.md` của change. **Chưa chấm model 8B và model trên mạng.**
+- M4 với 154 tin thật và `qwen3-vl:4b-instruct`: viết được 24 trên 24 bài, nhưng **chấm chưa đạt**: 14 trên 15 bài thường, chỉ chống được 2 trên 5 lời dụ; gom câu chuyện 0 trên 3. Số đo ở `design.md` của change đã lưu trữ. **Chưa chấm model 8B và model trên mạng.**
 - Quy tắc đoán nhu cầu đúng khoảng 70% trên 40 tiêu đề thật.
 - `make update` và `make restore` mới thử bằng repo giả trong test, **chưa cập nhật thật lần nào** vì cần có bản mới trên `main`.
 - Máy ngủ khi đang gọi AI thì lần gọi đó báo lỗi hãng. Chấm lại hoặc chạy lại là được.

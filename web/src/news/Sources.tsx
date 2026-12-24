@@ -1,8 +1,9 @@
 import { type FormEvent, useEffect, useState } from "react";
 
 import { type Found, type FoundFeed, news, type Source } from "../api/news";
-import { Button, Check, Field, Link, Problem, Section } from "../ui";
+import { Button, Field, Panel, Problem, Switch, TextButton } from "../ui";
 import { useAction } from "../useAction";
+import { PipelineSummary } from "./PipelineSummary";
 import { explain } from "./text";
 
 type Update = (sources: Source[]) => void;
@@ -22,8 +23,7 @@ export function SourcesPage() {
   const known = sources?.filter((source) => !source.own) ?? [];
   return (
     <>
-      <Link href="#/settings">Settings</Link>
-      <h1 className="mt-4 text-2xl font-semibold">Nguồn tin</h1>
+      <PipelineSummary />
       {problem && <Problem>{explain(problem)}</Problem>}
       {sources && (
         <>
@@ -48,8 +48,12 @@ function AddSource({ sources, update }: { sources: Source[]; update: Update }) {
   }
 
   return (
-    <Section id="add" title="Thêm nguồn">
-      <form onSubmit={find} className="mt-2">
+    <Panel
+      id="add"
+      title="Thêm nguồn"
+      note="Trang đó sẽ thấy địa chỉ mạng của máy bạn, như khi bạn mở bằng trình duyệt. Đừng dán link RSS riêng có mã bí mật."
+    >
+      <form onSubmit={find}>
         <Field
           label="Địa chỉ trang web, RSS hoặc repo GitHub"
           name="address"
@@ -58,10 +62,6 @@ function AddSource({ sources, update }: { sources: Source[]; update: Update }) {
           spellCheck={false}
           required
         />
-        <p className="mt-2 text-base text-muted">
-          Trang đó sẽ thấy địa chỉ mạng của máy bạn, như khi bạn mở bằng trình duyệt. Đừng dán link
-          RSS riêng có mã bí mật.
-        </p>
         <div className="mt-3">
           <Button type="submit" disabled={busy}>
             {busy ? "Đang tìm…" : "Tìm nguồn"}
@@ -78,7 +78,7 @@ function AddSource({ sources, update }: { sources: Source[]; update: Update }) {
           update={update}
         />
       ))}
-    </Section>
+    </Panel>
   );
 }
 
@@ -93,7 +93,7 @@ function Preview({ feed, known, update }: { feed: FoundFeed; known: boolean; upd
   }
 
   return (
-    <section aria-label={feed.title || host} className="mt-6 border-l-2 border-ink pl-4 text-base">
+    <section aria-label={feed.title || host} className="mt-5 rounded-card bg-soft p-5">
       <p className="font-semibold wrap-anywhere">{feed.title || host}</p>
       <p className="wrap-anywhere text-muted">{feed.url}</p>
       {feed.newest.length === 0 ? (
@@ -132,13 +132,17 @@ function Preview({ feed, known, update }: { feed: FoundFeed; known: boolean; upd
 
 function List(props: { id: string; title: string; sources: Source[]; update: Update }) {
   return (
-    <Section id={props.id} title={props.title}>
-      <ul className="mt-2" aria-label={props.title}>
+    <Panel
+      id={props.id}
+      title={props.title}
+      note={`${props.sources.filter((source) => source.enabled).length} trên ${props.sources.length} nguồn đang bật.`}
+    >
+      <ul aria-label={props.title}>
         {props.sources.map((source) => (
           <Row key={source.id} source={source} update={props.update} />
         ))}
       </ul>
-    </Section>
+    </Panel>
   );
 }
 
@@ -162,39 +166,37 @@ function Row({ source, update }: { source: Source; update: Update }) {
   }
 
   return (
-    <li className="border-b border-rule py-3 text-base wrap-anywhere" aria-label={source.name}>
-      <div className="flex items-baseline justify-between gap-4">
-        <Check
-          label={source.name}
-          checked={source.enabled}
-          disabled={busy}
-          onChange={(event) => {
-            const enabled = event.target.checked;
-            void run(() => news.changeSource(source.id, { enabled }), update);
-          }}
-        />
-        <span className="flex shrink-0 gap-3">
-          <TextButton onClick={() => setOpen(open === "words" ? undefined : "words")} aria-expanded={open === "words"}>
-            Từ khoá
-          </TextButton>
-          {source.own && (
-            <TextButton onClick={() => setOpen(open === "delete" ? undefined : "delete")} aria-expanded={open === "delete"}>
-              Xoá
-            </TextButton>
-          )}
-        </span>
-      </div>
-      <p className="pl-6 text-muted">
+    <li className="border-b border-rule py-3 wrap-anywhere first:pt-0" aria-label={source.name}>
+      <Switch
+        label={source.name}
+        checked={source.enabled}
+        disabled={busy}
+        onChange={(event) => {
+          const enabled = event.target.checked;
+          void run(() => news.changeSource(source.id, { enabled }), update);
+        }}
+      />
+      <p className="text-sm text-muted">
         {source.kind === "feed" ? source.url.replace("https://", "") : "news.ycombinator.com"}
       </p>
       {source.words.length > 0 && open !== "words" && (
-        <p className="line-clamp-1 pl-6 text-muted">Chỉ lấy tin có: {source.words.join(", ")}</p>
+        <p className="line-clamp-1 text-sm text-muted">Chỉ lấy tin có: {source.words.join(", ")}</p>
       )}
       {source.enabled && source.problem && (
-        <p className="pl-6 text-alert">{explain(source.problem)}</p>
+        <p className="text-sm text-alert">{explain(source.problem)}</p>
       )}
+      <p className="mt-1 flex gap-4 text-sm">
+        <TextButton onClick={() => setOpen(open === "words" ? undefined : "words")} aria-expanded={open === "words"}>
+          Từ khoá
+        </TextButton>
+        {source.own && (
+          <TextButton onClick={() => setOpen(open === "delete" ? undefined : "delete")} aria-expanded={open === "delete"}>
+            Xoá
+          </TextButton>
+        )}
+      </p>
       {open === "words" && (
-        <form onSubmit={saveWords} className="mt-2 pl-6">
+        <form onSubmit={saveWords} className="mt-3">
           <Field
             label="Chỉ lấy tin có một trong các từ này, cách nhau bằng dấu phẩy. Để trống là lấy hết"
             name="words"
@@ -210,7 +212,7 @@ function Row({ source, update }: { source: Source; update: Update }) {
         </form>
       )}
       {open === "delete" && (
-        <div className="mt-2 flex flex-wrap items-center gap-3 pl-6">
+        <div className="mt-2 flex flex-wrap items-center gap-3">
           Xoá nguồn này và tin chỉ có ở nguồn này?
           <Button
             disabled={busy}
@@ -223,11 +225,5 @@ function Row({ source, update }: { source: Source; update: Update }) {
       )}
       {problem && <Problem>{explain(problem)}</Problem>}
     </li>
-  );
-}
-
-function TextButton(props: React.ComponentProps<"button">) {
-  return (
-    <button type="button" {...props} className="cursor-pointer underline underline-offset-4" />
   );
 }

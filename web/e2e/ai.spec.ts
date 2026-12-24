@@ -7,11 +7,12 @@ const KEY = "good-key-7f3a";
 async function openSettings(page: Page, launchUrl: string) {
   await page.goto(launchUrl);
   await page.getByRole("navigation").getByRole("link", { name: "Settings" }).click();
+  await backToSettings(page);
   await expect(page.getByRole("heading", { name: "Hãng AI" })).toBeVisible();
 }
 
 const backToSettings = (page: Page) =>
-  page.getByRole("main").getByRole("link", { name: "Settings", exact: true }).click();
+  page.getByRole("navigation", { name: "Các mục Settings" }).getByRole("link", { name: "AI" }).click();
 
 async function add(page: Page, name: string, key?: string) {
   await page.getByRole("list", { name: "Thêm hãng" }).getByRole("link", { name, exact: true }).click();

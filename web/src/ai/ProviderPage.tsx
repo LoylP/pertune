@@ -1,7 +1,7 @@
 import { useState, type FormEvent } from "react";
 
 import { ai, type Provider } from "../api/ai";
-import { Button, Check, Field, Link, Problem, Section } from "../ui";
+import { Button, Check, Field, Link, Problem, Section, Switch } from "../ui";
 import type { Props } from "./AiSection";
 import { ProviderModelList } from "./ProviderModelList";
 import { explain } from "./text";
@@ -15,7 +15,7 @@ export function ProviderPage({ providerId, ...props }: Props & { providerId: str
   if (!provider) {
     return (
       <p>
-        Hãng này không còn nữa. <Link href="#/settings">Về Settings</Link>
+        Hãng này không còn nữa. <Link href="#/settings/ai">Về mục AI</Link>
       </p>
     );
   }
@@ -30,10 +30,10 @@ export function ProviderPage({ providerId, ...props }: Props & { providerId: str
 
   return (
     <>
-      <Link href="#/settings">Settings</Link>
-      <div className="mt-4 flex items-baseline justify-between gap-4">
-        <h1 className="text-2xl font-semibold wrap-anywhere">{provider.name}</h1>
-        <Check
+      <Link href="#/settings/ai">Tất cả hãng AI</Link>
+      <div className="mt-4 flex items-center justify-between gap-4">
+        <h2 className="text-2xl leading-tight font-extrabold tracking-[-0.025em] wrap-anywhere">{provider.name}</h2>
+        <Switch
           label="Bật"
           checked={provider.enabled}
           disabled={busy}
@@ -43,9 +43,9 @@ export function ProviderPage({ providerId, ...props }: Props & { providerId: str
           }}
         />
       </div>
-      <p className="mt-1 text-base text-muted">{DATA_RULES[provider.kind]}</p>
+      <p className="mt-1 text-sm text-muted">{DATA_RULES[provider.kind]}</p>
 
-      <div role="status" className="mt-4 text-base">
+      <div role="status" className="mt-4">
         {connecting
           ? "Đang kết nối…"
           : list?.loaded &&
@@ -114,7 +114,7 @@ export function ProviderPage({ providerId, ...props }: Props & { providerId: str
         {provider.address_can_change ? (
           <AddressForm key={provider.base_url} provider={provider} update={changed} />
         ) : (
-          <p className="mt-4 text-base wrap-anywhere text-muted">{provider.base_url}</p>
+          <p className="mt-4 text-sm wrap-anywhere text-muted">{provider.base_url}</p>
         )}
       </Section>
       <Remove {...props} provider={provider} />
@@ -140,7 +140,7 @@ function KeyForm({ provider, available, update }: FormProps & { available: boole
   if (!available) return <Problem>{explain("key-store-unavailable")}</Problem>;
   if (!editing) {
     return (
-      <p className="mt-3 flex items-center gap-3 text-base">
+      <p className="mt-3 flex items-center gap-3">
         Đã có key trong kho khoá của máy.
         <Button onClick={() => setEditing(true)}>Thay key</Button>
       </p>
@@ -207,7 +207,7 @@ function AddressForm({ provider, update }: FormProps) {
             Lưu địa chỉ
           </Button>
           {provider.has_key && (
-            <p className="mt-1 text-base text-muted">
+            <p className="mt-1 text-sm text-muted">
               Đổi địa chỉ sẽ xoá key đang lưu, để key không bị gửi tới nơi khác.
             </p>
           )}
@@ -232,7 +232,7 @@ function Remove({ provider, update }: FormProps) {
               void run(
                 () => ai.remove(provider.id),
                 (settings) => {
-                  window.location.replace("#/settings");
+                  window.location.replace("#/settings/ai");
                   update(settings);
                 },
               )

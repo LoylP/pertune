@@ -93,4 +93,4 @@ Lệnh này chạy mọi kiểm tra, giống hệt trên GitHub. Lần đầu n�
 - [Kiến trúc](docs/ARCHITECTURE.md): các phần và ranh giới dữ liệu
 - [Trạng thái](docs/STATE.md): đang ở đâu, việc kế tiếp
 
-Giấy phép [MIT](LICENSE). Tám loại nhu cầu trên thẻ dựa theo User Needs Model 2.0 của smartocto và Dmitry Shishkin, [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/).
+Giấy phép [MIT](LICENSE). Phông chữ [Be Vietnam Pro](https://github.com/bettergui/BeVietnamPro), giấy phép OFL-1.1. Tám loại nhu cầu trên thẻ dựa theo User Needs Model 2.0 của smartocto và Dmitry Shishkin, [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/).

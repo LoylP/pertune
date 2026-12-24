@@ -75,7 +75,6 @@ test("two minutes of questions become cards, and a card becomes a brief", async 
   await expect(page.getByText(/giao 1 việc/)).toBeVisible();
 
   await open(page, "Settings");
-  await page.getByRole("link", { name: "Xem, sửa hoặc xoá" }).click();
   await page.getByRole("button", { name: "Xoá hết" }).click();
   await page.getByRole("button", { name: "Xoá, không lấy lại được" }).click();
   await expect(page.getByRole("link", { name: "Bắt đầu làm quen" })).toBeVisible();
@@ -89,11 +88,13 @@ test("AI writes cards only after it is graded and turned on", async ({ page, per
   await open(page, "Tin mới");
   await page.getByRole("button", { name: "Lấy tin ngay" }).click();
   await expect(page.getByText(/^Xong một phần/)).toBeVisible();
+  const parts = page.getByRole("navigation", { name: "Các mục Settings" });
   await open(page, "Settings");
+  await parts.getByRole("link", { name: "AI" }).click();
   await page.getByRole("list", { name: "Thêm hãng" }).getByRole("link", { name: "Ollama" }).click();
   await page.getByRole("button", { name: "Kết nối" }).click();
   await expect(page.getByRole("list", { name: "Model" })).toBeVisible();
-  await open(page, "Settings");
+  await parts.getByRole("link", { name: "AI" }).click();
 
   const job = page.getByRole("group", { name: "Viết thẻ tiếng Việt" });
   const enabled = job.getByRole("checkbox");
@@ -121,6 +122,7 @@ test("AI writes cards only after it is graded and turned on", async ({ page, per
   await expect(page.getByText("Hết thẻ hôm nay.")).toBeVisible();
 
   await open(page, "Settings");
+  await parts.getByRole("link", { name: "Nguồn tin" }).click();
   await page.getByRole("link", { name: "Xem, bật tắt và chạy lại" }).click();
   await page
     .getByRole("region", { name: "Viết bằng AI" })

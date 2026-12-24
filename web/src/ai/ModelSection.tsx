@@ -1,7 +1,7 @@
 import { useState } from "react";
 
 import { ai, type AiSettings, type Choice, type Models, type TryResult } from "../api/ai";
-import { Button, Problem, Section } from "../ui";
+import { Button, Panel, Problem } from "../ui";
 import type { Props } from "./AiSection";
 import { ModelPicker } from "./ModelPicker";
 import { dollars, explain, shortReason } from "./text";
@@ -15,8 +15,8 @@ export function ModelSection({ settings, update, state, onCall }: Props & { onCa
   const trouble = chosen && !connecting.has(chosen.provider_id) && defaultTrouble(models, chosen);
 
   return (
-    <Section id="model" title="Model">
-      <div className="mt-3">
+    <Panel id="model" title="Model" note="Model mặc định được chọn sẵn cho việc nào chưa chọn model riêng.">
+      <div>
         <ModelPicker
           label="Model mặc định"
           models={models}
@@ -27,7 +27,7 @@ export function ModelSection({ settings, update, state, onCall }: Props & { onCa
       {trouble && <Problem>Model mặc định không dùng được: {trouble}. Hãy chọn model khác.</Problem>}
       {problem && <Problem>{explain(problem)}</Problem>}
       <TryModel models={models} settings={settings} onCall={onCall} />
-    </Section>
+    </Panel>
   );
 }
 
@@ -68,12 +68,12 @@ function TryModel(props: { models: Models; settings: AiSettings; onCall: () => v
         }}
         disabled={busy}
       />
-      <div className="mt-3">
+      <div className="mt-3 flex flex-wrap items-center gap-3">
         <Button onClick={() => chosen && void start(chosen)} disabled={busy || !chosen}>
           Thử model
         </Button>
         {!result && (
-          <span className="ml-3 text-base text-muted">
+          <span className="text-sm text-muted">
             {busy ? "Đang chờ trả lời, có thể mất một hai phút…" : "Gửi một câu mẫu công khai."}
           </span>
         )}
@@ -81,12 +81,12 @@ function TryModel(props: { models: Models; settings: AiSettings; onCall: () => v
       {problem && <Problem>{explain(problem)}</Problem>}
       <div role="status">
         {result && (
-          <dl className="mt-3 border-l-2 border-rule pl-4 text-base">
-            <dt className="text-muted">Đã gửi tới {result.model}</dt>
+          <dl className="mt-4 rounded-lg bg-soft p-4 text-[0.9375rem]">
+            <dt className="text-sm text-muted">Đã gửi tới {result.model}</dt>
             <dd>{result.prompt}</dd>
-            <dt className="mt-2 text-muted">Trả lời</dt>
+            <dt className="mt-3 text-sm text-muted">Trả lời</dt>
             <dd className="whitespace-pre-wrap wrap-anywhere">{result.answer}</dd>
-            <dt className="mt-2 text-muted">Thời gian và chi phí</dt>
+            <dt className="mt-3 text-sm text-muted">Thời gian và chi phí</dt>
             <dd>
               {result.seconds.toLocaleString("vi-VN")} giây, {dollars(result.cost)}
               {result.estimated && " (ước tính)"}

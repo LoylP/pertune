@@ -6,7 +6,7 @@ import { Area, Button, Link, Problem, Section } from "../ui";
 import { useAction } from "../useAction";
 import { AboutFields } from "./AboutFields";
 import { NeedFields } from "./NeedFields";
-import { explainCard, NEEDS, splitWords } from "./text";
+import { explainCard, splitWords } from "./text";
 
 function useProfile() {
   // undefined: still asking. null: the user has not introduced themselves.
@@ -21,38 +21,13 @@ function useProfile() {
   return { profile, setProfile, problem };
 }
 
-export function ProfileSection() {
-  const { profile, problem } = useProfile();
-  return (
-    <Section id="profile" title="Sở thích">
-      {problem && <Problem>{explain(problem)}</Problem>}
-      {profile && (
-        <p className="mt-2">
-          Bạn cần nhất: {profile.needs.map((need) => NEEDS[need].name).join(", ")}.
-        </p>
-      )}
-      {profile !== undefined && (
-        <p className="mt-1">
-          {profile ? (
-            <Link href="#/settings/profile">Xem, sửa hoặc xoá</Link>
-          ) : (
-            <Link href="#/welcome">Cho Pertune biết bạn cần gì</Link>
-          )}
-        </p>
-      )}
-    </Section>
-  );
-}
-
 export function ProfilePage() {
   const { profile, setProfile, problem } = useProfile();
   return (
     <>
-      <Link href="#/settings">Settings</Link>
-      <h1 className="mt-4 text-2xl font-semibold">Sở thích</h1>
       {problem && <Problem>{explain(problem)}</Problem>}
       {profile === null && (
-        <p className="mt-4">
+        <p>
           Chưa có gì. <Link href="#/welcome">Bắt đầu làm quen</Link>
         </p>
       )}

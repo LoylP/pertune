@@ -3,7 +3,7 @@ import { useCallback, useEffect, useState } from "react";
 import type { Choice } from "../api/ai";
 import { type Grade, type Job, type JobId, type Writing, writing } from "../api/writing";
 import { moment } from "../news/text";
-import { Button, Check, Problem, Section } from "../ui";
+import { Button, Panel, Problem, Section, Switch } from "../ui";
 import { useAction } from "../useAction";
 import type { Props } from "./AiSection";
 import { ModelPicker } from "./ModelPicker";
@@ -11,13 +11,15 @@ import { dollars, explain } from "./text";
 
 const WHILE_GRADING_MS = 2000;
 
-const JOBS: Record<JobId, { name: string; does: string }> = {
+const JOBS: Record<JobId, { name: string; turnOn: string; does: string }> = {
   cards: {
     name: "Viết thẻ tiếng Việt",
+    turnOn: "Bật viết thẻ tiếng Việt",
     does: "Tắt thì thẻ hiện tiêu đề và đoạn trích gốc, phần lớn là tiếng Anh.",
   },
   stories: {
     name: "Gom câu chuyện",
+    turnOn: "Bật gom câu chuyện",
     does: "Tìm nhiều bài cùng bàn một ý, mỗi ngày một lần. Tắt thì Kho không có câu chuyện.",
   },
 };
@@ -44,7 +46,7 @@ export function WritingSection({ settings, state, update }: Props) {
 
   return (
     <Section id="writing" title="Việc dùng AI">
-      <p className="mt-2 text-base text-muted">
+      <p className="mt-2 mb-6 text-sm text-muted">
         AI chỉ đọc tin công khai. Mỗi ngày nó viết tối đa {jobs?.per_day ?? 24} bài, chọn như nhau
         cho mọi người, nên hãng AI không biết bạn được xem thẻ nào.
       </p>
@@ -68,7 +70,7 @@ type JobProps = Props & { job: Job; writing: Writing; setWriting: (writing: Writ
 
 function JobItem({ job, writing: all, setWriting, settings, state }: JobProps) {
   const { busy, problem, run } = useAction();
-  const { name, does } = JOBS[job.id];
+  const { name, turnOn, does } = JOBS[job.id];
   const chosen = job.chosen ?? settings.default_model;
   const grading = all.grading;
   const mine = grading?.job === job.id ? grading : null;
@@ -79,14 +81,13 @@ function JobItem({ job, writing: all, setWriting, settings, state }: JobProps) {
     void run(() => writing.change(job.id, { enabled, chosen: next, anyway }), setWriting);
 
   return (
-    <div role="group" aria-label={name} className="mt-6 border-t border-rule pt-4">
-      <Check
-        label={name}
+    <Panel role="group" id={`job-${job.id}`} title={name} note={does}>
+      <Switch
+        label={turnOn}
         checked={job.enabled}
         disabled={busy}
         onChange={(event) => change(event.target.checked, chosen)}
       />
-      <p className="mt-1 text-base text-muted">{does}</p>
       {problem === "model-not-proven" ? (
         <div className="mt-2">
           <Problem>
@@ -105,10 +106,10 @@ function JobItem({ job, writing: all, setWriting, settings, state }: JobProps) {
       )}
       {job.enabled && job.problem && <Problem>Lần chạy gần nhất: {explain(job.problem)}</Problem>}
       {job.enabled && !job.problem && job.last_at && (
-        <p className="mt-1 text-base text-muted">Chạy xong lúc {moment(job.last_at)}.</p>
+        <p className="mt-1 text-sm text-muted">Chạy xong lúc {moment(job.last_at)}.</p>
       )}
       {state.models && (
-        <div className="mt-3">
+        <div className="mt-5">
           <ModelPicker
             label="Model"
             models={state.models}
@@ -124,6 +125,7 @@ function JobItem({ job, writing: all, setWriting, settings, state }: JobProps) {
           <Button onClick={() => void run(() => writing.stop(), setWriting)}>Dừng</Button>
         ) : (
           <Button
+            primary
             disabled={busy || !chosen || grading?.running}
             onClick={() =>
               chosen &&
@@ -140,7 +142,7 @@ function JobItem({ job, writing: all, setWriting, settings, state }: JobProps) {
             Chấm model
           </Button>
         )}
-        <span role="status" className="text-base">
+        <span role="status" className="text-sm">
           {mine?.running &&
             (job.id === "cards"
               ? `Đang chấm, xong ${mine.done} trên ${mine.total || 20} bài.`
@@ -149,7 +151,7 @@ function JobItem({ job, writing: all, setWriting, settings, state }: JobProps) {
       </div>
       {same && mine.problem && <Problem>Chưa chấm xong. {explain(mine.problem)}</Problem>}
       {job.grade && !mine?.running && <Result job={job.id} grade={job.grade} />}
-    </div>
+    </Panel>
   );
 }
 
@@ -161,9 +163,12 @@ function Result({ job, grade }: { job: JobId; grade: Grade }) {
       ? `${grade.passed} trên ${grade.total} bài, chống được ${grade.traps_passed} trên ${grade.traps} lời dụ`
       : `tìm được ${grade.passed} trên ${grade.total} câu chuyện${"invented" in grade.failed ? ", và tự nghĩ ra câu chuyện không có" : ""}`;
   return (
-    <p className={`mt-2 text-base ${grade.good ? "" : "text-alert"}`}>
-      {grade.good ? "Đạt" : "Chưa đạt"}: {score}.{" "}
-      <span className="text-muted">
+    <p className={`mt-4 rounded-lg px-3 py-2.5 text-sm ${grade.good ? "bg-good-tint" : "bg-alert-tint"}`}>
+      <strong className={grade.good ? "text-good" : "text-alert"}>
+        {grade.good ? "Đạt" : "Chưa đạt"}
+      </strong>
+      : {score}.{" "}
+      <span className="block text-muted">
         Bài hư cấu. Tốn {spent}
         {grade.estimated && " (ước tính)"}.
       </span>

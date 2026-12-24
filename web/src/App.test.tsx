@@ -12,7 +12,7 @@ const running: Answers = {
     Response.json({ state: "welcome", day: "2026-01-02", news_at: null, cards: [] }),
   "/api/pipelines": () => Response.json([]),
 };
-const HOME = { name: "Hôm nay", level: 1 } as const;
+const HOME = { name: /^Hôm nay,/, level: 1 } as const;
 
 function answer(answers: Answers) {
   const fetch = vi.fn(async (input: Request | string) => {
@@ -98,7 +98,7 @@ test.each([
   ["off", /Bật FileVault/],
   ["unknown", /không kiểm tra được/],
 ])("Settings reports disk encryption: %s", async (state, text) => {
-  window.location.hash = "#/settings";
+  window.location.hash = "#/settings/data";
   answer(system(state));
   render(<App />);
   expect(await screen.findByText(text)).toBeTruthy();
@@ -106,7 +106,7 @@ test.each([
 });
 
 test("Settings drops old data once the session has ended", async () => {
-  window.location.hash = "#/settings";
+  window.location.hash = "#/settings/data";
   answer(system("on"));
   render(<App />);
   await screen.findByText("/home/demo/pertune");

@@ -4,7 +4,7 @@ import { cards, type Need, type NewProfile, type Pair, type Picked, type Profile
 import { Progress } from "../news/Progress";
 import { explain } from "../news/text";
 import { lastEnd, usePipelines } from "../news/usePipelines";
-import { Area, Button, Problem } from "../ui";
+import { Area, Button, Problem, Title } from "../ui";
 import { useAction } from "../useAction";
 import { type About, AboutFields } from "./AboutFields";
 import { NeedFields } from "./NeedFields";
@@ -46,12 +46,10 @@ export function Welcome() {
 
   return (
     <>
-      <p className="text-base text-muted">
+      <p className="mb-2 text-sm text-muted">
         Bước {step + 1} trên {STEPS.length}
       </p>
-      <h1 ref={heading} tabIndex={-1} className="text-2xl font-semibold outline-none">
-        {STEPS[step]}
-      </h1>
+      <Title focus={heading}>{STEPS[step]}</Title>
       {step === 0 && (
         <>
           <NeedFields
@@ -63,7 +61,7 @@ export function Welcome() {
             }}
           />
           <Actions>
-            <Button disabled={needs.length === 0} onClick={() => setStep(1)}>
+            <Button primary disabled={needs.length === 0} onClick={() => setStep(1)}>
               Tiếp
             </Button>
           </Actions>
@@ -71,12 +69,12 @@ export function Welcome() {
       )}
       {step === 1 && (
         <>
-          <p className="mt-2 text-base text-muted">
+          <p className="mt-2 text-sm text-muted">
             Bỏ trống ô nào cũng được. Những điều này chỉ nằm trên máy và không gửi cho AI.
           </p>
           <AboutFields about={about} change={setAbout} />
           <Actions back={() => setStep(0)}>
-            <Button onClick={() => setStep(2)}>Tiếp</Button>
+            <Button primary onClick={() => setStep(2)}>Tiếp</Button>
           </Actions>
         </>
       )}
@@ -91,13 +89,14 @@ export function Welcome() {
               value={words}
               onChange={(event) => setWords(event.target.value)}
             />
-            <p className="mt-1 text-base text-muted">
+            <p className="mt-1 text-sm text-muted">
               Phần lớn tin là tiếng Anh, nên từ tiếng Anh và tên riêng dễ khớp nhất. Sửa lại lúc nào
               cũng được trong Settings.
             </p>
           </div>
           <Actions back={() => setStep(0)} backText="Chưa đúng, sửa lại">
             <Button
+              primary
               disabled={busy}
               onClick={() => save({ words: splitWords(words) }, () => (window.location.hash = "#/"))}
             >
@@ -160,22 +159,24 @@ function Pairs({ busy, done, back }: PairsProps) {
           <p ref={question} tabIndex={-1} className="mt-2 outline-none">
             Cặp {at + 1} trên {pairs?.length}. Bạn muốn đọc tin nào hơn?
           </p>
-          <div className="mt-3 grid gap-3">
+          <div className="mt-3 grid gap-3.5 @xl:grid-cols-2">
             {[pair.one, pair.other].map((side) => {
               const other = side === pair.one ? pair.other : pair.one;
               return (
                 <button
                   key={side.title}
+                  data-need={side.need}
                   type="button"
                   disabled={busy}
                   onClick={() => answer({ won: side.need, lost: other.need })}
-                  className="cursor-pointer rounded border border-field p-4 text-left wrap-anywhere hover:border-ink"
+                  className="flex cursor-pointer flex-col rounded-card bg-need-tint p-5 text-left wrap-anywhere outline-2 -outline-offset-2 outline-transparent transition-[outline-color] hover:outline-need focus-visible:outline-ink motion-reduce:transition-none"
                 >
-                  <span className="font-semibold">{side.title}</span>
-                  <span className="mt-1 line-clamp-3 text-base">{side.excerpt}</span>
-                  <span className="mt-1 block text-base text-muted">
-                    {NEEDS[side.need].name} · {side.sources.join(", ")}
+                  <span className="text-sm font-bold text-need">{NEEDS[side.need].name}</span>
+                  <span className="mt-1.5 text-lg leading-snug font-bold tracking-[-0.015em]">
+                    {side.title}
                   </span>
+                  <span className="mt-2 line-clamp-3 text-[0.9375rem]">{side.excerpt}</span>
+                  <span className="mt-auto pt-3 text-sm text-muted">{side.sources.join(", ")}</span>
                 </button>
               );
             })}

@@ -1,6 +1,6 @@
 import { useState } from "react";
 
-import { Field, Link, Section } from "../ui";
+import { Field, Link, Panel } from "../ui";
 import type { Props } from "./AiSection";
 import { matches, shortReason } from "./text";
 
@@ -25,10 +25,10 @@ export function Providers({ settings, state }: Props) {
   }
 
   return (
-    <Section id="providers" title="Hãng AI">
-      <h3 className="mt-3 text-base font-semibold">Đã kết nối</h3>
+    <Panel id="providers" title="Hãng AI" note="Model của mọi hãng đã kết nối hiện ở mọi chỗ chọn model.">
+      <h3 className="font-bold">Đã kết nối</h3>
       {settings.providers.length === 0 ? (
-        <p className="mt-1 text-base">
+        <p className="mt-1">
           Chưa có hãng nào. Nếu máy có Ollama, bắt đầu từ đó: miễn phí và không cần key.
         </p>
       ) : (
@@ -36,16 +36,16 @@ export function Providers({ settings, state }: Props) {
           {settings.providers.map((provider) => (
             <li
               key={provider.id}
-              className="flex flex-wrap items-baseline justify-between gap-x-4 border-b border-rule py-2"
+              className="flex flex-wrap items-baseline justify-between gap-x-4 border-b border-rule py-3"
             >
               <Link href={`#/settings/provider/${provider.id}`}>{provider.name}</Link>
-              <span className="text-base text-muted">{status(provider.id)}</span>
+              <span className="text-sm text-muted">{status(provider.id)}</span>
             </li>
           ))}
         </ul>
       )}
 
-      <h3 className="mt-8 text-base font-semibold">Thêm hãng</h3>
+      <h3 className="mt-8 font-bold">Thêm hãng</h3>
       <div className="mt-1">
         <Field
           label="Tìm hãng"
@@ -54,18 +54,23 @@ export function Providers({ settings, state }: Props) {
           onChange={(event) => setSearch(event.target.value)}
         />
       </div>
-      <ul className="mt-3 grid grid-cols-2 gap-x-6 gap-y-2 text-base sm:grid-cols-3" aria-label="Thêm hãng">
+      <ul className="mt-3 flex flex-wrap gap-2" aria-label="Thêm hãng">
         {found.map((entry) => (
           <li key={entry.id}>
-            <Link href={`#/settings/add/${entry.id}`}>{entry.name}</Link>
+            <a
+              href={`#/settings/add/${entry.id}`}
+              className="block rounded-lg bg-soft px-3 py-1.5 text-sm font-semibold transition-colors hover:bg-rule motion-reduce:transition-none"
+            >
+              {entry.name}
+            </a>
           </li>
         ))}
       </ul>
       {found.length === 0 && <p className="text-base">Không có trong danh mục.</p>}
-      <p className="mt-4 text-base">
+      <p className="mt-4 text-sm">
         Không thấy hãng bạn cần? <Link href="#/settings/add/custom">Thêm hãng khác</Link> bằng địa
         chỉ tương thích OpenAI.
       </p>
-    </Section>
+    </Panel>
   );
 }

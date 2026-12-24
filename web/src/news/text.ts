@@ -85,6 +85,16 @@ export function dayName(seconds: number, now = new Date()): string {
   return name.charAt(0).toUpperCase() + name.slice(1);
 }
 
+/** "Thứ Năm, 24 tháng 12". Without a day from the backend: today on this machine. */
+export function longDate(day?: string): string {
+  const name = (day ? new Date(`${day}T12:00:00`) : new Date()).toLocaleDateString("vi-VN", {
+    weekday: "long",
+    day: "numeric",
+    month: "long",
+  });
+  return name.charAt(0).toUpperCase() + name.slice(1);
+}
+
 /** Each ranking has its own scale, from 0.3 to 1900. */
 export const score = (value: number) =>
   value.toLocaleString("vi-VN", { maximumFractionDigits: Math.abs(value) < 10 ? 3 : 0 });

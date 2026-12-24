@@ -46,7 +46,7 @@ test("news arrives although one source fails, and can be searched", async ({ pag
 test("a page address becomes a source, which can be limited and deleted", async ({ page, pertune }) => {
   await page.goto(pertune.launchUrl);
   await open(page, "Settings");
-  await page.getByRole("link", { name: "Xem và thêm nguồn" }).click();
+  await page.getByRole("link", { name: "Nguồn tin" }).click();
 
   const address = page.getByLabel(/Địa chỉ trang web/);
   await address.fill("https://192.168.1.1/");
