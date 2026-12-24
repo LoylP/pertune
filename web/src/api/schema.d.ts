@@ -142,7 +142,24 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/ai/providers/{provider_id}/check": {
+    "/api/ai/providers/{provider_id}/models": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Switch Model */
+        put: operations["switchModel"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/ai/providers/{provider_id}/connect": {
         parameters: {
             query?: never;
             header?: never;
@@ -151,15 +168,18 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Check Provider */
-        post: operations["checkProvider"];
+        /**
+         * Connect
+         * @description Check the key and load the models. What went wrong is part of the answer.
+         */
+        post: operations["connectProvider"];
         delete?: never;
         options?: never;
         head?: never;
         patch?: never;
         trace?: never;
     };
-    "/api/ai/providers/{provider_id}/models": {
+    "/api/ai/models": {
         parameters: {
             query?: never;
             header?: never;
@@ -170,6 +190,23 @@ export interface paths {
         get: operations["listModels"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/ai/prices": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Refresh Prices */
+        post: operations["refreshPrices"];
         delete?: never;
         options?: never;
         head?: never;
@@ -267,15 +304,17 @@ export interface components {
             key_store_available: boolean;
             /** Providers */
             providers: components["schemas"]["ProviderView"][];
+            /** Catalog */
+            catalog: components["schemas"]["CatalogView"][];
             default_model: components["schemas"]["DefaultModel"] | null;
-            declared_price: components["schemas"]["PriceView"] | null;
         };
         /** CallView */
         CallView: {
             /** Started At */
             started_at: string;
             purpose: components["schemas"]["Purpose"];
-            provider_kind: components["schemas"]["ProviderKind"];
+            /** Provider Name */
+            provider_name: string;
             /** Model */
             model: string;
             /** Label */
@@ -291,10 +330,26 @@ export interface components {
             /** Output Tokens */
             output_tokens: number | null;
         };
-        /** CheckResult */
-        CheckResult: {
-            /** Key Confirmed */
-            key_confirmed: boolean;
+        /**
+         * CatalogView
+         * @description What the user may connect, and what to ask for.
+         */
+        CatalogView: {
+            /** Id */
+            id: string;
+            /** Name */
+            name: string;
+            /**
+             * Key
+             * @enum {string}
+             */
+            key: "required" | "optional" | "none";
+            /** Key Url */
+            key_url: string | null;
+            /** Address */
+            address: string | null;
+            /** On This Machine */
+            on_this_machine: boolean;
         };
         /** DeclaredPrice */
         DeclaredPrice: {
@@ -322,6 +377,13 @@ export interface components {
             /** Code */
             code: string;
         };
+        /** ModelSwitch */
+        ModelSwitch: {
+            /** Model */
+            model: string;
+            /** Enabled */
+            enabled: boolean;
+        };
         /** ModelView */
         ModelView: {
             /** Id */
@@ -329,8 +391,21 @@ export interface components {
             /** Name */
             name: string;
             price: components["schemas"]["PriceView"] | null;
+            price_source: components["schemas"]["PriceSource"] | null;
             /** On This Machine */
             on_this_machine: boolean;
+            /** Enabled */
+            enabled: boolean;
+            problem: components["schemas"]["Reason"] | null;
+        };
+        /** Models */
+        Models: {
+            /** Providers */
+            providers: components["schemas"]["ProviderModels"][];
+            /** Prices At */
+            prices_at: number | null;
+            /** Prices Stale */
+            prices_stale: boolean;
         };
         /** NewKey */
         NewKey: {
@@ -342,10 +417,18 @@ export interface components {
         };
         /** NewProvider */
         NewProvider: {
-            kind: components["schemas"]["ProviderKind"];
+            /** Catalog */
+            catalog: string;
+            /** Name */
+            name?: string | null;
             /** Base Url */
             base_url?: string | null;
         };
+        /**
+         * PriceSource
+         * @enum {string}
+         */
+        PriceSource: "provider" | "user" | "reference";
         /** PriceView */
         PriceView: {
             /** Input */
@@ -360,6 +443,8 @@ export interface components {
         };
         /** ProviderChange */
         ProviderChange: {
+            /** Name */
+            name?: string | null;
             /** Enabled */
             enabled?: boolean | null;
             /** Base Url */
@@ -369,14 +454,44 @@ export interface components {
         };
         /**
          * ProviderKind
+         * @description How to treat a provider. Everything without special rules is CUSTOM.
          * @enum {string}
          */
         ProviderKind: "gemini" | "openrouter" | "ollama" | "custom";
+        /** ProviderModels */
+        ProviderModels: {
+            /** Provider Id */
+            provider_id: string;
+            /** Name */
+            name: string;
+            problem: components["schemas"]["Reason"] | null;
+            /** Stale */
+            stale: boolean;
+            /** Loaded */
+            loaded: boolean;
+            /** Models */
+            models: components["schemas"]["ModelView"][];
+        };
         /** ProviderView */
         ProviderView: {
             /** Id */
             id: string;
+            /** Catalog */
+            catalog: string;
+            /** Name */
+            name: string;
             kind: components["schemas"]["ProviderKind"];
+            /**
+             * Key
+             * @enum {string}
+             */
+            key: "required" | "optional" | "none";
+            /** Key Url */
+            key_url: string | null;
+            /** Confirms Key */
+            confirms_key: boolean;
+            /** Address Can Change */
+            address_can_change: boolean;
             /** Base Url */
             base_url: string;
             /** Enabled */
@@ -392,6 +507,12 @@ export interface components {
          * @enum {string}
          */
         Purpose: "try";
+        /**
+         * Reason
+         * @description Why a call did not work. Fixed words only, never text from a provider.
+         * @enum {string}
+         */
+        Reason: "ai-off" | "provider-off" | "model-off" | "label-refused" | "price-unknown" | "over-limit" | "key-missing" | "key-store-unavailable" | "address-refused" | "bad-key" | "no-credit" | "model-missing" | "rate-limited" | "unreachable" | "interrupted" | "provider-error" | "bad-answer" | "answer-cut";
         /** SessionToken */
         SessionToken: {
             /** Token */
@@ -427,7 +548,8 @@ export interface components {
         };
         /** UsageLine */
         UsageLine: {
-            provider_kind: components["schemas"]["ProviderKind"];
+            /** Provider Name */
+            provider_name: string;
             /** Model */
             model: string;
             purpose: components["schemas"]["Purpose"];
@@ -954,7 +1076,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["AiSettings"];
+                    "application/json": components["schemas"]["Models"];
                 };
             };
             /** @description Unauthorized */
@@ -995,7 +1117,69 @@ export interface operations {
             };
         };
     };
-    checkProvider: {
+    switchModel: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                provider_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ModelSwitch"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Models"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Unprocessable Content */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    connectProvider: {
         parameters: {
             query?: never;
             header?: never;
@@ -1012,7 +1196,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["CheckResult"];
+                    "application/json": components["schemas"]["Models"];
                 };
             };
             /** @description Unauthorized */
@@ -1057,9 +1241,7 @@ export interface operations {
         parameters: {
             query?: never;
             header?: never;
-            path: {
-                provider_id: string;
-            };
+            path?: never;
             cookie?: never;
         };
         requestBody?: never;
@@ -1070,7 +1252,63 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["ModelView"][];
+                    "application/json": components["schemas"]["Models"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Unprocessable Content */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    refreshPrices: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Models"];
                 };
             };
             /** @description Unauthorized */
@@ -1178,7 +1416,11 @@ export interface operations {
             path?: never;
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["DefaultModel"] | null;
+            };
+        };
         responses: {
             /** @description Successful Response */
             200: {

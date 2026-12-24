@@ -12,11 +12,22 @@ from pertune.llm.catalog import list_models, runs_on_this_machine
 from pertune.llm.errors import LlmError, Reason
 from pertune.llm.http import Http, SafeHttp
 from pertune.llm.keys import KeyStore
-from pertune.llm.providers import FREE, MILLION, Model, Price, Provider, ProviderKind, may_receive
+from pertune.llm.prices import ReferencePrices, read_reference_prices
+from pertune.llm.providers import (
+    FREE,
+    MILLION,
+    PRICES_URL,
+    Model,
+    Price,
+    Provider,
+    ProviderKind,
+    may_receive,
+)
 
 # Room for the wrapping each provider adds around the text.
 EXTRA_INPUT_TOKENS = 500
 PRICES_LAST_SECONDS = 3600
+PRICE_LIST_BYTES = 40_000_000
 
 
 @dataclass(frozen=True)
@@ -38,8 +49,9 @@ class Request:
     model: str
     parts: Sequence[Part]
     max_output_tokens: int
-    # Set by the user for models whose provider does not publish prices.
-    declared_price: Price | None = None
+    # Typed by the user or from the public price list. Used only when the provider
+    # does not publish its prices.
+    other_price: Price | None = None
     seconds: float = 120
 
 
@@ -51,6 +63,7 @@ class Call:
     model: str
     label: Label
     purpose: Purpose
+    provider_name: str
 
 
 @dataclass(frozen=True)
@@ -71,6 +84,7 @@ class Ledger(Protocol):
     """Implemented by the caller, so the gateway never touches the main database."""
 
     def ai_enabled(self) -> bool: ...
+    def model_enabled(self, provider: Provider, model: str) -> bool: ...
     def refuse(self, call: Call, reason: Reason) -> None: ...
     def reserve(self, call: Call, amount: int) -> int | None:
         """Set money aside. None when the monthly limit does not allow it."""
@@ -95,20 +109,27 @@ class Gateway:
         )
         return models
 
-    def check(self, provider: Provider) -> bool:
-        """Try the connection for free. False: it works, but the key cannot be confirmed."""
+    def connect(self, provider: Provider) -> list[Model]:
+        """Check the key where that is possible, for free, then list the models."""
         self._require_on(provider)
         if provider.kind is ProviderKind.OPENROUTER:
             # Its model list is public, so only this address proves the key.
             url = f"{provider.base_url}/key"
-            self._http.request("GET", url, key=self._keys.read(provider))
-            return True
-        list_models(self._http, provider, self._key(provider))
-        return provider.kind is not ProviderKind.CUSTOM or not provider.has_key
+            self._http.request("GET", url, key=self._key(provider))
+        return self.models(provider)
+
+    def reference_prices(self) -> ReferencePrices:
+        """Public prices for everyone. Says nothing about who asks or what they use."""
+        if not self._ledger.ai_enabled():
+            raise LlmError(Reason.AI_OFF)
+        data = self._http.request("GET", PRICES_URL, seconds=60, max_bytes=PRICE_LIST_BYTES)
+        return read_reference_prices(data)
 
     def complete(self, request: Request) -> Answer:
         label = strictest(part.label for part in request.parts)
-        call = Call(request.provider.kind, request.model, label, request.purpose)
+        provider = request.provider
+        name = provider.name or provider.entry.name
+        call = Call(provider.kind, request.model, label, request.purpose, name)
         size = len("".join(part.text for part in request.parts).encode())
         try:
             price = self._admit(request, label)
@@ -138,6 +159,8 @@ class Gateway:
     def _admit(self, request: Request, label: Label) -> Price:
         provider = request.provider
         self._require_on(provider)
+        if not self._ledger.model_enabled(provider, request.model):
+            raise LlmError(Reason.MODEL_OFF)
         # First without asking anyone: could this kind of provider ever receive it?
         if not may_receive(label, provider.kind, on_this_machine=True):
             raise LlmError(Reason.LABEL_REFUSED)
@@ -149,7 +172,7 @@ class Gateway:
         if provider.kind is ProviderKind.OPENROUTER:
             price = self._listed_price(provider, request.model)
         else:
-            price = FREE if provider.free else request.declared_price
+            price = FREE if provider.free else request.other_price
         if price is None:
             raise LlmError(Reason.PRICE_UNKNOWN)
         return price
@@ -163,7 +186,7 @@ class Gateway:
     def _key(self, provider: Provider) -> str | None:
         if provider.has_key:
             return self._keys.read(provider)
-        if provider.kind in (ProviderKind.GEMINI, ProviderKind.OPENROUTER):
+        if provider.entry.key == "required":
             raise LlmError(Reason.KEY_MISSING)
         return None
 
@@ -185,7 +208,7 @@ class Gateway:
             "messages": [
                 {"role": "user", "content": "\n\n".join(part.text for part in request.parts)}
             ],
-            "max_tokens": request.max_output_tokens,
+            provider.entry.max_tokens_field: request.max_output_tokens,
         }
         if provider.kind is ProviderKind.OPENROUTER:
             # Without this, routing may pick someone dearer than the listed price.

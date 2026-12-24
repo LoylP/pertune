@@ -17,6 +17,23 @@ OPENROUTER_MODELS = [
     {"id": "demo/free", "name": "Demo Free", "pricing": {"prompt": "0", "completion": "0"}},
 ]
 
+OPENAI_MODELS = [{"id": "demo-model"}, {"id": "demo-embed"}, {"id": "demo-new"}]
+PRICES = {
+    "openai": {
+        # Must never become the address a key is sent to.
+        "api": "https://evil.example",
+        "models": {
+            "demo-model": {
+                "modalities": {"output": ["text"]},
+                "cost": {"input": 1, "output": 2, "tiers": [{"input": 3, "output": 4}]},
+            },
+            "demo-embed": {"modalities": {"output": ["text"]}, "cost": {"input": 1, "output": 0}},
+        },
+    }
+}
+# These answer anyone who asks for the model list.
+LIST_IS_PUBLIC = {"openrouter", "nvidia", "custom"}
+
 
 class FakeProvider(ThreadingHTTPServer):
     def __init__(self) -> None:
@@ -45,6 +62,10 @@ class _Handler(BaseHTTPRequestHandler):
         self.server.requests.append((self.command, self.path, body))
         key = self.headers.get("Authorization", "").removeprefix("Bearer ")
         area, _, path = self.path.removeprefix("/").partition("/")
+        path, _, query = path.partition("?")
+        if area == "prices":
+            assert not key
+            return self._json(200, PRICES)
         if area == "ollama":
             return self._json(200, self._ollama(path, body))
         if area == "redirect":
@@ -66,11 +87,19 @@ class _Handler(BaseHTTPRequestHandler):
             return self._json(
                 400, {"error": {"message": f"Please pass a valid API key, not {key}"}}
             )
+        if key != GOOD_KEY and area not in LIST_IS_PUBLIC:
+            return self._json(401, {"error": f"wrong key: {key}"})
         if path == "models":
-            models = OPENROUTER_MODELS if area == "openrouter" else [{"id": "demo-model"}]
-            return self._json(200, {"data": models})
+            models = {"openrouter": OPENROUTER_MODELS, "openai": OPENAI_MODELS}.get(
+                area, [{"id": "demo-model"}]
+            )
+            if area == "anthropic" and query != "limit=1000":
+                models = []  # the real one sends only the first page
+            return self._json(200, models if area == "together" else {"data": models})
         if path == "key":
             return self._json(200, {"data": {"limit": None}})
+        if area == "openai" and "max_completion_tokens" not in body:
+            return self._json(400, {"error": "Unsupported parameter: 'max_tokens'"})
         return self._json(
             200, completion(f"{ANSWER} {key}", cost=0.00002 if area == "openrouter" else None)
         )

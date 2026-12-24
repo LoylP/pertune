@@ -31,9 +31,11 @@ function system(disk_encryption: string): Answers {
         spent: 0,
         key_store_available: true,
         providers: [],
+        catalog: [],
         default_model: null,
-        declared_price: null,
       }),
+    "/api/ai/models": () =>
+      Response.json({ providers: [], prices_at: null, prices_stale: false }),
     "/api/ai/calls": () => Response.json([]),
     "/api/system": () => Response.json({ data_dir: "/home/demo/pertune", disk_encryption }),
   };

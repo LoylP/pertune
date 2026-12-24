@@ -1,6 +1,8 @@
 """AI configuration, spending and the call log. Never keys, questions or answers."""
 
 import sqlite3
+import time
+from collections.abc import Iterable
 from dataclasses import dataclass
 from datetime import datetime
 
@@ -15,6 +17,27 @@ class ProviderRow:
     enabled: bool
     has_key: bool
     free: bool
+    catalog: str = "custom"
+    name: str = ""
+    # Seconds since 1970; None when its models were never asked for.
+    loaded_at: float | None = None
+    problem: str | None = None
+
+
+@dataclass(frozen=True)
+class ModelRow:
+    model: str
+    name: str
+    price: tuple[int, int] | None
+    on_this_machine: bool
+
+
+@dataclass(frozen=True)
+class ReferenceRow:
+    source: str
+    model: str
+    price: tuple[int, int] | None
+    writes_text: bool
 
 
 @dataclass(frozen=True)
@@ -23,13 +46,14 @@ class NewCall:
     model: str
     label: str
     purpose: str
+    provider_name: str = ""
 
 
 @dataclass(frozen=True)
 class UsageRow:
     """One model doing one job in one month."""
 
-    provider_kind: str
+    provider_name: str
     model: str
     purpose: str
     calls: int
@@ -46,7 +70,7 @@ class UsageRow:
 class CallRow:
     started_at: str
     purpose: str
-    provider_kind: str
+    provider_name: str
     model: str
     label: str
     outcome: str
@@ -102,6 +126,10 @@ class AiStore:
                 bool(row["enabled"]),
                 bool(row["has_key"]),
                 bool(row["free"]),
+                row["catalog"],
+                row["name"],
+                row["loaded_at"],
+                row["problem"],
             )
             for row in rows
         ]
@@ -112,11 +140,21 @@ class AiStore:
     def save_provider(self, row: ProviderRow) -> None:
         with self._database.transaction() as db:
             db.execute(
-                """INSERT INTO providers (id, kind, base_url, enabled, has_key, free)
-                   VALUES (?, ?, ?, ?, ?, ?)
+                """INSERT INTO providers (id, kind, base_url, enabled, has_key, free, catalog, name)
+                   VALUES (?, ?, ?, ?, ?, ?, ?, ?)
                    ON CONFLICT (id) DO UPDATE SET base_url = excluded.base_url,
-                   enabled = excluded.enabled, has_key = excluded.has_key, free = excluded.free""",
-                (row.id, row.kind, row.base_url, row.enabled, row.has_key, row.free),
+                   enabled = excluded.enabled, has_key = excluded.has_key, free = excluded.free,
+                   name = excluded.name""",
+                (
+                    row.id,
+                    row.kind,
+                    row.base_url,
+                    row.enabled,
+                    row.has_key,
+                    row.free,
+                    row.catalog,
+                    row.name,
+                ),
             )
 
     def delete_provider(self, provider_id: str) -> None:
@@ -137,6 +175,100 @@ class AiStore:
                 "INSERT OR REPLACE INTO declared_prices VALUES (?, ?, ?, ?)",
                 (provider_id, model, *price),
             )
+
+    def declared_prices(self, provider_id: str) -> dict[str, tuple[int, int]]:
+        with self._database.transaction() as db:
+            rows = db.execute(
+                "SELECT model, input, output FROM declared_prices WHERE provider_id = ?",
+                (provider_id,),
+            ).fetchall()
+        return {row[0]: (row[1], row[2]) for row in rows}
+
+    # Models
+
+    def models(self, provider_id: str) -> list[ModelRow]:
+        with self._database.transaction() as db:
+            rows = db.execute(
+                "SELECT * FROM models WHERE provider_id = ? ORDER BY name COLLATE NOCASE",
+                (provider_id,),
+            ).fetchall()
+        return [
+            ModelRow(row["model"], row["name"], _price(row), bool(row["on_this_machine"]))
+            for row in rows
+        ]
+
+    def save_models(self, asked: ProviderRow, models: Iterable[ModelRow]) -> None:
+        with self._database.transaction() as db:
+            if not _unchanged(db, asked):
+                return
+            db.execute("DELETE FROM models WHERE provider_id = ?", (asked.id,))
+            db.executemany(
+                "INSERT OR REPLACE INTO models VALUES (?, ?, ?, ?, ?, ?)",
+                [
+                    (asked.id, m.model, m.name, *(m.price or (None, None)), m.on_this_machine)
+                    for m in models
+                ],
+            )
+            db.execute(
+                "UPDATE providers SET loaded_at = ?, problem = NULL WHERE id = ?",
+                (time.time(), asked.id),
+            )
+
+    def save_problem(self, asked: ProviderRow, problem: str) -> None:
+        with self._database.transaction() as db:
+            if _unchanged(db, asked):
+                db.execute(
+                    "UPDATE providers SET loaded_at = ?, problem = ? WHERE id = ?",
+                    (time.time(), problem, asked.id),
+                )
+
+    def forget_models(self, provider_id: str) -> None:
+        """The provider now has another address or key, so what we knew may be wrong."""
+        with self._database.transaction() as db:
+            db.execute("DELETE FROM models WHERE provider_id = ?", (provider_id,))
+            db.execute(
+                "UPDATE providers SET loaded_at = NULL, problem = NULL WHERE id = ?",
+                (provider_id,),
+            )
+
+    def models_off(self, provider_id: str) -> set[str]:
+        with self._database.transaction() as db:
+            rows = db.execute("SELECT model FROM models_off WHERE provider_id = ?", (provider_id,))
+            return {row[0] for row in rows}
+
+    def set_model_enabled(self, provider_id: str, model: str, enabled: bool) -> None:
+        change = (
+            "DELETE FROM models_off WHERE provider_id = ? AND model = ?"
+            if enabled
+            else "INSERT OR IGNORE INTO models_off VALUES (?, ?)"
+        )
+        with self._database.transaction() as db:
+            db.execute(change, (provider_id, model))
+
+    # Public price list
+
+    def reference_prices(self, source: str) -> dict[str, ReferenceRow]:
+        with self._database.transaction() as db:
+            rows = db.execute(
+                "SELECT * FROM reference_prices WHERE source = ?", (source,)
+            ).fetchall()
+        return {
+            row["model"]: ReferenceRow(source, row["model"], _price(row), bool(row["writes_text"]))
+            for row in rows
+        }
+
+    def save_reference_prices(self, rows: Iterable[ReferenceRow]) -> None:
+        with self._database.transaction() as db:
+            db.execute("DELETE FROM reference_prices")
+            db.executemany(
+                "INSERT INTO reference_prices VALUES (?, ?, ?, ?, ?)",
+                [(r.source, r.model, *(r.price or (None, None)), r.writes_text) for r in rows],
+            )
+            _save(db, "reference_prices_at", str(time.time()))
+
+    def reference_prices_at(self) -> float | None:
+        saved = self._setting("reference_prices_at")
+        return float(saved) if saved else None
 
     # Spending and log
 
@@ -181,7 +313,7 @@ class AiStore:
     def usage(self, month: str) -> list[UsageRow]:
         with self._database.transaction() as db:
             rows = db.execute(
-                """SELECT provider_kind, model, purpose,
+                """SELECT provider_name, model, purpose,
                    SUM(sent) AS calls,
                    SUM(sent AND outcome NOT IN ('ok', 'pending')) AS failed,
                    SUM(NOT sent) AS blocked,
@@ -191,7 +323,7 @@ class AiStore:
                    SUM(cost) AS cost,
                    MAX(estimated) AS estimated
                    FROM llm_calls WHERE month = ?
-                   GROUP BY provider_kind, model, purpose
+                   GROUP BY provider_name, model, purpose
                    ORDER BY cost DESC, calls DESC, model""",
                 (month,),
             ).fetchall()
@@ -209,7 +341,7 @@ class AiStore:
             CallRow(
                 row["started_at"],
                 row["purpose"],
-                row["provider_kind"],
+                row["provider_name"],
                 row["model"],
                 row["label"],
                 row["outcome"],
@@ -235,6 +367,16 @@ def _save(db: sqlite3.Connection, name: str, value: str) -> None:
     db.execute("INSERT OR REPLACE INTO settings VALUES (?, ?)", (name, value))
 
 
+def _price(row: sqlite3.Row) -> tuple[int, int] | None:
+    return None if row["input"] is None else (row["input"], row["output"])
+
+
+def _unchanged(db: sqlite3.Connection, asked: ProviderRow) -> bool:
+    """False when the user changed or removed the provider while we waited for its answer."""
+    row = db.execute("SELECT base_url FROM providers WHERE id = ?", (asked.id,)).fetchone()
+    return row is not None and row[0] == asked.base_url
+
+
 def _month(moment: datetime) -> str:
     return moment.strftime("%Y-%m")
 
@@ -248,7 +390,8 @@ def _add_call(db: sqlite3.Connection, call: NewCall, outcome: str, cost: int, *,
     now = datetime.now().astimezone()
     cursor = db.execute(
         """INSERT INTO llm_calls (started_at, month, provider_kind, model, label, purpose,
-           outcome, cost, estimated, sent) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""",
+           outcome, cost, estimated, sent, provider_name)
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""",
         (
             now.isoformat(timespec="seconds"),
             _month(now),
@@ -260,6 +403,7 @@ def _add_call(db: sqlite3.Connection, call: NewCall, outcome: str, cost: int, *,
             cost,
             cost > 0,
             sent,
+            call.provider_name,
         ),
     )
     assert cursor.lastrowid is not None  # noqa: S101

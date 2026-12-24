@@ -20,7 +20,11 @@ export function App() {
   // undefined: still asking. null: no answer.
   const [status, setStatus] = useState<Status | null>();
   const address = useAddress();
-  const page = address === "#/settings" || address === "#/usage" ? address : "#/";
+  const page = address.startsWith("#/settings")
+    ? "#/settings"
+    : address === "#/usage"
+      ? address
+      : "#/";
 
   const check = useCallback(async () => {
     setStatus(await fetchStatus());
@@ -54,7 +58,7 @@ export function App() {
         {status === null && <Disconnected retry={() => void check()} />}
         {status && page === "#/" && <Home version={status.version} />}
         {status && page === "#/usage" && <Usage />}
-        {status && page === "#/settings" && <Settings />}
+        {status && page === "#/settings" && <Settings address={address} />}
       </main>
     </div>
   );

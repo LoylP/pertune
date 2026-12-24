@@ -1,0 +1,23 @@
+{
+  "prices_url": "https://models.dev/api.json",
+  "providers": [
+    {"id": "ollama", "name": "Ollama", "base_url": "http://127.0.0.1:11434", "kind": "ollama", "local": true, "key": "none"},
+    {"id": "lmstudio", "name": "LM Studio", "base_url": "http://127.0.0.1:1234/v1", "local": true, "key": "optional", "confirms_key": false},
+    {"id": "openai", "name": "OpenAI", "base_url": "https://api.openai.com/v1", "key_url": "https://platform.openai.com/api-keys", "prices": "openai", "max_tokens_field": "max_completion_tokens"},
+    {"id": "anthropic", "name": "Anthropic", "base_url": "https://api.anthropic.com/v1", "key_url": "https://platform.claude.com/settings/keys", "prices": "anthropic", "models_path": "/models?limit=1000"},
+    {"id": "gemini", "name": "Gemini", "base_url": "https://generativelanguage.googleapis.com/v1beta/openai", "key_url": "https://aistudio.google.com/apikey", "prices": "google", "kind": "gemini"},
+    {"id": "openrouter", "name": "OpenRouter", "base_url": "https://openrouter.ai/api/v1", "key_url": "https://openrouter.ai/settings/keys", "kind": "openrouter"},
+    {"id": "deepseek", "name": "DeepSeek", "base_url": "https://api.deepseek.com", "key_url": "https://platform.deepseek.com/api_keys", "prices": "deepseek"},
+    {"id": "groq", "name": "Groq", "base_url": "https://api.groq.com/openai/v1", "key_url": "https://console.groq.com/keys", "prices": "groq"},
+    {"id": "mistral", "name": "Mistral", "base_url": "https://api.mistral.ai/v1", "key_url": "https://console.mistral.ai/api-keys", "prices": "mistral"},
+    {"id": "xai", "name": "xAI", "base_url": "https://api.x.ai/v1", "key_url": "https://console.x.ai", "prices": "xai"},
+    {"id": "qwen", "name": "Qwen (Alibaba Cloud)", "base_url": "https://dashscope-intl.aliyuncs.com/compatible-mode/v1", "key_url": "https://modelstudio.console.alibabacloud.com", "prices": "alibaba"},
+    {"id": "moonshot", "name": "Moonshot (Kimi)", "base_url": "https://api.moonshot.ai/v1", "key_url": "https://platform.kimi.ai/console/api-keys", "prices": "moonshotai"},
+    {"id": "zai", "name": "Z.ai (GLM)", "base_url": "https://api.z.ai/api/paas/v4", "key_url": "https://z.ai/manage-apikey/apikey-list", "prices": "zai"},
+    {"id": "together", "name": "Together AI", "base_url": "https://api.together.xyz/v1", "key_url": "https://api.together.ai/settings/api-keys", "prices": "togetherai"},
+    {"id": "fireworks", "name": "Fireworks AI", "base_url": "https://api.fireworks.ai/inference/v1", "key_url": "https://app.fireworks.ai/settings/users/api-keys", "prices": "fireworks-ai"},
+    {"id": "cerebras", "name": "Cerebras", "base_url": "https://api.cerebras.ai/v1", "key_url": "https://cloud.cerebras.ai", "prices": "cerebras"},
+    {"id": "nvidia", "name": "NVIDIA", "base_url": "https://integrate.api.nvidia.com/v1", "key_url": "https://build.nvidia.com/settings/api-keys", "prices": "nvidia", "confirms_key": false},
+    {"id": "cohere", "name": "Cohere", "base_url": "https://api.cohere.ai/compatibility/v1", "key_url": "https://dashboard.cohere.com/api-keys", "prices": "cohere"}
+  ]
+}

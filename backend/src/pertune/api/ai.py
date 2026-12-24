@@ -3,20 +3,28 @@
 import re
 import time
 from dataclasses import replace
-from typing import Annotated, Any
+from typing import Annotated, Any, Literal
 from uuid import uuid4
 
 from fastapi import APIRouter, HTTPException, Query
-from pydantic import AfterValidator, BaseModel, Field, SecretStr, StringConstraints
+from pydantic import AfterValidator, BaseModel, SecretStr, StringConstraints
 
+from pertune.api.models import (
+    Amount,
+    ModelId,
+    Models,
+    PriceView,
+    available_models,
+    known_price,
+)
 from pertune.labels import Label
 from pertune.llm import (
-    DEFAULT_ADDRESSES,
+    CATALOG,
     Call,
+    CatalogEntry,
     Gateway,
     KeyStore,
     LlmError,
-    Model,
     Part,
     Price,
     Provider,
@@ -27,24 +35,41 @@ from pertune.llm import (
     Usage,
     clean_address,
 )
-from pertune.store import AiStore, Database, NewCall, ProviderRow
+from pertune.store import AiStore, Database, ModelRow, NewCall, ProviderRow, ReferenceRow
 
 TRY_PROMPT = "Trả lời bằng một câu tiếng Việt ngắn: vì sao bầu trời có màu xanh?"
 TRY_OUTPUT_TOKENS = 1000
 
-# Amounts are millionths of a US dollar; prices are those per million tokens.
-Amount = Annotated[int, Field(ge=0, le=10**13)]
 Address = Annotated[str, StringConstraints(max_length=500)]
-ModelId = Annotated[str, StringConstraints(min_length=1, max_length=300)]
+Name = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=60)]
 
 
 class Problem(BaseModel):
     detail: str
 
 
+class CatalogView(BaseModel):
+    """What the user may connect, and what to ask for."""
+
+    id: str
+    name: str
+    key: Literal["required", "optional", "none"]
+    key_url: str | None
+    # Null when the address is fixed.
+    address: str | None
+    on_this_machine: bool
+
+
 class ProviderView(BaseModel):
     id: str
+    catalog: str
+    name: str
     kind: ProviderKind
+    key: Literal["required", "optional", "none"]
+    key_url: str | None
+    # Whether listing models proves that the key is right.
+    confirms_key: bool
+    address_can_change: bool
     base_url: str
     enabled: bool
     has_key: bool
@@ -56,19 +81,14 @@ class DefaultModel(BaseModel):
     model: ModelId
 
 
-class PriceView(BaseModel):
-    input: Amount
-    output: Amount
-
-
 class AiSettings(BaseModel):
     enabled: bool
     monthly_limit: int
     spent: int
     key_store_available: bool
     providers: list[ProviderView]
+    catalog: list[CatalogView]
     default_model: DefaultModel | None
-    declared_price: PriceView | None
 
 
 class AiChange(BaseModel):
@@ -77,11 +97,13 @@ class AiChange(BaseModel):
 
 
 class NewProvider(BaseModel):
-    kind: ProviderKind
+    catalog: str
+    name: Name | None = None
     base_url: Address | None = None
 
 
 class ProviderChange(BaseModel):
+    name: Name | None = None
     enabled: bool | None = None
     base_url: Address | None = None
     free: bool | None = None
@@ -102,15 +124,9 @@ class DeclaredPrice(PriceView):
     model: ModelId
 
 
-class CheckResult(BaseModel):
-    key_confirmed: bool
-
-
-class ModelView(BaseModel):
-    id: str
-    name: str
-    price: PriceView | None
-    on_this_machine: bool
+class ModelSwitch(BaseModel):
+    model: ModelId
+    enabled: bool
 
 
 class TryResult(BaseModel):
@@ -123,7 +139,7 @@ class TryResult(BaseModel):
 
 
 class UsageLine(BaseModel):
-    provider_kind: ProviderKind
+    provider_name: str
     model: str
     purpose: Purpose
     calls: int
@@ -145,7 +161,7 @@ class UsageReport(BaseModel):
 class CallView(BaseModel):
     started_at: str
     purpose: Purpose
-    provider_kind: ProviderKind
+    provider_name: str
     model: str
     label: str
     outcome: str
@@ -164,6 +180,9 @@ class StoredLedger:
     def ai_enabled(self) -> bool:
         return self._store.enabled()
 
+    def model_enabled(self, provider: Provider, model: str) -> bool:
+        return model not in self._store.models_off(provider.id)
+
     def refuse(self, call: Call, reason: Reason) -> None:
         self._store.add_refused(_new_call(call), reason)
 
@@ -176,19 +195,48 @@ class StoredLedger:
 
 
 def _new_call(call: Call) -> NewCall:
-    return NewCall(call.provider, call.model, call.label, call.purpose)
+    return NewCall(call.provider, call.model, call.label, call.purpose, call.provider_name)
 
 
 def _to_provider(row: ProviderRow) -> Provider:
     return Provider(
-        row.id, ProviderKind(row.kind), row.base_url, row.enabled, row.has_key, row.free
+        row.id,
+        ProviderKind(row.kind),
+        row.base_url,
+        row.enabled,
+        row.has_key,
+        row.free,
+        row.catalog,
+        row.name,
     )
 
 
-def _model_view(model: Model) -> ModelView:
-    price = PriceView(input=model.price.input, output=model.price.output) if model.price else None
-    return ModelView(
-        id=model.id, name=model.name, price=price, on_this_machine=model.on_this_machine
+def _provider_view(row: ProviderRow) -> ProviderView:
+    entry = _to_provider(row).entry
+    return ProviderView(
+        id=row.id,
+        catalog=entry.id,
+        name=row.name,
+        kind=ProviderKind(row.kind),
+        key=entry.key,
+        key_url=entry.key_url,
+        confirms_key=entry.confirms_key,
+        address_can_change=entry.address_can_change,
+        base_url=row.base_url,
+        enabled=row.enabled,
+        has_key=row.has_key,
+        free=row.free,
+    )
+
+
+def _catalog_view(entry: CatalogEntry) -> CatalogView:
+    return CatalogView(
+        id=entry.id,
+        name=entry.name,
+        key=entry.key,
+        key_url=entry.key_url,
+        address=(entry.base_url or "") if entry.address_can_change else None,
+        on_this_machine=entry.local,
     )
 
 
@@ -210,25 +258,24 @@ def create_ai_routes(  # noqa: C901
 
     def view() -> AiSettings:
         default = store.default_model()
-        price = store.declared_price(*default) if default else None
         return AiSettings(
             enabled=store.enabled(),
             monthly_limit=store.monthly_limit(),
             spent=store.spent(),
             key_store_available=keys.available,
-            providers=[
-                ProviderView.model_validate(row, from_attributes=True) for row in store.providers()
-            ],
+            providers=[_provider_view(row) for row in store.providers()],
+            catalog=[_catalog_view(entry) for entry in CATALOG.values()],
             default_model=DefaultModel(provider_id=default[0], model=default[1])
             if default
             else None,
-            declared_price=PriceView(input=price[0], output=price[1]) if price else None,
         )
 
-    def clean(kind: ProviderKind, address: str) -> str:
-        if kind not in (ProviderKind.OLLAMA, ProviderKind.CUSTOM):
+    def clean(entry: CatalogEntry, address: str | None) -> str:
+        if address is None and entry.base_url:
+            return entry.base_url
+        if address is None or not entry.address_can_change:
             raise LlmError(Reason.ADDRESS_REFUSED)
-        return clean_address(address, only_this_machine=kind is ProviderKind.OLLAMA)
+        return clean_address(address, only_this_machine=entry.local)
 
     @routes.get("", operation_id="getAi")
     def get_ai() -> AiSettings:  # pyright: ignore[reportUnusedFunction]
@@ -244,13 +291,14 @@ def create_ai_routes(  # noqa: C901
 
     @routes.post("/providers", operation_id="addProvider")
     def add_provider(new: NewProvider) -> AiSettings:  # pyright: ignore[reportUnusedFunction]
-        if new.base_url is not None:
-            address = clean(new.kind, new.base_url)
-        elif new.kind in DEFAULT_ADDRESSES:
-            address = DEFAULT_ADDRESSES[new.kind]
-        else:
-            raise LlmError(Reason.ADDRESS_REFUSED)
-        store.save_provider(ProviderRow(uuid4().hex, new.kind, address, True, False, False))
+        entry = CATALOG.get(new.catalog)
+        if entry is None:
+            raise HTTPException(404, "provider-missing")
+        address = clean(entry, new.base_url)
+        name = entry.name if entry.base_url else new.name or address.split("/")[2]
+        store.save_provider(
+            ProviderRow(uuid4().hex, entry.kind, address, True, False, False, entry.id, name)
+        )
         return view()
 
     @routes.patch("/providers/{provider_id}", operation_id="changeProvider")
@@ -259,12 +307,15 @@ def create_ai_routes(  # noqa: C901
     ) -> AiSettings:
         row = find(provider_id)
         if change.base_url is not None:
-            address = clean(ProviderKind(row.kind), change.base_url)
+            address = clean(_to_provider(row).entry, change.base_url)
             if address != row.base_url:
                 # A key belongs to the address it was typed for.
                 if row.has_key:
                     keys.delete(_to_provider(row))
                 row = replace(row, base_url=address, has_key=False, free=False)
+                store.forget_models(provider_id)
+        if change.name is not None:
+            row = replace(row, name=change.name)
         if change.enabled is not None:
             row = replace(row, enabled=change.enabled)
         if change.free is not None:
@@ -288,23 +339,68 @@ def create_ai_routes(  # noqa: C901
         keys.save(_to_provider(row), new.key.get_secret_value())
         # A new key may be on a different plan, so ask again whether it is free.
         store.save_provider(replace(row, has_key=True, free=False))
+        store.forget_models(provider_id)
         return view()
 
     @routes.put("/providers/{provider_id}/price", operation_id="declarePrice")
     def declare_price(  # pyright: ignore[reportUnusedFunction]
         provider_id: str, price: DeclaredPrice
-    ) -> AiSettings:
+    ) -> Models:
         find(provider_id)
         store.set_declared_price(provider_id, price.model, (price.input, price.output))
-        return view()
+        return available_models(store)
 
-    @routes.post("/providers/{provider_id}/check", operation_id="checkProvider")
-    def check_provider(provider_id: str) -> CheckResult:  # pyright: ignore[reportUnusedFunction]
-        return CheckResult(key_confirmed=llm.check(_to_provider(find(provider_id))))
+    @routes.put("/providers/{provider_id}/models", operation_id="switchModel")
+    def switch_model(  # pyright: ignore[reportUnusedFunction]
+        provider_id: str, switch: ModelSwitch
+    ) -> Models:
+        find(provider_id)
+        store.set_model_enabled(provider_id, switch.model, switch.enabled)
+        return available_models(store)
 
-    @routes.get("/providers/{provider_id}/models", operation_id="listModels")
-    def models(provider_id: str) -> list[ModelView]:  # pyright: ignore[reportUnusedFunction]
-        return [_model_view(model) for model in llm.models(_to_provider(find(provider_id)))]
+    @routes.post("/providers/{provider_id}/connect", operation_id="connectProvider")
+    def connect(provider_id: str) -> Models:  # pyright: ignore[reportUnusedFunction]
+        """Check the key and load the models. What went wrong is part of the answer."""
+        row = find(provider_id)
+        try:
+            found = llm.connect(_to_provider(row))
+        except LlmError as error:
+            # Switches are read afresh each time, so only remember what the provider said.
+            if error.reason not in (Reason.AI_OFF, Reason.PROVIDER_OFF):
+                store.save_problem(row, error.reason)
+        else:
+            store.save_models(
+                row,
+                [
+                    ModelRow(
+                        m.id,
+                        m.name,
+                        (m.price.input, m.price.output) if m.price else None,
+                        m.on_this_machine,
+                    )
+                    for m in found
+                ],
+            )
+        return available_models(store)
+
+    @routes.get("/models", operation_id="listModels")
+    def models() -> Models:  # pyright: ignore[reportUnusedFunction]
+        return available_models(store)
+
+    @routes.post("/prices", operation_id="refreshPrices")
+    def refresh_prices() -> Models:  # pyright: ignore[reportUnusedFunction]
+        prices = llm.reference_prices()
+        store.save_reference_prices(
+            ReferenceRow(
+                source,
+                model,
+                (found.price.input, found.price.output) if found.price else None,
+                found.writes_text,
+            )
+            for source, by_model in prices.items()
+            for model, found in by_model.items()
+        )
+        return available_models(store)
 
     @routes.put("/default-model", operation_id="setDefaultModel")
     def set_default(choice: DefaultModel) -> AiSettings:  # pyright: ignore[reportUnusedFunction]
@@ -313,21 +409,24 @@ def create_ai_routes(  # noqa: C901
         return view()
 
     @routes.post("/try", operation_id="tryModel")
-    def try_model() -> TryResult:  # pyright: ignore[reportUnusedFunction]
-        default = store.default_model()
-        if default is None:
+    def try_model(  # pyright: ignore[reportUnusedFunction]
+        choice: DefaultModel | None = None,
+    ) -> TryResult:
+        chosen = (choice.provider_id, choice.model) if choice else store.default_model()
+        if chosen is None:
             raise HTTPException(404, "default-model-missing")
-        provider_id, model = default
-        price = store.declared_price(provider_id, model)
+        provider_id, model = chosen
+        row = find(provider_id)
+        price = known_price(store, row, model)
         started = time.monotonic()
         answer = llm.complete(
             Request(
                 purpose=Purpose.TRY,
-                provider=_to_provider(find(provider_id)),
+                provider=_to_provider(row),
                 model=model,
                 parts=[Part(TRY_PROMPT, Label.PUBLIC)],
                 max_output_tokens=TRY_OUTPUT_TOKENS,
-                declared_price=Price(*price) if price else None,
+                other_price=Price(*price) if price else None,
             )
         )
         return TryResult(

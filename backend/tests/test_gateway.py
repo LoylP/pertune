@@ -196,7 +196,7 @@ def test_switches_stop_everything_before_the_network(store: AiStore) -> None:
     assert refusal(llm, ask(OLLAMA, model="local", enabled=False)) is Reason.PROVIDER_OFF
     store.set_enabled(False)
     assert refusal(llm, ask(OPENROUTER, model="free")) is Reason.AI_OFF
-    for action in (llm.models, llm.check):
+    for action in (llm.models, llm.connect):
         with pytest.raises(LlmError, match="ai-off"):
             action(off)
     assert http.sent == []

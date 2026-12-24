@@ -1,16 +1,27 @@
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 
-import { ai, type AiSettings, type Kind } from "../api/ai";
-import { Button, Check, Field, Problem, Section } from "../ui";
+import { ai, type AiSettings } from "../api/ai";
+import { Button, Check, Field, Link, Problem, Section } from "../ui";
+import { AddProvider } from "./AddProvider";
 import { ModelSection } from "./ModelSection";
-import { ProviderCard } from "./ProviderCard";
-import { dollars, explain, KIND_NAMES, parseDollars } from "./text";
+import { ProviderPage } from "./ProviderPage";
+import { Providers } from "./Providers";
+import { dollars, explain, parseDollars } from "./text";
 import { useAction } from "./useAction";
+import { type ModelsState, useModels } from "./useModels";
+
+export type Props = {
+  settings: AiSettings;
+  update: (settings: AiSettings) => void;
+  state: ModelsState;
+};
 
 /** Everything about AI in Settings. `lost` runs when the session has ended. */
-export function AiSection({ lost }: { lost: () => void }) {
+export function AiSection({ address, lost }: { address: string; lost: () => void }) {
   const [settings, setSettings] = useState<AiSettings>();
   const [problem, setProblem] = useState<string>();
+  const state = useModels();
+  const { load } = state;
 
   const refresh = useCallback(async () => {
     const current = await ai.get();
@@ -24,20 +35,32 @@ export function AiSection({ lost }: { lost: () => void }) {
     void refresh();
   }, [refresh]);
 
+  // Which models can be used depends on the switches, keys and limit.
+  const update = useCallback(
+    (next: AiSettings) => {
+      setSettings(next);
+      void load();
+    },
+    [load],
+  );
+
   if (!settings) {
     return problem ? <Problem>{explain(problem)}</Problem> : <p className="mt-4">Đang tải…</p>;
   }
+  const props = { settings, update, state };
+  const [, , page, id] = address.split("/");
+  if (page === "add") return <AddProvider key={id} catalogId={id ?? ""} {...props} />;
+  if (page === "provider") return <ProviderPage key={id} providerId={id ?? ""} {...props} />;
   return (
     <>
-      <Switch settings={settings} update={setSettings} />
-      <Providers settings={settings} update={setSettings} />
-      <ModelSection settings={settings} update={setSettings} onCall={() => void refresh()} />
-      <Limit settings={settings} update={setSettings} />
+      {state.problem && <Problem>{explain(state.problem)}</Problem>}
+      <Switch {...props} />
+      <Providers {...props} />
+      <ModelSection {...props} onCall={() => void refresh()} />
+      <Limit {...props} />
     </>
   );
 }
-
-type Props = { settings: AiSettings; update: (settings: AiSettings) => void };
 
 function Switch({ settings, update }: Props) {
   const { busy, problem, run } = useAction();
@@ -63,90 +86,6 @@ function Switch({ settings, update }: Props) {
   );
 }
 
-function Providers({ settings, update }: Props) {
-  const { busy, problem, run } = useAction();
-  const [address, setAddress] = useState<string>();
-  const [newId, setNewId] = useState<string>();
-  const added = (next: AiSettings) => {
-    setNewId(next.providers.at(-1)?.id);
-    update(next);
-  };
-  const kinds: Kind[] = ["ollama", "gemini", "openrouter"];
-  const missing = kinds.filter((kind) => !settings.providers.some((p) => p.kind === kind));
-
-  return (
-    <Section id="providers" title="Hãng AI">
-      {settings.providers.length === 0 && (
-        <p className="mt-2">
-          Chưa có hãng nào. Nếu máy có Ollama, bắt đầu từ đó: miễn phí và không cần key.
-        </p>
-      )}
-      <ul>
-        {settings.providers.map((provider) => (
-          <ProviderCard
-            key={provider.id}
-            provider={provider}
-            keyStoreAvailable={settings.key_store_available}
-            isNew={provider.id === newId}
-            chosenModel={
-              settings.default_model?.provider_id === provider.id
-                ? settings.default_model.model
-                : undefined
-            }
-            update={update}
-          />
-        ))}
-      </ul>
-      <div className="mt-4 flex flex-wrap gap-3">
-        {missing.map((kind) => (
-          <Button key={kind} disabled={busy} onClick={() => void run(() => ai.add(kind), added)}>
-            Thêm {KIND_NAMES[kind]}
-          </Button>
-        ))}
-        {address === undefined && (
-          <Button onClick={() => setAddress("")}>Thêm địa chỉ khác</Button>
-        )}
-      </div>
-      {address !== undefined && (
-        <form
-          className="mt-4"
-          onSubmit={(event) => {
-            event.preventDefault();
-            void run(
-              () => ai.add("custom", address),
-              (next) => {
-                setAddress(undefined);
-                added(next);
-              },
-            );
-          }}
-        >
-          <Field
-            label="Địa chỉ tương thích OpenAI, ví dụ https://ai.example/v1"
-            value={address}
-            onChange={(event) => setAddress(event.target.value)}
-            spellCheck={false}
-            required
-          />
-          <div className="mt-2 flex gap-3">
-            <Button type="submit" disabled={busy}>
-              Thêm địa chỉ
-            </Button>
-            <Button onClick={() => setAddress(undefined)}>Thôi</Button>
-          </div>
-        </form>
-      )}
-      {problem && <Problem>{explain(problem)}</Problem>}
-      {settings.providers.some((provider) => provider.kind !== "ollama") && (
-        <p className="mt-4 text-base text-muted">
-          Nên tạo key riêng cho Pertune và đặt hạn mức cả ở phía hãng. Key nằm trong kho khoá
-          của máy, nhưng chương trình khác chạy bằng cùng bản Python vẫn có thể đọc được.
-        </p>
-      )}
-    </Section>
-  );
-}
-
 function Limit({ settings, update }: Props) {
   const { busy, problem, run } = useAction();
   const [invalid, setInvalid] = useState(false);
@@ -162,15 +101,13 @@ function Limit({ settings, update }: Props) {
     <Section id="limit" title="Hạn mức tháng">
       <p className="mt-2">
         Tháng này đã dùng {dollars(settings.spent)} trên {dollars(settings.monthly_limit)}.{" "}
-        <a href="#/usage" className="underline underline-offset-4">
-          Xem chi tiết
-        </a>
+        <Link href="#/usage">Xem chi tiết</Link>
       </p>
-      {settings.monthly_limit === 0 && (
-        <p className="mt-1 text-base text-muted">
-          Ở mức 0, chỉ model miễn phí hoặc chạy trên máy dùng được.
-        </p>
-      )}
+      <p className="mt-1 text-base text-muted">
+        {settings.monthly_limit === 0
+          ? "Ở mức 0, chỉ model miễn phí hoặc chạy trên máy dùng được."
+          : "Giá tham khảo có thể sai, nên hãy đặt thêm hạn mức ở trang của hãng."}
+      </p>
       <form onSubmit={save} className="mt-3 flex items-end gap-3">
         <Field
           key={settings.monthly_limit}
