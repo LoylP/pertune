@@ -5,7 +5,7 @@
 - [x] 1.2 Migration và nơi lưu ảnh, xoá cùng tin
 ## 2. AI viết
 - [x] 2.1 Khuôn thẻ mới, kiểm tra từng phần, mỗi lượt một bài, hạn mức 40
-- [x] 2.2 Claude Code trong cổng LLM, thử với chương trình giả và chương trình thật
+- [x] 2.2 Claude Code trong cổng LLM: đã làm, rồi gỡ theo quyết định 0006
 - [x] 2.3 Cập nhật bộ chấm model theo khuôn mới, giữ 5 bài có lời dụ
 ## 3. Chọn tin
 - [x] 3.1 25 tin, hai cỡ, loại tin, đánh dấu đã xem

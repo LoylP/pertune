@@ -1,6 +1,6 @@
 # 0005. Dùng tài khoản Claude qua Claude Code, không dùng MCP Sampling
 
-Ngày: 2026-12-24. Trạng thái: người dùng đã duyệt cùng đề xuất `news-boxes`.
+Ngày: 2026-12-24. Trạng thái: **đã bị thay** bởi [quyết định 0006](0006-hai-cach-dung-ai.md). Trước đó người dùng duyệt cùng đề xuất `news-boxes`.
 
 **Bối cảnh.** Người dùng muốn AI viết bản tin bằng tài khoản Claude sẵn có, không cần API key. Ý tưởng ban đầu là MCP Sampling.
 

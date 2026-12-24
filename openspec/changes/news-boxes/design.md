@@ -5,11 +5,8 @@ Bản mẫu bấm được đã gửi trong chat, dùng tin thật ngày 2026-12
 ## Vì sao không dùng MCP Sampling
 Đặc tả MCP ghi Sampling đã deprecated từ bản `2026-07-28`, và phần triển khai mới không nên dùng. Sampling cũng chỉ chạy khi người dùng đang mở Claude, nên không viết sẵn bản tin buổi sáng được.
 
-## Dùng tài khoản Claude
-- `llm` gọi `claude -p` bằng mảng tham số, nội dung qua stdin: `--output-format json --tools "" --strict-mcp-config --setting-sources "" --no-session-persistence`, trong thư mục trống, có giới hạn thời gian. Nội dung lạ vì vậy không có công cụ nào để dùng.
-- Vẫn đi qua cổng LLM: kiểm tra nhãn, công tắc tắt AI, nhật ký token. Chỉ nhận PUBLIC. Không tính vào hạn mức tiền, nhưng Mức dùng AI ghi token.
-- Pertune không đọc, không lưu, không hỏi mã đăng nhập. Chưa cài hoặc chưa đăng nhập thì chỉ cách làm trong Claude Code.
-- **Điểm chưa chắc:** trang Legal and compliance của Claude Code cấm ứng dụng bên thứ ba chuyển yêu cầu qua gói Free, Pro, Max, Ultra thay cho người dùng, nhưng cũng nói không cấm người dùng tự đăng nhập Claude Code nguyên bản. Không có câu nào nói thẳng về app mã nguồn mở gọi `claude -p` trên máy người dùng. Vì vậy phần này tắt sẵn, người dùng tự bật, nói rõ điều này, và luôn có Ollama hoặc API key thay thế.
+## Dùng tài khoản Claude: đã gỡ
+Phần này đã làm và thử, rồi gỡ trước khi merge vì quy định của Anthropic không nói rõ là được phép. Xem quyết định 0006 và change `fields-and-bilingual`. Các số đo với Sonnet ở dưới lấy từ lúc đó, vẫn dùng để ước lượng token.
 
 ## Số đo thử ngày 2026-12-24
 - 132 tin trong 3 ngày, 56 tin trong 24 giờ qua, nên đủ cho 25 box.

@@ -2,7 +2,7 @@
 
 ## Why
 
-Hôm nay chỉ có 5 thẻ chữ, thẻ nào cũng đẩy người đọc sang bài gốc tiếng Anh. Người dùng muốn liếc là thấy nhiều tin, bấm vào là hiểu ngay giá trị, và chỉ mở bài gốc khi muốn đọc kỹ. Muốn vậy cần AI viết, nên việc nối AI cũng phải dễ hơn.
+Hôm nay chỉ có 5 thẻ chữ, thẻ nào cũng đẩy người đọc sang bài gốc tiếng Anh. Người dùng muốn liếc là thấy nhiều tin, bấm vào là hiểu ngay giá trị, và chỉ mở bài gốc khi muốn đọc kỹ. Muốn vậy cần AI viết.
 
 ## What Changes
 
@@ -11,16 +11,14 @@ Hôm nay chỉ có 5 thẻ chữ, thẻ nào cũng đẩy người đọc sang b
 - **Tiện hơn:** lọc theo loại tin, tìm trong ngày, đếm số tin đã xem, chuyển tin bằng nút hoặc phím mũi tên.
 - **Loại tin:** Model mới, Công cụ, Hướng dẫn, Nghiên cứu, Doanh nghiệp, An toàn, Chính sách, Góc nhìn. Màu theo loại tin. Nhu cầu vẫn dùng để xếp hạng, không hiện thành nhãn.
 - **Đọc trang bài gốc và tải ảnh trước,** cho mọi tin từ nguồn có sẵn, không chỉ tin được chọn.
-- **Dùng tài khoản Claude:** gọi Claude Code người dùng đã cài và đăng nhập. Ollama, LM Studio, OpenRouter và các hãng dùng key giữ nguyên.
 - **BREAKING:** bỏ giới hạn 5 thẻ mỗi ngày. Hạn mức viết tăng từ 24 lên 40 tin mỗi ngày.
 
-Không làm: MCP Sampling (đã bị ngừng khuyến khích), đăng nhập Claude trong app, tự động gửi sở thích cho AI, tài khoản của hãng khác.
+Không làm: MCP Sampling (đã bị ngừng khuyến khích), tự động gửi sở thích cho AI. Phần dùng tài khoản Claude đã làm rồi gỡ trước khi merge, theo quyết định 0006 và change `fields-and-bilingual`.
 
 ## Capabilities
 
 ### New Capabilities
 - `news-detail`: nội dung và cách hiện chi tiết một tin, lấy trang bài gốc và ảnh.
-- `claude-account`: viết bản tin bằng Claude Code trên máy.
 
 ### Modified Capabilities
 - `daily-cards`: 25 tin, hai cỡ.

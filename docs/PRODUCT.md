@@ -5,8 +5,10 @@ Biến những gì đang xảy ra trong AI thành quyết định và hành đ�
 
 ## Màn hình
 1. **Hôm nay:** tối đa 25 tin rồi hết, 5 box lớn và 20 box nhỏ, việc trong tuần, đề xuất tự cải tiến nếu có.
-2. **Kho:** tin đã lưu, câu chuyện, ý tưởng, task.
-3. **Settings:** nhà cung cấp AI, nguồn tin, pipeline, tool và MCP, sở thích, dữ liệu.
+2. **Lĩnh vực:** AI đang giải được bài toán nào trong một nghề, bằng cách nào, ai đã đo.
+3. **Tin mới** và **Model mạnh:** mọi tin từ các nguồn, và bảng xếp hạng theo loại việc.
+4. **Kho:** tin đã lưu, bài toán đã lưu, câu chuyện, ý tưởng, task.
+5. **Settings:** nhà cung cấp AI, dùng trong khung chat AI, ngôn ngữ, sở thích, nguồn tin, pipeline, MCP, dữ liệu.
 
 ## Thẻ và câu chuyện
 Box cho liếc là hiểu: ảnh, loại tin, tiêu đề ngắn, một dòng mô tả. Bấm vào thì đọc ngay trong app, không đẩy người đọc ra trang ngoài: điều đáng nhớ và vì sao đáng để ý ở trên cùng, rồi ý chính có tô từ khoá, thông tin nhanh, cuối cùng mới là link bài gốc.
@@ -18,6 +20,19 @@ Chi tiết luôn nói vì sao tin hiện cho bạn. Hành động không bắt b
 Xếp hạng theo **nhu cầu**, không theo chủ đề cố định, dựa trên User Needs Model 2.0 (smartocto và Dmitry Shishkin, CC BY-SA 4.0): Update me, Keep me engaged, Educate me, Give me perspective, Inspire me, Divert me, Help me, Connect me.
 
 **Câu chuyện** gom nhiều bài cùng nói về một ý và tách rõ: ý kiến của ai, bằng chứng, ý kiến ngược lại, liên hệ với người dùng. Chủ đề tự hình thành từ bài viết. Nguồn gồm cả những người đáng theo dõi, không chỉ trang tin.
+
+## Lĩnh vực
+Dành cho câu hỏi "AI giúp được gì trong nghề của tôi". Có sẵn vài bộ làm ví dụ, và người dùng tự thêm lĩnh vực bất kỳ.
+
+- Bài toán chia ba nhóm: **Làm được ngay**, **Thử trong phạm vi nhỏ**, **Chưa nên dựa vào**. Chỉ được vào nhóm đầu khi có người đo mà không bán công cụ đó.
+- Mỗi bài toán có cách làm, các bước, công cụ, model đang mạnh nhất cho việc đó, và ai đã đo, kèm link và ngày.
+- Thêm hoặc cập nhật thì app soạn cụm từ tìm, người dùng sửa, thấy rõ ai nhận gì rồi mới bấm gửi. Danh sách lĩnh vực là dữ liệu riêng tư.
+
+## Song ngữ
+Mặc định Việt và Anh, hiện cùng lúc, ngôn ngữ thứ hai nhỏ và nhạt hơn. Một công tắc ở đầu trang đổi cả nội dung, nút và menu. Chọn được cặp khác trong Settings; nút và menu hiện có tiếng Việt và tiếng Anh.
+
+## Dùng trong khung chat AI
+Ai có sẵn gói Claude, ChatGPT hoặc Gemini thì đưa cho AI đó skill `skills/pertune/`. AI tự tìm tin và dựng trang Pertune ngay tại đó, cùng giao diện với app. Hai cách tách rời nhau ([quyết định 0006](decisions/0006-hai-cach-dung-ai.md)); dữ liệu chỉ đi từ khung chat sang app khi người dùng tự nhập file.
 
 ## Khởi tạo, khoảng 2 phút
 1. Chọn 3 nhu cầu quan trọng nhất và nhu cầu không cần.
@@ -70,7 +85,7 @@ Hỏi Pertune ngay từ Claude, ví dụ "Tuần này có gì mới về AI agen
 Settings liệt kê từng pipeline: làm gì, dùng tool hoặc model nào, lần chạy cuối, chi phí, lỗi. Bật, tắt và chạy lại được. Không có trình kéo thả.
 
 ## Settings cho AI
-Chọn hãng hoặc Tuỳ chỉnh, nhập URL và key, kiểm tra kết nối, tải danh sách model, gán model cho từng việc, đặt hạn mức tháng. Bản tin viết được bằng tài khoản Claude của người dùng ([quyết định 0005](decisions/0005-tai-khoan-claude.md)), model trên máy, hoặc API key. Tắt hết LLM thì vẫn đủ 25 tin bằng chữ gốc.
+Chọn hãng hoặc Tuỳ chỉnh, nhập URL và key, kiểm tra kết nối, tải danh sách model, gán model cho từng việc, đặt hạn mức tháng. Hai cách: model chạy trên máy, hoặc API key. Tắt hết LLM thì vẫn đủ 25 tin bằng chữ gốc.
 
 ## Tuỳ biến
 1. Trong Settings: model, nguồn, nhu cầu, sáng hoặc tối.
