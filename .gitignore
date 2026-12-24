@@ -1,0 +1,16 @@
+.DS_Store
+.env*
+*.db
+*.sqlite*
+
+.venv/
+__pycache__/
+.pytest_cache/
+.ruff_cache/
+.import_linter_cache/
+
+node_modules/
+web/dist/
+web/test-results/
+web/playwright-report/
+*.tsbuildinfo
