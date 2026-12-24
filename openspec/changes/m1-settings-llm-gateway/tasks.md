@@ -32,6 +32,13 @@ Người dùng yêu cầu làm liền cả ba phần, nên gộp thành một PR
 - [x] 3.7 Chạy `make check`, mở app thử tay, thử Keychain thật bằng một key giả rồi xoá, viết lại `docs/STATE.md`
 - [ ] 3.8 Người dùng tự nhập key và thử thật Gemini, OpenRouter theo tối đa 5 bước; ghi kết quả vào `docs/STATE.md`
 
+## 4. D: Theo dõi mức dùng
+
+Người dùng yêu cầu thêm ngày 2026-12-24, xem `docs/decisions/0003-it-phu-thuoc-llm.md`.
+
+- [x] 4.1 Ghi việc của mỗi lời gọi và tách lời gọi bị chặn; test cộng tổng và test nâng cấp từ CSDL cũ đều đạt
+- [x] 4.2 Làm trang Mức dùng AI, chuyển nhật ký sang đó; Playwright gọi model rồi thấy token và chi phí trên trang
+
 ## Workflow follow-up
 
 - Người dùng merge PR cuối, rồi chạy `/openspec-archive-change`.

@@ -16,6 +16,7 @@ from pertune.llm import (
     Price,
     Provider,
     ProviderKind,
+    Purpose,
     Reason,
     Request,
 )
@@ -119,7 +120,12 @@ def ask(
 ) -> Request:
     parts = [Part(f"secret text {number}", label) for number, label in enumerate(labels)]
     return Request(
-        provider(kind, enabled=enabled, has_key=has_key, free=free), model, parts, 100, price
+        Purpose.TRY,
+        provider(kind, enabled=enabled, has_key=has_key, free=free),
+        model,
+        parts,
+        100,
+        price,
     )
 
 
@@ -316,7 +322,9 @@ def through(fake: FakeProvider, store: AiStore, area: str, **more: Any) -> LlmEr
     keys.save(target, GOOD_KEY)
     llm = Gateway(StoredLedger(store), keys, SafeHttp(**more))
     with pytest.raises(LlmError) as caught:
-        llm.complete(Request(target, "m", [Part("hi", PUBLIC)], 10, Price(1, 1), seconds=3))
+        llm.complete(
+            Request(Purpose.TRY, target, "m", [Part("hi", PUBLIC)], 10, Price(1, 1), seconds=3)
+        )
     return caught.value
 
 

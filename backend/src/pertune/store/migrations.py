@@ -37,4 +37,12 @@ MIGRATIONS: tuple[Migration, ...] = (
         ) STRICT""",
         "CREATE INDEX llm_calls_month ON llm_calls (month)",
     ),
+    (
+        "ALTER TABLE llm_calls ADD COLUMN purpose TEXT NOT NULL DEFAULT 'try'",
+        # Whether anything was sent to the provider, or Pertune stopped the call itself.
+        "ALTER TABLE llm_calls ADD COLUMN sent INTEGER NOT NULL DEFAULT 1",
+        """UPDATE llm_calls SET sent = 0 WHERE cost = 0 AND outcome IN ('ai-off', 'provider-off',
+           'label-refused', 'price-unknown', 'over-limit', 'key-missing',
+           'key-store-unavailable')""",
+    ),
 )

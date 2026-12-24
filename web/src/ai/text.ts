@@ -1,4 +1,4 @@
-import type { Kind, Model } from "../api/ai";
+import type { Call, Kind, Model } from "../api/ai";
 
 export const KIND_NAMES: Record<Kind, string> = {
   gemini: "Gemini",
@@ -6,6 +6,16 @@ export const KIND_NAMES: Record<Kind, string> = {
   ollama: "Ollama",
   custom: "Địa chỉ tuỳ chỉnh",
 };
+
+/** Every job that uses AI. The type makes a new job without a name an error. */
+export const PURPOSE_NAMES: Record<Call["purpose"], string> = {
+  try: "Thử model",
+};
+
+export function monthName(month: string): string {
+  const [year, number] = month.split("-");
+  return `Tháng ${Number(number)}/${year}`;
+}
 
 const PROBLEMS: Record<string, string> = {
   "ai-off": "AI đang tắt. Bật lại ở đầu trang này.",

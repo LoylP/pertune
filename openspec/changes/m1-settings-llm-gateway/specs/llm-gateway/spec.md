@@ -46,8 +46,26 @@ Cổng MUST xác nhận model Ollama chạy trên máy trước khi gửi TOPIC.
 Mỗi lời gọi, kể cả bị từ chối, MUST được ghi thời gian, hãng, model, nhãn, số token, chi phí và kết quả. Nhật ký MUST NOT chứa câu hỏi, câu trả lời hoặc key.
 
 #### Scenario: Xem nhật ký
-- **WHEN** người dùng mở nhật ký trong Settings
+- **WHEN** người dùng mở trang mức dùng AI
 - **THEN** thấy các lời gọi gần nhất, gồm cả lần bị từ chối và lý do
+
+### Requirement: Theo dõi mức dùng
+App MUST có trang cho xem theo tháng số lần gọi, token vào, token ra và chi phí của từng model và từng việc. Trang MUST tách lời gọi bị Pertune chặn khỏi lời gọi đã gửi, và ghi rõ số nào là ước tính hoặc thiếu token.
+
+#### Scenario: Xem tháng này
+- **WHEN** người dùng mở trang sau khi đã dùng hai model
+- **THEN** mỗi model có một dòng và tổng chi phí khớp với số đã dùng trong hạn mức
+
+#### Scenario: Hãng không báo token
+- **WHEN** một lời gọi không có số token
+- **THEN** trang nói có lời gọi thiếu token, không hiện như thể là 0
+
+### Requirement: Mỗi lời gọi khai việc của nó
+Mỗi lời gọi MUST khai nó phục vụ việc gì trong một danh sách cố định.
+
+#### Scenario: Thêm một việc dùng AI
+- **WHEN** một tính năng mới bắt đầu gọi AI
+- **THEN** việc đó có dòng riêng trên trang mức dùng
 
 ### Requirement: Tắt hết AI
 Người dùng MUST tắt được mọi lời gọi AI bằng một công tắc. Khi tắt, cổng MUST từ chối mọi yêu cầu.

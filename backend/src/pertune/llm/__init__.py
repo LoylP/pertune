@@ -2,7 +2,7 @@
 
 from pertune.llm.address import clean_address
 from pertune.llm.errors import LlmError, Reason
-from pertune.llm.gateway import Answer, Call, Gateway, Ledger, Part, Request, Usage
+from pertune.llm.gateway import Answer, Call, Gateway, Ledger, Part, Purpose, Request, Usage
 from pertune.llm.keys import KeyStore, system_backend
 from pertune.llm.providers import DEFAULT_ADDRESSES, Model, Price, Provider, ProviderKind
 
@@ -19,6 +19,7 @@ __all__ = [
     "Price",
     "Provider",
     "ProviderKind",
+    "Purpose",
     "Reason",
     "Request",
     "Usage",

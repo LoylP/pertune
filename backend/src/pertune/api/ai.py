@@ -6,7 +6,7 @@ from dataclasses import replace
 from typing import Annotated, Any
 from uuid import uuid4
 
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter, HTTPException, Query
 from pydantic import AfterValidator, BaseModel, Field, SecretStr, StringConstraints
 
 from pertune.labels import Label
@@ -21,12 +21,13 @@ from pertune.llm import (
     Price,
     Provider,
     ProviderKind,
+    Purpose,
     Reason,
     Request,
     Usage,
     clean_address,
 )
-from pertune.store import AiStore, Database, ProviderRow
+from pertune.store import AiStore, Database, NewCall, ProviderRow
 
 TRY_PROMPT = "Trả lời bằng một câu tiếng Việt ngắn: vì sao bầu trời có màu xanh?"
 TRY_OUTPUT_TOKENS = 1000
@@ -121,8 +122,29 @@ class TryResult(BaseModel):
     estimated: bool
 
 
+class UsageLine(BaseModel):
+    provider_kind: ProviderKind
+    model: str
+    purpose: Purpose
+    calls: int
+    failed: int
+    blocked: int
+    without_tokens: int
+    input_tokens: int
+    output_tokens: int
+    cost: int
+    estimated: bool
+
+
+class UsageReport(BaseModel):
+    month: str
+    months: list[str]
+    lines: list[UsageLine]
+
+
 class CallView(BaseModel):
     started_at: str
+    purpose: Purpose
     provider_kind: ProviderKind
     model: str
     label: str
@@ -143,14 +165,18 @@ class StoredLedger:
         return self._store.enabled()
 
     def refuse(self, call: Call, reason: Reason) -> None:
-        self._store.add_refused(call.provider, call.model, call.label, reason)
+        self._store.add_refused(_new_call(call), reason)
 
     def reserve(self, call: Call, amount: int) -> int | None:
-        return self._store.reserve(call.provider, call.model, call.label, amount)
+        return self._store.reserve(_new_call(call), amount)
 
     def settle(self, reservation: int, usage: Usage, reason: Reason | None) -> None:
         tokens = (usage.input_tokens, usage.output_tokens)
         self._store.settle(reservation, reason or "ok", usage.cost, usage.estimated, tokens)
+
+
+def _new_call(call: Call) -> NewCall:
+    return NewCall(call.provider, call.model, call.label, call.purpose)
 
 
 def _to_provider(row: ProviderRow) -> Provider:
@@ -296,6 +322,7 @@ def create_ai_routes(  # noqa: C901
         started = time.monotonic()
         answer = llm.complete(
             Request(
+                purpose=Purpose.TRY,
                 provider=_to_provider(find(provider_id)),
                 model=model,
                 parts=[Part(TRY_PROMPT, Label.PUBLIC)],
@@ -311,6 +338,15 @@ def create_ai_routes(  # noqa: C901
             cost=answer.usage.cost,
             estimated=answer.usage.estimated,
         )
+
+    @routes.get("/usage", operation_id="getUsage")
+    def usage(  # pyright: ignore[reportUnusedFunction]
+        month: Annotated[str | None, Query(pattern=r"^\d{4}-\d{2}$")] = None,
+    ) -> UsageReport:
+        months = store.months()
+        shown = month or months[0]
+        lines = [UsageLine.model_validate(row, from_attributes=True) for row in store.usage(shown)]
+        return UsageReport(month=shown, months=months, lines=lines)
 
     @routes.get("/calls", operation_id="listCalls")
     def calls() -> list[CallView]:  # pyright: ignore[reportUnusedFunction]

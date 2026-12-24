@@ -7,6 +7,8 @@ export type Call = Schemas["CallView"];
 export type Kind = Schemas["ProviderKind"];
 export type Model = Schemas["ModelView"];
 export type Provider = Schemas["ProviderView"];
+export type UsageLine = Schemas["UsageLine"];
+export type UsageReport = Schemas["UsageReport"];
 export type TryResult = Schemas["TryResult"];
 
 /** `problem` is one of the fixed words explained in ai/text.ts. */
@@ -49,5 +51,7 @@ export const ai = {
   setDefault: (provider_id: string, model: string) =>
     settle(client.PUT("/api/ai/default-model", { body: { provider_id, model } })),
   tryModel: () => settle(client.POST("/api/ai/try")),
+  usage: (month?: string) =>
+    settle(client.GET("/api/ai/usage", { params: { query: { month } } })),
   calls: () => settle(client.GET("/api/ai/calls")),
 };

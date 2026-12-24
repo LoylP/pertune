@@ -1,24 +1,22 @@
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 
-import { ai, type AiSettings, type Call, type Kind } from "../api/ai";
+import { ai, type AiSettings, type Kind } from "../api/ai";
 import { Button, Check, Field, Problem, Section } from "../ui";
 import { ModelSection } from "./ModelSection";
 import { ProviderCard } from "./ProviderCard";
-import { dollars, explain, KIND_NAMES, outcome, parseDollars } from "./text";
+import { dollars, explain, KIND_NAMES, parseDollars } from "./text";
 import { useAction } from "./useAction";
 
 /** Everything about AI in Settings. `lost` runs when the session has ended. */
 export function AiSection({ lost }: { lost: () => void }) {
   const [settings, setSettings] = useState<AiSettings>();
-  const [calls, setCalls] = useState<Call[]>([]);
   const [problem, setProblem] = useState<string>();
 
   const refresh = useCallback(async () => {
-    const [current, log] = await Promise.all([ai.get(), ai.calls()]);
+    const current = await ai.get();
     if (current.problem === "no-session") return lost();
-    setProblem(current.problem ?? log.problem);
+    setProblem(current.problem);
     if (current.data) setSettings(current.data);
-    if (log.data) setCalls(log.data);
   }, [lost]);
 
   useEffect(() => {
@@ -35,7 +33,6 @@ export function AiSection({ lost }: { lost: () => void }) {
       <Providers settings={settings} update={setSettings} />
       <ModelSection settings={settings} update={setSettings} onCall={() => void refresh()} />
       <Limit settings={settings} update={setSettings} />
-      <Log calls={calls} />
     </>
   );
 }
@@ -153,7 +150,10 @@ function Limit({ settings, update }: Props) {
   return (
     <Section id="limit" title="Hạn mức tháng">
       <p className="mt-2">
-        Tháng này đã dùng {dollars(settings.spent)} trên {dollars(settings.monthly_limit)}.
+        Tháng này đã dùng {dollars(settings.spent)} trên {dollars(settings.monthly_limit)}.{" "}
+        <a href="#/usage" className="underline underline-offset-4">
+          Xem chi tiết
+        </a>
       </p>
       {settings.monthly_limit === 0 && (
         <p className="mt-1 text-base text-muted">
@@ -175,31 +175,6 @@ function Limit({ settings, update }: Props) {
       </form>
       {invalid && <Problem>Hạn mức phải là một số, ví dụ 5 hoặc 2,5.</Problem>}
       {problem && <Problem>{explain(problem)}</Problem>}
-    </Section>
-  );
-}
-
-function Log({ calls }: { calls: Call[] }) {
-  return (
-    <Section id="log" title="Nhật ký gọi AI">
-      <p className="mt-2 text-base text-muted">
-        20 lần gần nhất, không lưu câu hỏi và câu trả lời.
-      </p>
-      {calls.length === 0 && <p className="mt-2">Chưa có lần nào.</p>}
-      <ul className="mt-2 text-base">
-        {calls.map((call, index) => (
-          <li key={index} className="border-b border-rule py-2 wrap-anywhere">
-            <span className={call.outcome === "ok" ? "" : "text-alert"}>
-              {outcome(call.outcome)}
-            </span>
-            <span className="block text-muted">
-              {new Date(call.started_at).toLocaleString("vi-VN")} · {KIND_NAMES[call.provider_kind]} ·{" "}
-              {call.model} · {dollars(call.cost)}
-              {call.estimated && " (ước tính)"}
-            </span>
-          </li>
-        ))}
-      </ul>
     </Section>
   );
 }

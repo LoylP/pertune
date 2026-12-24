@@ -10,7 +10,8 @@ Change đang mở: `openspec/changes/m1-settings-llm-gateway/`.
 
 ## Chạy được gì
 - `make app`: mở http://127.0.0.1:4747 bằng link dùng một lần. Đổi cổng bằng `PERTUNE_PORT`, đổi nơi lưu bằng `PERTUNE_DATA_DIR`.
-- Settings: Ollama, Gemini, OpenRouter, địa chỉ tuỳ chỉnh; key trong kho khoá; model mặc định; Thử model; hạn mức tháng; nhật ký; công tắc tắt AI.
+- Settings: Ollama, Gemini, OpenRouter, địa chỉ tuỳ chỉnh; key trong kho khoá; model mặc định; Thử model; hạn mức tháng; công tắc tắt AI.
+- Trang Mức dùng AI: token và chi phí theo tháng, theo model, theo việc. Thêm việc dùng AI thì khai trong `Purpose` (`llm/gateway.py`).
 - Cổng LLM (`backend/src/pertune/llm/gateway.py`): chặn PRIVATE và nội dung thiếu nhãn ở mọi hãng, giữ chỗ tiền trước khi gọi.
 - `make check`: mọi kiểm tra. `make types`: sinh lại kiểu TypeScript sau khi đổi API.
 
@@ -22,6 +23,8 @@ Chưa thu thập tin, chưa có thẻ.
 3. Đề xuất M2: thu thập và pipeline. Cần Docker trên máy.
 
 ## Điều vướng và lưu ý
+- Người dùng muốn ít phụ thuộc LLM: xem `docs/decisions/0003-it-phu-thuoc-llm.md`. M2 không dùng LLM.
+- Chưa chọn model chính thức. So sánh bằng bộ 20 bài đánh giá ở M4, không chọn theo cảm tính.
 - Máy chưa có Docker. M1 không cần, M2 cần để chạy Horizon.
 - uv và npm tự chặn thư viện ra dưới 14 ngày (`backend/pyproject.toml`, `web/.npmrc`).
 - TypeScript giữ ở 5.9 vì `openapi-typescript` chưa nhận bản mới hơn.

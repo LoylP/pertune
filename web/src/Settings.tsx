@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 
 import { AiSection } from "./ai/AiSection";
 import { type Failure, fetchSystem, type System } from "./api/client";
+import { NoSession } from "./NoSession";
 import { Problem, Section } from "./ui";
 
 export function Settings() {
@@ -32,19 +33,6 @@ export function Settings() {
         </>
       )}
     </>
-  );
-}
-
-function NoSession() {
-  return (
-    <div role="alert" className="mt-4">
-      <p className="font-semibold">Trình duyệt này chưa được Pertune mở.</p>
-      <p className="mt-2">
-        Để người khác hoặc chương trình khác trên máy không xem được Settings, bạn
-        cần mở app từ Terminal. Dừng Pertune bằng Ctrl+C, rồi chạy lại{" "}
-        <code>make app</code>.
-      </p>
-    </div>
   );
 }
 

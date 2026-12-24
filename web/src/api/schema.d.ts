@@ -210,6 +210,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/ai/usage": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Usage */
+        get: operations["getUsage"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/ai/calls": {
         parameters: {
             query?: never;
@@ -257,6 +274,7 @@ export interface components {
         CallView: {
             /** Started At */
             started_at: string;
+            purpose: components["schemas"]["Purpose"];
             provider_kind: components["schemas"]["ProviderKind"];
             /** Model */
             model: string;
@@ -368,6 +386,12 @@ export interface components {
             /** Free */
             free: boolean;
         };
+        /**
+         * Purpose
+         * @description Every job that uses an LLM. Adding one here makes it visible on the usage page.
+         * @enum {string}
+         */
+        Purpose: "try";
         /** SessionToken */
         SessionToken: {
             /** Token */
@@ -400,6 +424,38 @@ export interface components {
             cost: number;
             /** Estimated */
             estimated: boolean;
+        };
+        /** UsageLine */
+        UsageLine: {
+            provider_kind: components["schemas"]["ProviderKind"];
+            /** Model */
+            model: string;
+            purpose: components["schemas"]["Purpose"];
+            /** Calls */
+            calls: number;
+            /** Failed */
+            failed: number;
+            /** Blocked */
+            blocked: number;
+            /** Without Tokens */
+            without_tokens: number;
+            /** Input Tokens */
+            input_tokens: number;
+            /** Output Tokens */
+            output_tokens: number;
+            /** Cost */
+            cost: number;
+            /** Estimated */
+            estimated: boolean;
+        };
+        /** UsageReport */
+        UsageReport: {
+            /** Month */
+            month: string;
+            /** Months */
+            months: string[];
+            /** Lines */
+            lines: components["schemas"]["UsageLine"][];
         };
     };
     responses: never;
@@ -1131,6 +1187,64 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["TryResult"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Unprocessable Content */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    getUsage: {
+        parameters: {
+            query?: {
+                month?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UsageReport"];
                 };
             };
             /** @description Unauthorized */

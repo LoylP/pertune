@@ -30,6 +30,8 @@ Vào **Settings**, thêm một hãng rồi chọn model mặc định và bấm 
 - **Gemini, OpenRouter:** cần key. Hạn mức ban đầu là 0 USD, nên chỉ model miễn phí chạy được cho đến khi bạn nâng hạn mức.
 - **Địa chỉ khác:** dịch vụ bất kỳ tương thích OpenAI, qua HTTPS hoặc trên chính máy này.
 
+Trang **Mức dùng AI** cho xem token và chi phí theo tháng, theo từng model và từng việc.
+
 Key nằm trong Keychain (macOS) hoặc Secret Service (Linux), không bao giờ nằm trong file của Pertune. Chương trình khác chạy bằng cùng bản Python vẫn có thể đọc key, nên hãy tạo key riêng cho Pertune và đặt hạn mức cả ở phía hãng.
 
 ## Kiểm tra

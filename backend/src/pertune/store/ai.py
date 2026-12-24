@@ -18,8 +18,34 @@ class ProviderRow:
 
 
 @dataclass(frozen=True)
+class NewCall:
+    provider_kind: str
+    model: str
+    label: str
+    purpose: str
+
+
+@dataclass(frozen=True)
+class UsageRow:
+    """One model doing one job in one month."""
+
+    provider_kind: str
+    model: str
+    purpose: str
+    calls: int
+    failed: int
+    blocked: int
+    without_tokens: int
+    input_tokens: int
+    output_tokens: int
+    cost: int
+    estimated: bool
+
+
+@dataclass(frozen=True)
 class CallRow:
     started_at: str
+    purpose: str
     provider_kind: str
     model: str
     label: str
@@ -118,18 +144,18 @@ class AiStore:
         with self._database.transaction() as db:
             return _spent(db, _month(datetime.now()))
 
-    def add_refused(self, kind: str, model: str, label: str, outcome: str) -> None:
+    def add_refused(self, call: NewCall, outcome: str) -> None:
         with self._database.transaction() as db:
-            _add_call(db, kind, model, label, outcome, 0)
+            _add_call(db, call, outcome, 0, sent=False)
 
-    def reserve(self, kind: str, model: str, label: str, amount: int) -> int | None:
+    def reserve(self, call: NewCall, amount: int) -> int | None:
         """One transaction, so two calls at once cannot both use the last of the limit."""
         with self._database.transaction() as db:
             row = db.execute("SELECT value FROM settings WHERE name = 'monthly_limit'").fetchone()
             limit = int(row[0]) if row else 0
             if amount > 0 and _spent(db, _month(datetime.now())) + amount > limit:
                 return None
-            return _add_call(db, kind, model, label, "pending", amount)
+            return _add_call(db, call, "pending", amount, sent=True)
 
     def settle(
         self,
@@ -146,6 +172,34 @@ class AiStore:
                 (outcome, cost, estimated, *tokens, call_id),
             )
 
+    def months(self) -> list[str]:
+        """Months with calls, newest first, always including this one."""
+        with self._database.transaction() as db:
+            rows = db.execute("SELECT DISTINCT month FROM llm_calls").fetchall()
+        return sorted({row[0] for row in rows} | {_month(datetime.now())}, reverse=True)
+
+    def usage(self, month: str) -> list[UsageRow]:
+        with self._database.transaction() as db:
+            rows = db.execute(
+                """SELECT provider_kind, model, purpose,
+                   SUM(sent) AS calls,
+                   SUM(sent AND outcome NOT IN ('ok', 'pending')) AS failed,
+                   SUM(NOT sent) AS blocked,
+                   SUM(sent AND (input_tokens IS NULL OR output_tokens IS NULL)) AS without_tokens,
+                   COALESCE(SUM(input_tokens), 0) AS input_tokens,
+                   COALESCE(SUM(output_tokens), 0) AS output_tokens,
+                   SUM(cost) AS cost,
+                   MAX(estimated) AS estimated
+                   FROM llm_calls WHERE month = ?
+                   GROUP BY provider_kind, model, purpose
+                   ORDER BY cost DESC, calls DESC, model""",
+                (month,),
+            ).fetchall()
+        return [
+            UsageRow(*tuple(row)[:-1], estimated=bool(row["estimated"]))  # same order as above
+            for row in rows
+        ]
+
     def recent_calls(self, count: int = 20) -> list[CallRow]:
         with self._database.transaction() as db:
             rows = db.execute(
@@ -154,6 +208,7 @@ class AiStore:
         return [
             CallRow(
                 row["started_at"],
+                row["purpose"],
                 row["provider_kind"],
                 row["model"],
                 row["label"],
@@ -189,22 +244,22 @@ def _spent(db: sqlite3.Connection, month: str) -> int:
     return row.fetchone()[0]
 
 
-def _add_call(
-    db: sqlite3.Connection, kind: str, model: str, label: str, outcome: str, cost: int
-) -> int:
+def _add_call(db: sqlite3.Connection, call: NewCall, outcome: str, cost: int, *, sent: bool) -> int:
     now = datetime.now().astimezone()
     cursor = db.execute(
-        """INSERT INTO llm_calls (started_at, month, provider_kind, model, label, outcome, cost,
-           estimated) VALUES (?, ?, ?, ?, ?, ?, ?, ?)""",
+        """INSERT INTO llm_calls (started_at, month, provider_kind, model, label, purpose,
+           outcome, cost, estimated, sent) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""",
         (
             now.isoformat(timespec="seconds"),
             _month(now),
-            kind,
-            model,
-            label,
+            call.provider_kind,
+            call.model,
+            call.label,
+            call.purpose,
             outcome,
             cost,
             cost > 0,
+            sent,
         ),
     )
     assert cursor.lastrowid is not None  # noqa: S101

@@ -19,8 +19,7 @@ test("the launch link opens Settings from the keyboard, all on this machine", as
   await expect(page.locator("#root > div")).toHaveCSS("max-width", "576px");
   expect(page.url()).not.toContain("code");
 
-  await page.keyboard.press("Tab");
-  await page.keyboard.press("Tab");
+  for (let link = 0; link < 3; link++) await page.keyboard.press("Tab");
   await expect(page.getByRole("navigation").getByRole("link", { name: "Settings" })).toBeFocused();
   await page.keyboard.press("Enter");
   await expect(page.getByRole("heading", { name: "Settings" })).toBeVisible();

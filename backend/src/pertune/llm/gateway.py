@@ -4,6 +4,7 @@ import time
 from collections.abc import Sequence
 from dataclasses import dataclass
 from decimal import ROUND_CEILING, Decimal
+from enum import StrEnum
 from typing import Any, Protocol, cast
 
 from pertune.labels import Label, strictest
@@ -24,8 +25,15 @@ class Part:
     label: Label | None = None
 
 
+class Purpose(StrEnum):
+    """Every job that uses an LLM. Adding one here makes it visible on the usage page."""
+
+    TRY = "try"
+
+
 @dataclass(frozen=True)
 class Request:
+    purpose: Purpose
     provider: Provider
     model: str
     parts: Sequence[Part]
@@ -42,6 +50,7 @@ class Call:
     provider: ProviderKind
     model: str
     label: Label
+    purpose: Purpose
 
 
 @dataclass(frozen=True)
@@ -99,7 +108,7 @@ class Gateway:
 
     def complete(self, request: Request) -> Answer:
         label = strictest(part.label for part in request.parts)
-        call = Call(request.provider.kind, request.model, label)
+        call = Call(request.provider.kind, request.model, label, request.purpose)
         size = len("".join(part.text for part in request.parts).encode())
         try:
             price = self._admit(request, label)

@@ -108,6 +108,13 @@ def test_ollama_works_without_key_or_budget(app: App) -> None:
     assert app.call("POST", "/try", expect=409) == {"detail": "ai-off"}
     outcomes = [call["outcome"] for call in app.call("GET", "/calls")]
     assert outcomes == ["ai-off", "ok"]
+    report = app.call("GET", "/usage")
+    assert report["months"] == [report["month"]]
+    (line,) = report["lines"]
+    assert (line["calls"], line["blocked"]) == (1, 1)
+    assert (line["input_tokens"], line["output_tokens"]) == (20, 10)
+    assert app.call("GET", "/usage?month=2001-01")["lines"] == []
+    app.call("GET", "/usage?month=abc", expect=422)
 
 
 def test_openrouter_needs_a_good_key_and_a_budget(app: App) -> None:

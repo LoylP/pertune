@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState, useSyncExternalStore } from "react";
 
+import { Usage } from "./ai/Usage";
 import { fetchStatus, type Status } from "./api/client";
 import { Settings } from "./Settings";
 
@@ -18,7 +19,8 @@ function useAddress(): string {
 export function App() {
   // undefined: still asking. null: no answer.
   const [status, setStatus] = useState<Status | null>();
-  const onSettings = useAddress() === "#/settings";
+  const address = useAddress();
+  const page = address === "#/settings" || address === "#/usage" ? address : "#/";
 
   const check = useCallback(async () => {
     setStatus(await fetchStatus());
@@ -33,13 +35,16 @@ export function App() {
 
   return (
     <div className="mx-auto max-w-column px-6 py-16 text-lg leading-relaxed">
-      <header className="flex items-baseline justify-between border-b border-rule pb-4">
+      <header className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-3 border-b border-rule pb-4">
         <p className="text-4xl font-semibold tracking-tight">Pertune</p>
         <nav className="flex gap-6">
-          <NavLink href="#/" current={!onSettings}>
+          <NavLink href="#/" current={page === "#/"}>
             Trang đầu
           </NavLink>
-          <NavLink href="#/settings" current={onSettings}>
+          <NavLink href="#/usage" current={page === "#/usage"}>
+            Mức dùng AI
+          </NavLink>
+          <NavLink href="#/settings" current={page === "#/settings"}>
             Settings
           </NavLink>
         </nav>
@@ -47,7 +52,9 @@ export function App() {
       <main className="mt-8">
         {status === undefined && <p>Đang kết nối…</p>}
         {status === null && <Disconnected retry={() => void check()} />}
-        {status && (onSettings ? <Settings /> : <Home version={status.version} />)}
+        {status && page === "#/" && <Home version={status.version} />}
+        {status && page === "#/usage" && <Usage />}
+        {status && page === "#/settings" && <Settings />}
       </main>
     </div>
   );

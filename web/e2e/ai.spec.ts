@@ -30,7 +30,6 @@ test("Ollama: from nothing to an answer, then the switch stops it", async ({ pag
 
   await page.getByRole("button", { name: "Thử model" }).click();
   await expect(page.getByText("tán xạ ánh sáng")).toBeVisible();
-  await expect(page.getByRole("region", { name: "Nhật ký" }).getByText("Xong")).toBeVisible();
 
   // The box changes only once the choice is saved.
   const allowed = page.getByLabel("Cho phép Pertune gọi AI");
@@ -38,6 +37,13 @@ test("Ollama: from nothing to an answer, then the switch stops it", async ({ pag
   await expect(allowed).not.toBeChecked();
   await page.getByRole("button", { name: "Thử model" }).click();
   await expect(page.getByRole("region", { name: "Model" }).getByRole("alert")).toContainText("AI đang tắt");
+
+  await page.getByRole("navigation").getByRole("link", { name: "Mức dùng AI" }).click();
+  await expect(page.getByText("0,00 USD cho 1 lần gọi, gồm 20 token vào và 10 token ra.")).toBeVisible();
+  await expect(page.getByText(/chặn thêm 1 lần/)).toBeVisible();
+  await expect(page.getByRole("row", { name: "local:4b Ollama 1 20 10 0,00 USD" })).toBeVisible();
+  await expect(page.getByRole("row", { name: "Thử model 1 20 10 0,00 USD" })).toBeVisible();
+  await expect(page.getByRole("region", { name: "gần nhất" }).getByRole("listitem")).toHaveCount(2);
 });
 
 test("OpenRouter: the key disappears, and the limit must be raised first", async ({

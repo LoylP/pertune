@@ -11,6 +11,7 @@ Bạn sẽ thấy:
 - Nút **Thử model**: gửi một câu mẫu công khai, hiện câu trả lời và chi phí.
 - **Hạn mức tháng**: mặc định 0 USD, nên chỉ dùng được model miễn phí hoặc trên máy cho đến khi bạn tự nâng.
 - **Nhật ký gọi AI**: lúc nào, model nào, tốn bao nhiêu. Không có nội dung.
+- Trang **Mức dùng AI**: token và chi phí theo tháng, theo model và theo việc.
 - Công tắc tắt hết AI. Lời nhắc nếu máy chưa bật mã hoá ổ đĩa.
 
 Bên dưới:
