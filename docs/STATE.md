@@ -5,8 +5,8 @@ Cập nhật: 2026-12-25. Viết lại file này khi xong mỗi việc, tối đ
 ## Đang ở đâu
 - M0 đến M4 và ba change của PR #7 (bản đọc tin): xong, đã merge, đã lưu trữ.
 - **Đổi hướng** sang xử lý công việc: quyết định [0007](decisions/0007-tu-doc-tin-sang-lam-viec.md), [0008](decisions/0008-claude-code-lam-phan-ai.md), [0009](decisions/0009-giu-ban-tin-va-ghep-voi-viec.md).
-- **M5 (`m5-work-screens`): đã làm xong trên nhánh `work-assistant`, chờ người dùng thử và merge.** Còn mục 5.5 (bộ gõ tiếng Việt thật).
-- M6 (`m6-claude-code`): đề xuất đã duyệt, chưa có code.
+- M5 (`m5-work-screens`): xong, đã merge PR #8, đã lưu trữ change. Người dùng chưa cho biết đã thử bằng bộ gõ thật.
+- **M6 (`m6-claude-code`): đề xuất đã duyệt, làm trên nhánh `claude-code`.** Chưa có code. Bản mẫu màn "Tìm hướng giải quyết" chờ người dùng xem.
 
 ## Chạy được gì
 - `make app`: mở http://127.0.0.1:4747 bằng link dùng một lần. Đổi cổng bằng `PERTUNE_PORT`, đổi nơi lưu bằng `PERTUNE_DATA_DIR`.
@@ -23,9 +23,8 @@ Cập nhật: 2026-12-25. Viết lại file này khi xong mỗi việc, tối đ
 - Chữ giao diện qua `t()`, tiếng Anh ở `web/src/words.ts`. Màu, chữ: `theme.css`; phần của bản mẫu 3: `work.css`.
 
 ## Việc kế tiếp
-1. Người dùng thử M5 với bộ gõ thật rồi merge PR.
-2. Lưu trữ `m5-work-screens`, xoá ba thư mục spec `card-writing`, `stories`, `chat-skill`.
-3. M6: đọc lại điều khoản Claude Code, đưa người dùng xem bản mẫu màn "Tìm hướng giải quyết" trước khi nối thật.
+1. Người dùng duyệt bản mẫu màn "Tìm hướng giải quyết".
+2. Làm trọn M6 theo `openspec/changes/m6-claude-code/tasks.md`, rồi mở PR. Đọc lại điều khoản Claude Code ngay trước khi merge.
 
 ## Điều vướng và lưu ý
 - M5 bỏ phần AI viết thẻ, câu chuyện, chấm model, skill và ảnh của tin. Bảng và ảnh cũ vẫn được giữ, xem ở Settings → Dữ liệu cũ.

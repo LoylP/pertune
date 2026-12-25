@@ -21,7 +21,7 @@ Giữ cho không phần nào vừa đọc dữ liệu riêng tư, vừa đọc n
 - **THEN** kiểm tra ranh giới thất bại và nêu cả đường đi
 
 ### Requirement: Xếp hạng tách khỏi phần gọi LLM
-Trong `cards`, phần xếp hạng MUST NOT chạm tới `llm`, và phần viết thẻ MUST NOT chạm tới `store`, `learn` hoặc `tasks`.
+Trong `cards`, phần xếp hạng MUST NOT chạm tới `llm`.
 
 #### Scenario: Phần xếp hạng gọi LLM
 - **WHEN** phần xếp hạng import `llm`
@@ -87,9 +87,16 @@ Code của `mcp` MUST NOT import trực tiếp thư viện mạng hoặc thư vi
 - **WHEN** `mcp` import một thư viện HTTP
 - **THEN** kiểm tra ranh giới thất bại
 
-### Requirement: Phần viết không nhận dữ liệu riêng tư
-Phần viết thẻ và gom câu chuyện MUST chỉ nhận tin công khai. Hồ sơ, hành động và thẻ đã chọn MUST NOT được truyền vào, kể cả qua `api`.
+### Requirement: Quy tắc là hàm thuần
+`capture` và `plan` MUST NOT import thư viện mạng, `store`, `llm`, `collect`, `net` hoặc thư viện chạy chương trình khác.
 
-#### Scenario: Truyền hồ sơ qua api
-- **WHEN** code đưa hồ sơ hoặc thứ tự thẻ vào phần viết
-- **THEN** kiểm tra chung thất bại
+#### Scenario: Quy tắc đọc CSDL
+- **WHEN** `plan` import `store`
+- **THEN** kiểm tra ranh giới thất bại
+
+### Requirement: Phần lấy tin không biết việc của người dùng
+Phần nối pipeline và Bản tin MUST NOT import phần nối việc, ghi chú và lịch. Nút Thành việc MUST đi từ phía việc sang tin, không ngược lại.
+
+#### Scenario: Pipeline đọc việc
+- **WHEN** phần nối pipeline import phần nối việc
+- **THEN** kiểm tra ranh giới thất bại

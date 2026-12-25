@@ -24,5 +24,5 @@
 - [x] 5.1 Thử trình duyệt trọn luồng khi AI tắt, ở 1280 và 390, sáng và tối, kiểm tra WCAG 2.2 AA tự động
 - [x] 5.2 `make check`, thử nâng cấp trên bản sao dữ liệu hư cấu, tự bấm thử app
 - [x] 5.3 README, PRODUCT, ARCHITECTURE, STATE
-- [ ] 5.4 Khi lưu trữ change: xoá `openspec/specs/card-writing`, `stories`, `chat-skill`
-- [ ] 5.5 Người dùng thử với bộ gõ tiếng Việt thật và merge
+- [x] 5.4 Khi lưu trữ change: xoá `openspec/specs/card-writing`, `stories`, `chat-skill`
+- [x] 5.5 Người dùng merge (PR #8). Chưa có kết quả thử bằng bộ gõ tiếng Việt thật
