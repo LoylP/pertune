@@ -9,7 +9,7 @@ Một người dùng, chạy trên máy của họ. Tắt hết AI vẫn dùng �
 3. **Lịch:** tuần dạng thời khoá biểu, gồm khối cố định và khối việc.
 4. **Ghi chú:** ghi nhanh, ghi chú họp, rồi xử lý thành việc.
 5. **Bản tin:** tin mới và cách làm có sẵn, và tin nào giúp được việc nào.
-6. **Settings:** AI và bảng model mạnh, mức dùng, lịch sử chạy, giờ làm việc, không gian, ngôn ngữ, dữ liệu và sao lưu, dữ liệu cũ, Claude hỏi Pertune.
+6. **Settings:** Claude Code và lịch sử gửi, AI và bảng model mạnh, mức dùng, giờ làm việc, không gian, ngôn ngữ, dữ liệu và sao lưu, dữ liệu cũ, Claude hỏi Pertune.
 
 ## Ô nhập
 Có ở mọi màn hình, mở bằng Ctrl+K hoặc ⌘K, hoặc bằng nút.
@@ -45,12 +45,12 @@ Quy tắc không chắc thì giữ chữ đó trong tiêu đề, không đoán l
 - Mỗi đề xuất trỏ về câu gốc, và nhận, sửa hoặc bỏ riêng được. Có hoàn tác.
 - Câu nào không chắc thì để ở "Chưa phân loại", không nhét vào nhóm nào.
 - Không có AI thì người dùng bấm vào từng câu để biến nó thành việc.
-- Chữ AI viết có nền, viền và nhãn "AI đề xuất" cho đến khi được nhận hoặc sửa.
+- Đề xuất có viền nét đứt dưới tiêu đề "Việc đề xuất" cho đến khi được nhận.
 - Thiếu thông tin thì hỏi tối đa 2 câu.
 
 ## Tìm hướng giải quyết
 - Tối đa 3 hướng. Mỗi hướng có bước đầu tiên làm được ngay và nguồn.
-- Nguồn là "theo hiểu biết của model", hoặc link đã mở kèm ngày của bài. Bài không ghi ngày thì nói là không ghi. Không có nguồn tốt thì nói thẳng.
+- Mọi hướng ghi rõ "theo hiểu biết của Claude, chưa có nguồn". Trang tìm được hiện riêng là chưa ai đọc, kèm nơi và tháng, hoặc "không rõ ngày". Không có thì nói thẳng.
 - Muốn tìm trên web: người dùng thấy và sửa câu tìm, thấy nơi nhận, rồi mới bấm.
 
 ## Bản tin
@@ -71,14 +71,14 @@ Quy tắc không chắc thì giữ chữ đó trong tiêu đề, không đoán l
 
 ## AI dùng ở đâu
 - Chỉ ba chỗ, và chỉ khi bấm: tách ghi chú thành việc, đọc bản tin, tìm hướng giải quyết. Mỗi lần bấm là một lời gọi Claude Code. Mọi thứ khác dùng quy tắc.
-- Có hạn mức token mỗi tháng, chạm thì dừng và nói rõ. Settings cho xem đã dùng bao nhiêu.
+- Lời gọi tính vào gói Claude của người dùng, hoặc API key của riêng họ nếu họ chọn. Có hạn mức token mỗi tháng, chạm thì dừng và nói rõ. Settings cho xem đã dùng bao nhiêu.
 - Chưa cài hoặc chưa đăng nhập Claude Code thì app chỉ cách làm, và vẫn tách được bằng tay.
 
 ## AI đang làm gì
-- Việc chạy quá 1 giây hiện: kế hoạch, bước đang làm, công cụ, nguồn, thời gian, chi phí.
+- Mỗi lượt hiện: các bước, bước nào dùng quy tắc, bước nào gọi Claude, thời gian, token.
 - Lý do của bước do app viết sẵn. Phần tóm tắt suy luận chỉ hiện khi model thật sự trả về, mặc định thu gọn.
 - **Dừng** đóng kết nối thật và giữ các bước đã xong. Với hãng trên mạng, app nói rõ là có thể vẫn bị tính tiền phần đã chạy.
-- Sửa rồi chạy tiếp: bước nào đầu vào không đổi thì dùng lại kết quả.
+- Chạy tiếp một ghi chú: yêu cầu không đổi thì chỉ gửi các câu còn lại, đổi thì gửi lại cả ghi chú.
 - Đổi màn hình hay tải lại trang không mất tiến trình. Tắt hẳn app thì lượt đang chạy ghi là bị ngắt và chạy tiếp được.
 
 ## Riêng tư

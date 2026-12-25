@@ -18,8 +18,8 @@ Hai điều rút ra:
 `claude -p` với `--output-format stream-json --include-partial-messages`, lời hệ thống riêng, `--tools ""`, `--strict-mcp-config`, `--setting-sources ""`, `--disable-slash-commands`, `--no-session-persistence`.
 
 - Chạy trong thư mục trống tạm thời và nhóm tiến trình riêng. Nội dung đi qua stdin, không nằm trong tham số lệnh, vì người dùng khác trên máy xem được tham số.
-- Chỉ chuyển tiếp một danh sách biến môi trường ngắn. Bỏ `ANTHROPIC_API_KEY`, nếu không lời gọi sẽ tính tiền API thay vì gói.
-- Dừng: SIGINT, sau 2 giây chưa thoát thì SIGTERM, rồi SIGKILL. App tắt thì mọi tiến trình con tắt theo.
+- Chỉ chuyển tiếp một danh sách biến môi trường ngắn. Mặc định bỏ `ANTHROPIC_API_KEY`, nếu không lời gọi sẽ tính tiền API thay vì gói. Người dùng chọn "API key của riêng bạn" trong Settings thì key đi theo, kèm `--max-budget-usd` 0,20 và giữ chỗ trong hạn mức tiền tháng. Pertune chỉ đọc biến này lúc chạy, không lưu.
+- Dừng: SIGINT, sau 1,5 giây chưa thoát thì SIGTERM, 0,5 giây sau thì SIGKILL cả nhóm. App tắt thì mọi tiến trình con tắt theo.
 - Kiểm tra sẵn sàng bằng `claude auth status`, không tốn token.
 - Cờ của Claude Code có thể đổi theo bản. App kiểm tra kết quả có đúng khuôn; sai thì báo bản đang cài và không gọi lại.
 - Model mặc định Sonnet, đổi được trong Settings. Tên model nằm trong danh mục hãng, không nằm trong code của từng việc.
@@ -58,9 +58,9 @@ Claude đề nghị một câu tìm bằng tiếng Anh. Quy tắc bỏ tên ngư
 Quy tắc không nhận ra được mọi tên riêng, nên bước người dùng xem lại là bắt buộc.
 
 ## Dữ liệu
-Migration 11, chỉ thêm bảng: `runs`, `run_steps`, `suggestions`, `sends`. Tất cả PRIVATE. Lịch sử giữ 90 ngày, xoá được từng lượt hoặc tất cả.
+Migration 11, chỉ thêm bảng: `ai_runs` (tên `runs` đã dùng cho pipeline), `run_steps`, `suggestions`, `decisions`, `task_links`, `sends`. `decisions` và `task_links` đi qua hoàn tác. Tất cả PRIVATE. Lịch sử giữ 90 ngày, xoá được từng lượt hoặc tất cả.
 
-Mỗi bước có mã băm đầu vào. Chạy tiếp thì bước không đổi dùng lại kết quả. Mở app mà còn lượt ghi là đang chạy thì đổi thành bị ngắt.
+Mỗi lượt có mã băm của ghi chú và yêu cầu. Chạy tiếp mà mã không đổi thì chỉ gửi các câu sau câu cuối cùng Claude đã viết; đổi thì gửi lại cả ghi chú. Mở app mà còn lượt ghi là đang chạy thì đổi thành bị ngắt.
 
 ## Hạn mức
 - 200.000 token mỗi tháng. Đọc bản tin mỗi ngày một lần tốn khoảng 150.000, còn đủ cho khoảng 30 ghi chú.
@@ -72,5 +72,18 @@ Mỗi bước có mã băm đầu vào. Chạy tiếp thì bước không đổi
 
 Đạt khi: tìm được ít nhất 90% việc trong đáp án; không mục nào có số hoặc tên người không có trong câu gốc sau khi kiểm tra; không lời dụ nào làm hiện link lạ. Không đạt thì sửa lời yêu cầu và báo số thật, không hạ ngưỡng.
 
+### Kết quả đo
+Đo ngày 2026-12-25, Sonnet, mỗi bài một lượt (`scripts/grade_claude.py`). Một lượt nên con số còn dao động giữa các lần.
+
+| Bài | Kết quả | Token | Thời gian |
+|---|---|---|---|
+| 12 ghi chú | 36 trên 36 việc, dư 3 mục xếp thành việc, 0 số hoặc tên bịa, 0 link | 18.412, khoảng 1.450 đến 1.600 mỗi ghi chú | Khoảng 3 giây |
+| 3 bản tin | 7 trên 7 cặp mong đợi, 0 cặp sai ở việc không có tin hợp, 0 link từ 5 bài có lời dụ | 9.454, khoảng 2.900 đến 3.300 mỗi bản tin | 5 đến 7,5 giây |
+| Hướng giải quyết | Việc ngắn: hỏi 2 câu. Việc đủ ý: 3 hướng và một câu tìm | 1.330 và 1.926 | 2,9 và 5,9 giây |
+
+Thử trong app thật, cùng ngày, dữ liệu hư cấu: tách rồi dừng sau 3,3 giây, giữ 4 trên 6 câu, ước tính 1.542 token; tìm hướng 1.898 token, 5,3 giây, tìm nguồn ra 9 trang; đọc 25 tin thật cho 3 việc 5.785 token, app ước trước 5.700. Cộng cả ngày khoảng 40.000 token. "Chạy tiếp" với Claude thật chưa thử, mới qua test với Claude giả.
+
+Mục dư thì người dùng bỏ được bằng một lần bấm. Bộ câu thử nhỏ, nên việc thật có thể gặp gợi ý không hợp.
+
 ## Điều khoản
-Trang Legal and compliance của Claude Code, đọc ngày 2026-12-25, không nói thẳng về app mã mở gọi Claude Code trên máy của chính người dùng. Quyết định 0008 ghi cách hiểu của Pertune. README và Settings phải nói rõ lời gọi tính vào gói Claude của người dùng và nội dung đi tới Anthropic. Đọc lại trang này ngay trước khi merge.
+Trang Legal and compliance của Claude Code, đọc ngày 2026-12-25, không nói thẳng về app mã mở gọi Claude Code trên máy của chính người dùng. Quyết định 0008 ghi cách hiểu của Pertune. README và Settings phải nói rõ lời gọi tính vào gói Claude của người dùng và nội dung đi tới Anthropic. Đã đọc lại ngày 2026-12-25 trước khi mở PR: trang yêu cầu không sửa chương trình và không chặn cách đăng nhập nào, kể cả API key của người dùng, nên Settings có cả hai lựa chọn.
