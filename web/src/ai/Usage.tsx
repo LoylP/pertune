@@ -1,10 +1,9 @@
 import { type ReactNode, useCallback, useEffect, useState } from "react";
 
 import { ai, type AiSettings, type Call, type UsageLine, type UsageReport } from "../api/ai";
-import { Head } from "../Head";
 import { locale, number, t } from "../language";
 import { NoSession } from "../NoSession";
-import { Link, Problem, Section, SHEET } from "../ui";
+import { Link, Problem, Section, Select } from "../ui";
 import { dollars, explain, monthName, outcome, PURPOSE_NAMES } from "./text";
 
 type Loaded = { report: UsageReport; settings: AiSettings; calls: Call[] };
@@ -33,22 +32,21 @@ export function Usage() {
   const report = loaded?.report;
   return (
     <>
-      <Head title={t("Mức dùng AI")} note={t("Pertune đếm mọi lần gọi AI, kể cả lần bị chặn.")}>
+      <div className="flex flex-wrap items-end justify-between gap-3">
+        <div>
+          <h2 className="text-lg">{t("Mức dùng AI")}</h2>
+          <p className="text-sm text-muted">{t("Pertune đếm mọi lần gọi AI, kể cả lần bị chặn.")}</p>
+        </div>
         {report && (
-          <select
-            aria-label={t("Tháng")}
-            value={report.month}
-            onChange={(event) => setMonth(event.target.value)}
-            className="rounded-xl border border-field bg-paper px-3 py-2 text-sm"
-          >
+          <Select label={t("Tháng")} value={report.month} onChange={(event) => setMonth(event.target.value)}>
             {report.months.map((one) => (
               <option key={one} value={one}>
                 {monthName(one)}
               </option>
             ))}
-          </select>
+          </Select>
         )}
-      </Head>
+      </div>
       {problem === "no-session" ? (
         <NoSession />
       ) : (
@@ -68,11 +66,11 @@ function Report({ report, settings, calls }: Loaded) {
   return (
     <>
       {total === null ? (
-        <p className={`mt-5 ${SHEET}`}>{t("Tháng này chưa gọi AI lần nào.")}</p>
+        <p className="mt-5">{t("Tháng này chưa gọi AI lần nào.")}</p>
       ) : (
         <>
           <Tiles total={total} lines={lines} limit={settings.monthly_limit} />
-          <div className="grid items-start gap-x-3.5 @3xl:grid-cols-2">
+          <div className="mt-7 grid items-start gap-x-10 @3xl:grid-cols-2 [&>section]:border-t-0 [&>section]:pt-0">
             <Days days={report.days} month={report.month} />
             <Bars lines={lines} />
           </div>
@@ -126,9 +124,9 @@ function Tiles({ total, lines, limit }: { total: UsageLine; lines: UsageLine[]; 
   return (
     <dl className="mt-5 grid gap-3.5 @xl:grid-cols-3">
       {tiles.map(({ value, name }) => (
-        <div key={name} className={`flex flex-col-reverse justify-end ${SHEET}`}>
+        <div key={name} className="flex flex-col-reverse justify-end rounded-card bg-soft p-4">
           <dt className="mt-1 text-sm text-muted">{name}</dt>
-          <dd className="text-[1.75rem] leading-tight font-extrabold tracking-[-0.035em]">{value}</dd>
+          <dd className="text-[1.75rem] leading-tight font-semibold tracking-[-0.03em]">{value}</dd>
         </div>
       ))}
     </dl>
@@ -158,7 +156,7 @@ function Days({ days, month }: { days: UsageReport["days"]; month: string }) {
         role="img"
         aria-label={t("Token mỗi ngày trong tháng, nhiều nhất {0} vào ngày {1}. Dùng phím mũi tên để xem từng ngày.", number(most), date(all.indexOf(most)))}
         tabIndex={0}
-        data-kind="model"
+       
         onKeyDown={(event) => {
           if (event.key === "ArrowLeft") step(-1);
           if (event.key === "ArrowRight") step(1);
@@ -170,7 +168,7 @@ function Days({ days, month }: { days: UsageReport["days"]; month: string }) {
         {all.map((value, index) => (
           <span key={index} onPointerEnter={() => setAt(index)} className="flex min-w-0 flex-1 items-end px-px">
             <span
-              className={`w-full rounded-t-[4px] bg-kind transition-opacity motion-reduce:transition-none ${at !== undefined && at !== index ? "opacity-45" : ""}`}
+              className={`w-full rounded-t-[4px] bg-pine transition-opacity motion-reduce:transition-none ${at !== undefined && at !== index ? "opacity-45" : ""}`}
               style={{ height: value > 0 ? `max(3px, ${(value / most) * 100}%)` : 0 }}
             />
           </span>
@@ -190,7 +188,7 @@ function Bars({ lines }: { lines: UsageLine[] }) {
   const most = Math.max(1, ...rows.map(tokens));
   return (
     <Section id="by-job" title={t("Token dùng vào việc gì")}>
-      <ul className="mt-3 grid gap-3" data-kind="model">
+      <ul className="mt-3 grid gap-3">
         {rows.map((row) => (
           <li key={row.purpose}>
             <span className="flex justify-between gap-3 text-sm">
@@ -201,7 +199,7 @@ function Bars({ lines }: { lines: UsageLine[] }) {
             </span>
             <span
               aria-hidden="true"
-              className="mt-1.5 block h-2.5 rounded-r-[4px] bg-kind"
+              className="mt-1.5 block h-2.5 rounded-r-[4px] bg-pine"
               style={{ width: `${Math.max(0.5, (tokens(row) / most) * 100)}%` }}
             />
           </li>

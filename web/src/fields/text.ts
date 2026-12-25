@@ -1,5 +1,6 @@
 import type { Evidence, Problem } from "../api/fields";
-import type { Words } from "../language";
+import { t, type Words } from "../language";
+import { explain } from "../news/text";
 
 /** What the evidence allows, best first. */
 export const READY: { id: Problem["ready"]; name: Words; means: Words }[] = [
@@ -15,7 +16,7 @@ export const LEVELS: Record<Evidence["level"], Words> = {
   none: "Chưa có số đo",
 };
 
-export const PROBLEMS: Record<string, Words> = {
+const PROBLEMS: Record<string, Words> = {
   "search-failed": "Không nơi tìm kiếm nào trả lời. Kiểm tra mạng rồi thử lại.",
   "nothing-found": "Không tìm thấy trang nào hợp. Hãy sửa cụm từ, tiếng Anh thường ra nhiều hơn.",
   "no-problems": "AI đọc xong nhưng chưa thấy bài toán nào có trang nói tới. Hãy sửa cụm từ hoặc chọn model khác.",
@@ -24,4 +25,9 @@ export const PROBLEMS: Record<string, Words> = {
   "field-exists": "Lĩnh vực này đã có.",
   "too-many-fields": "Đã đủ 20 lĩnh vực tự thêm. Xoá bớt một lĩnh vực rồi thử lại.",
   "field-missing": "Lĩnh vực này không còn. Hãy tải lại trang.",
+};
+
+export const explainField = (problem: string): string => {
+  const known = PROBLEMS[problem];
+  return known ? t(known) : explain(problem);
 };

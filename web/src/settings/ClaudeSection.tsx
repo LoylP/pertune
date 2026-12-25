@@ -50,7 +50,7 @@ function WhatClaudeSees({ access }: { access: ClaudeAccess }) {
     <dl className="mt-5 text-[0.9375rem]">
       <dt className="font-bold">{t("Claude thấy")}</dt>
       <dd>{t("Tin từ các nguồn có sẵn và bảng model.")}{access.enabled &&
-          t(" Hiện có {0} tin và {1} bảng.{2}", access.news, access.boards, access.news === 0 ? t(" Hãy bấm Lấy tin ngay ở trang Tin mới, rồi quay lại đây.") : "")}
+          t(" Hiện có {0} tin và {1} bảng.{2}", access.news, access.boards, access.news === 0 ? t(" Hãy bấm Lấy tin ngay ở Bản tin, rồi quay lại đây.") : "")}
       </dd>
       <dt className="mt-3 font-bold">{t("Claude không thấy")}</dt>
       <dd>{t("Nguồn bạn tự thêm, từ khoá bạn đặt và tin lấy theo từ khoá đó, API key, mức dùng AI và mọi cài đặt khác.")}{kept.length > 0 && t(" Đang giữ lại tin riêng của {0} nguồn: {1}.", kept.length, kept.join("; "))}
@@ -90,7 +90,7 @@ function Connect({ access }: { access: ClaudeAccess }) {
           {copied === "failed" && t("Trình duyệt không cho sao chép. Hãy bôi đen lệnh rồi chép.")}
         </span>
       </div>
-      <p className="mt-3 text-base">{t("Thử hỏi: “Tuần này có gì mới về agent?”. Tin chỉ mới khi Pertune đã chạy, xem ở")}{" "}<Link href="#/settings/pipelines">{t("Pipeline")}</Link>.
+      <p className="mt-3 text-base">{t("Thử hỏi: “Tuần này có gì mới về agent?”. Tin chỉ mới khi Pertune đã chạy, xem ở")}{" "}<Link href="#/settings/news/pipelines">{t("Pipeline")}</Link>.
       </p>
       <p className="mt-3 text-sm text-muted">{t("Muốn gỡ khỏi Claude:")}{" "}<code className="wrap-anywhere">{access.disconnect}</code>
       </p>

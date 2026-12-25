@@ -5,14 +5,13 @@ import { expect, test } from "./pertune";
 const open = (page: Page, name: string) =>
   page.getByRole("navigation", { name: "Các trang" }).getByRole("link", { name }).click();
 
-test("news arrives although one source fails, and can be searched", async ({ page, pertune }) => {
+test("news arrives although one source fails, and becomes a task", async ({ page, pertune }) => {
   const outside: string[] = [];
   page.on("request", (request) => {
     if (new URL(request.url()).origin !== pertune.url) outside.push(request.url());
   });
   await page.goto(pertune.launchUrl);
-  await open(page, "Tin mới");
-  await expect(page.getByText("Chưa tải lần nào.")).toBeVisible();
+  await open(page, "Bản tin");
   await expect(page.getByText(/Chưa có tin nào/)).toBeVisible();
 
   const collect = page.getByRole("button", { name: "Lấy tin ngay" });
@@ -24,27 +23,26 @@ test("news arrives although one source fails, and can be searched", async ({ pag
   // One article from two sources, with its address cleaned.
   const shared = page.getByRole("listitem").filter({ hasText: "ra mắt model Sao Mai 2" });
   await expect(shared).toHaveCount(1);
-  await expect(shared).toContainText("OpenAI");
-  await expect(shared).toContainText("Simon Willison");
+  await shared.getByRole("button").click();
+  await expect(shared).toContainText("và 1 nguồn khác");
+  await expect(shared).toContainText("Vì nhiều nguồn cùng đưa tin này.");
   // Which of the two arrives first is not fixed.
-  await expect(shared.getByRole("button")).toHaveAttribute("data-link", /lab\.example\/sao-mai-2\/?$/);
+  await expect(shared.getByRole("link", { name: "Mở bài gốc" })).toHaveAttribute("href", /lab\.example\/sao-mai-2\/?$/);
 
-  await page.getByLabel("Tìm trong tin").fill("TIẾNG việt");
-  const rows = page.getByRole("main").getByRole("listitem");
-  await expect(rows).toHaveCount(1);
-  await expect(rows).toContainText("Thử Sao Mai 2 trong một buổi chiều");
-  // Any news opens inside the app, with everything a card can do.
-  await rows.getByRole("button").click();
-  const detail = page.getByRole("dialog");
-  await detail.getByRole("button", { name: "Theo dõi" }).click();
-  await expect(detail.getByRole("button", { name: "Đang theo dõi" })).toBeVisible();
-  await detail.getByRole("button", { name: "Đóng" }).click();
-  await expect(detail).toBeHidden();
-  await expect(rows.getByRole("button")).toBeFocused();
-  await page.getByLabel("Tìm trong tin").fill("");
-  await page.getByRole("button", { name: "Hacker News, từ 100 điểm" }).click();
-  await expect(page.getByText("240 điểm, 31 bình luận trên Hacker News.")).toBeVisible();
-  await expect(page.getByText("A history of paper maps")).toBeHidden();
+  const other = page.getByRole("listitem").filter({ hasText: "Thử Sao Mai 2 trong một buổi chiều" });
+  await other.getByRole("button").click();
+  await other.getByRole("button", { name: "Bỏ qua" }).click();
+  await expect(other).toBeHidden();
+  await page.getByRole("button", { name: "Hoàn tác" }).click();
+  await expect(other).toBeVisible();
+
+  await shared.getByRole("button", { name: /ra mắt model/ }).click();
+  await shared.getByRole("button", { name: "Thành việc" }).click();
+  await expect(page.getByText("Đã tạo việc cho hôm nay, kèm link bài")).toBeVisible();
+  await shared.getByRole("button", { name: "Đã thành việc" }).click();
+  const task = page.getByRole("dialog", { name: /^Đọc và thử: / });
+  await expect(task.getByRole("region", { name: "Từ đâu ra" }).getByRole("link")).toHaveAttribute("href", /sao-mai-2/);
+  await page.keyboard.press("Escape");
 
   await page.getByRole("link", { name: "Xem chỗ bị lỗi" }).click();
   await expect(page.getByText("The Verge, mục AI: Trang đang gặp lỗi.")).toBeVisible();
@@ -54,8 +52,8 @@ test("news arrives although one source fails, and can be searched", async ({ pag
 
 test("a page address becomes a source, which can be limited and deleted", async ({ page, pertune }) => {
   await page.goto(pertune.launchUrl);
-  await open(page, "Settings");
-  await page.getByRole("link", { name: "Nguồn tin" }).click();
+  await page.goto(`${pertune.url}/#/settings/news`);
+  await page.getByRole("link", { name: "Xem và sửa nguồn tin" }).click();
 
   const address = page.getByLabel(/Địa chỉ trang web/);
   await address.fill("https://192.168.1.1/");
@@ -77,9 +75,11 @@ test("a page address becomes a source, which can be limited and deleted", async 
   await expect(row).toContainText("Trang của tôi");
 
   // The new source is read at once.
-  await open(page, "Tin mới");
-  await expect(page.getByRole("button", { name: "Tiêu đề có mã" })).toBeVisible();
+  await open(page, "Bản tin");
+  const news = page.getByRole("listitem").filter({ hasText: "Tiêu đề có mã" });
+  await expect(news).toBeVisible();
 
+  // The address of an earlier version still works.
   await page.goto(`${pertune.url}/#/settings/sources`);
   await row.getByRole("button", { name: "Từ khoá" }).click();
   await page.keyboard.type("agent, Sao Mai");
@@ -88,14 +88,14 @@ test("a page address becomes a source, which can be limited and deleted", async 
   await row.getByRole("button", { name: "Xoá", exact: true }).click();
   await row.getByRole("button", { name: "Xoá nguồn" }).click();
   await expect(page.getByText("Trang của tôi")).toBeHidden();
-  await open(page, "Tin mới");
+  await open(page, "Bản tin");
   await expect(page.getByText(/^Xong một phần/)).toBeVisible();
-  await expect(page.getByRole("button", { name: "Tiêu đề có mã" })).toBeHidden();
+  await expect(news).toBeHidden();
 });
 
 test("rankings show their source and date, and a pipeline can be turned off", async ({ page, pertune }) => {
   await page.goto(pertune.launchUrl);
-  await open(page, "Model mạnh");
+  await page.goto(`${pertune.url}/#/settings/models`);
   await page.getByRole("button", { name: "Tải lại bảng" }).click();
   await expect(page.getByRole("row", { name: "1 Sao Mai 2 Pro Demo Lab Dẫn đầu 150" })).toBeVisible();
   await expect(page.getByText(/Nguồn không ghi ngày công bố, lấy về ngày/)).toBeVisible();

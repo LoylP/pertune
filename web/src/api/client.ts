@@ -1,8 +1,7 @@
 import createClient from "openapi-fetch";
 
-import { origin, send } from "#host";
-
 import type { components, paths } from "./schema";
+import { currentToken } from "./session";
 
 export type Status = components["schemas"]["Status"];
 export type System = components["schemas"]["System"];
@@ -11,8 +10,13 @@ export type System = components["schemas"]["System"];
 export type Failure = "no-session" | "offline";
 
 export const client = createClient<paths>({
-  baseUrl: origin,
-  fetch: send,
+  baseUrl: window.location.origin,
+  fetch: (request: Request) => {
+    // Looked up on each call, so an old tab picks up a new session.
+    const token = currentToken();
+    if (token) request.headers.set("X-Pertune-Session", token);
+    return fetch(request);
+  },
 });
 
 const timeout = () => AbortSignal.timeout(8000);
@@ -43,7 +47,8 @@ export async function settle<T>(
 ): Promise<Result<T>> {
   try {
     const { data, error, response } = await request;
-    if (data !== undefined) return { data };
+    // Nothing to tell is an answer too.
+    if (data !== undefined || response.status === 204) return { data: data as T };
     if (response.status === 401) return { problem: "no-session" };
     if (response.status === 422) return { problem: "invalid-input" };
     const detail = (error as { detail?: unknown } | undefined)?.detail;

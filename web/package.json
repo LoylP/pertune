@@ -6,19 +6,16 @@
   "engines": {
     "node": ">=26"
   },
-  "imports": {
-    "#host": "./src/host/app.ts"
-  },
   "scripts": {
     "build": "vite build",
     "lint": "eslint . --max-warnings 0",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
-    "e2e": "playwright test",
-    "build:chat": "vite build --mode chat"
+    "e2e": "playwright test"
   },
   "dependencies": {
-    "@fontsource/be-vietnam-pro": "5.3.1",
+    "@fontsource-variable/literata": "5.3.1",
+    "@fontsource-variable/wix-madefor-text": "5.3.1",
     "openapi-fetch": "0.17.0",
     "react": "19.3.1",
     "react-dom": "19.3.1"

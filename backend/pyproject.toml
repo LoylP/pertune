@@ -116,28 +116,6 @@ forbidden_modules = [
 ]
 
 [[tool.importlinter.contracts]]
-name = "writing-has-no-private-data"
-type = "forbidden"
-source_modules = [
-  "pertune.cards.write", "pertune.cards.answers", "pertune.cards.article",
-  "pertune.cards.languages", "pertune.cards.topics",
-]
-forbidden_modules = ["pertune.store", "pertune.learn", "pertune.tasks", "pertune.cards.rank"]
-
-# The import rules above cannot see what api passes on, so its AI part may not know the profile,
-# the chosen cards or what the user did either.
-[[tool.importlinter.contracts]]
-name = "ai-jobs-know-no-user"
-type = "forbidden"
-source_modules = ["pertune.api.writing"]
-forbidden_modules = [
-  "pertune.api.cards", "pertune.api.fields", "pertune.cards.rank", "pertune.store.cards",
-  "pertune.store.fields",
-]
-allow_indirect_imports = true
-
-# Turns pages into text about a field. It gets a way to ask, and cannot find one itself.
-[[tool.importlinter.contracts]]
 name = "fields-have-no-network-and-no-store"
 type = "forbidden"
 source_modules = ["pertune.fields"]

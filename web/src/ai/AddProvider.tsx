@@ -1,9 +1,9 @@
 import { type FormEvent, useState } from "react";
 
-import { route } from "#host";
+import { route } from "../route";
 
 import { ai } from "../api/ai";
-import { Button, Field, Link, Problem, SHEET } from "../ui";
+import { Button, Field, Link, Problem } from "../ui";
 import type { Props } from "./AiSection";
 import { explain } from "./text";
 import { t } from "../language";
@@ -48,7 +48,7 @@ export function AddProvider({ catalogId, settings, update, state }: Props & { ca
   return (
     <>
       <Link href="#/settings/ai">{t("Tất cả hãng AI")}</Link>
-      <div className={`mt-4 ${SHEET}`}>
+      <div className="mt-4">
         <h2 className="text-2xl leading-tight font-extrabold tracking-[-0.025em]">
           {custom ? t("Thêm hãng khác") : t("Thêm {0}", entry.name)}
         </h2>

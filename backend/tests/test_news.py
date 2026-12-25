@@ -2,7 +2,6 @@
 
 import sqlite3
 import time
-from base64 import b64encode
 from pathlib import Path
 from threading import Event
 from typing import Any
@@ -388,67 +387,17 @@ def test_data_from_before_news_existed_is_kept(tmp_path: Path) -> None:
     assert NewsStore(Database(tmp_path)).news(None) == []
 
 
-# Pages of articles
+# Pictures from earlier versions
 
 PICTURE = b"\x89PNG\r\n\x1a\n picture"
 
 
-def page(name: str, **more: Any) -> Page:
-    return Page.model_validate({"link": f"https://a.example/{name}", **more})
-
-
-def test_every_shareable_article_is_read_and_nothing_else(setup: Setup) -> None:
-    setup.store.add_source("own", "Mine", "https://own.example/feed", [])
-    setup.give("openai", item("one"), item("two"), item("old", at=NOW - 80 * HOUR))
-    setup.give("own", item("CANARY"))
-    longer = "Cả bài viết. " * 20
-    setup.collector.page_answers["https://a.example/one"] = page(
-        "one", text=longer, picture=b64encode(PICTURE).decode(), picture_kind="png"
-    )
-    setup.run()
-    setup.pipelines.wait("pages")
-    assert [sorted(links) for links in setup.collector.pages_asked] == [
-        ["https://a.example/one", "https://a.example/two"]
-    ]
-    bodies = {row.key: row.body for row in setup.store.articles(0, public_only=True)}
-    assert bodies["a.example/one?"] == longer
-    [name] = setup.pipelines.pages.pictures(["a.example/one?", "a.example/two?"]).values()
-    file = setup.pipelines.pages.picture_file(name)
-    assert file and file.read_bytes() == PICTURE
-    assert file.stat().st_mode & 0o777 == 0o600
-    for other in ("x.png", f"../{name}", "../pertune.db", "0" * 32 + ".png"):
-        assert setup.pipelines.pages.picture_file(other) is None
-    # Read once. When the news goes, so does the picture.
-    setup.run("pages")
-    assert len(setup.collector.pages_asked) == 1
-    setup.now += KEEP_NEWS + HOUR
-    setup.collector.answers.clear()
-    setup.run()
-    setup.pipelines.wait("pages")
-    assert not file.exists()
-
-
-def test_a_page_out_of_reach_is_tried_three_times(setup: Setup) -> None:
-    setup.give("openai", item("one"), item("two"))
-    away = page("one", failure=Failure.UNREACHABLE)
-    setup.collector.page_answers["https://a.example/one"] = away
-    setup.run()
-    setup.pipelines.wait("pages")
-    # Now it is the only one asked for, so this looks like being offline and does not count.
-    setup.run("pages")
-    assert setup.last("pages").outcome == "failed"
-    for number in range(3):
-        setup.give("openai", item(f"new {number}"))
-        setup.run()
-        setup.pipelines.wait("pages")
-    asked = [link for links in setup.collector.pages_asked for link in links]
-    assert asked.count("https://a.example/one") == 4
-    assert asked.count("https://a.example/two") == 1
-
-
 def test_a_picture_needs_its_name_and_nothing_else(setup: Setup) -> None:
-    setup.pipelines.pages.save("k", "", (PICTURE, "png"), done=True)
-    [name] = setup.pipelines.pages.pictures(["k"]).values()
+    name = "a" * 32 + ".png"
+    (setup.database.data_dir / "pictures" / name).write_bytes(PICTURE)
+    with setup.database.transaction() as db:
+        db.execute("INSERT INTO pages VALUES ('k', '', ?, 1, 1)", (name,))
+    assert setup.pipelines.pages.pictures(["k"]) == {"k": name}
     good = call_app(setup.database, setup.pipelines, "GET", f"/pictures/{name}", None)
     assert (good.status_code, good.headers["content-type"]) == (200, "image/png")
     for wrong in ("0" * 32 + ".png", "..%2Fpertune.db"):

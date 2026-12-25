@@ -7,6 +7,7 @@ const KEY = "good-key-7f3a";
 async function openSettings(page: Page, launchUrl: string) {
   await page.goto(launchUrl);
   await page.getByRole("navigation").getByRole("link", { name: "Settings" }).click();
+  await backToSettings(page);
   await expect(page.getByRole("heading", { name: "Dùng API key" })).toBeVisible();
 }
 
@@ -56,7 +57,7 @@ test("Ollama: from nothing to an answer, then the switch stops it", async ({ pag
   await page.getByRole("button", { name: "Thử model" }).click();
   await expect(page.getByText("AI đang tắt. Bật lại")).toBeVisible();
 
-  await page.getByRole("navigation").getByRole("link", { name: "Mức dùng AI" }).click();
+  await page.getByRole("navigation", { name: "Các mục Settings" }).getByRole("link", { name: "Mức dùng AI" }).click();
   await expect(page.getByRole("main").getByRole("definition")).toHaveText(["30", "0,00 USD", "1"]);
   await expect(page.getByText(/chặn thêm 1 lần/)).toBeVisible();
   await expect(page.getByRole("row", { name: "local:4b Ollama 1 20 10 0,00 USD" })).toBeVisible();

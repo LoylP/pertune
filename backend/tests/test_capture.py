@@ -164,3 +164,9 @@ def test_sentences_point_into_the_note() -> None:
 
 def test_search_text_has_no_accents() -> None:
     assert plain("Kiểm kê kệ Đ") == "kiem ke ke d"
+
+
+def test_a_day_after_the_due_date_is_about_something_else() -> None:
+    found = read("chốt là thứ 5 kiểm kê lại kệ B, mình phải in phiếu trước chiều mai", NOW)
+    assert (found.day, found.due) == (None, "2027-01-06")
+    assert found.title == "Chốt là thứ 5 kiểm kê lại kệ B, mình phải in phiếu"

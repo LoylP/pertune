@@ -1,26 +1,33 @@
 import { useCallback, useEffect, useState } from "react";
 
 import { AiSection } from "../ai/AiSection";
+import { Usage } from "../ai/Usage";
 import { type Failure, fetchSystem, type System } from "../api/client";
-import { ProfilePage } from "../cards/Profile";
-import { Head } from "../Head";
+import { ProfilePart } from "../cards/Profile";
 import { t, type Words } from "../language";
 import { PipelinesPage } from "../news/Pipelines";
+import { Rankings } from "../news/Rankings";
 import { SourcesPage } from "../news/Sources";
 import { NoSession } from "../NoSession";
-import { Link, Panel, Problem } from "../ui";
-import { ChatSection } from "./ChatSection";
+import { Chip, Link, Panel, Problem } from "../ui";
 import { ClaudeSection } from "./ClaudeSection";
+import { DataSection } from "./DataSection";
+import { HoursSection } from "./HoursSection";
 import { LanguageSection } from "./LanguageSection";
+import { OldSection } from "./OldSection";
+import { SpacesSection } from "./SpacesSection";
 
 const PARTS: { id: string; name: Words; also?: string[] }[] = [
+  { id: "hours", name: "Giờ làm việc" },
+  { id: "spaces", name: "Không gian" },
+  { id: "news", name: "Bản tin" },
   { id: "ai", name: "AI", also: ["add", "provider"] },
-  { id: "chat", name: "Dùng trong khung chat AI" },
-  { id: "language", name: "Ngôn ngữ" },
-  { id: "profile", name: "Sở thích" },
-  { id: "sources", name: "Nguồn tin", also: ["pipelines"] },
+  { id: "usage", name: "Mức dùng AI" },
+  { id: "models", name: "Model mạnh" },
   { id: "claude", name: "Claude hỏi Pertune" },
+  { id: "language", name: "Ngôn ngữ" },
   { id: "data", name: "Dữ liệu" },
+  { id: "old", name: "Dữ liệu cũ" },
 ];
 
 /** Every part has its own address, so a reload or a link opens the same one. */
@@ -40,70 +47,54 @@ export function Settings({ address, version }: { address: string; version: strin
   }, []);
 
   return (
-    <>
-      <Head title="Settings" note={t("Pertune đang chạy, phiên bản {0}", version)} />
-      <div className="mt-5 grid items-start gap-x-6 gap-y-4 @3xl:grid-cols-[13.5rem_minmax(0,1fr)]">
+    <div className="pad @container">
+      <h1>Settings</h1>
+      <p className="soft small mt-1">{t("Pertune đang chạy, phiên bản {0}", version)}</p>
+      <div className="mt-6 grid items-start gap-x-12 gap-y-6 @3xl:grid-cols-[11rem_minmax(0,46rem)]">
         <nav
           aria-label={t("Các mục Settings")}
-          className="flex flex-wrap gap-1.5 @3xl:sticky @3xl:top-4 @3xl:flex-col @3xl:gap-0.5"
+          className="-ml-2.5 flex flex-wrap gap-0.5 @3xl:sticky @3xl:top-6 @3xl:flex-col @3xl:items-stretch"
         >
           {PARTS.map(({ id, name }) => (
-            <a
-              key={id}
-              href={`#/settings/${id}`}
-              aria-current={id === part?.id ? "page" : undefined}
-              className="rounded-lg px-3 py-2 text-sm font-medium text-muted transition-colors hover:bg-paper hover:text-ink aria-[current=page]:bg-ink aria-[current=page]:font-semibold aria-[current=page]:text-paper motion-reduce:transition-none @max-3xl:bg-paper"
-            >
+            <Chip key={id} href={`#/settings/${id}`} on={id === part?.id}>
               {t(name)}
-            </a>
+            </Chip>
           ))}
-          <a href="#/usage" className="rounded-lg px-3 py-2 text-sm font-medium text-muted @max-3xl:bg-paper md:hidden">
-            {t("Mức dùng AI")}
-          </a>
         </nav>
-        <div className="min-w-0 [&>:first-child]:mt-0">
+        <div className="@container min-w-0">
           {system === undefined && <p>{t("Đang tải…")}</p>}
           {system === "offline" && <Problem>{t("Không tải được Settings. Hãy tải lại trang.")}</Problem>}
           {system === "no-session" && <NoSession />}
           {typeof system === "object" && (
             <>
+              {part?.id === "hours" && <HoursSection />}
+              {part?.id === "spaces" && <SpacesSection />}
+              {part?.id === "news" && <NewsPart address={address} />}
               {part?.id === "ai" && <AiSection address={address} lost={lost} />}
-              {part?.id === "chat" && <ChatSection />}
-              {part?.id === "language" && <LanguageSection />}
-              {part?.id === "profile" && <ProfilePage />}
-              {wanted === "sources" && <SourcesPage />}
-              {wanted === "pipelines" && <PipelinesPage />}
+              {part?.id === "usage" && <Usage />}
+              {part?.id === "models" && <Rankings address={address} />}
               {part?.id === "claude" && <ClaudeSection />}
-              {part?.id === "data" && <Data system={system} />}
+              {part?.id === "language" && <LanguageSection />}
+              {part?.id === "data" && <DataSection system={system} />}
+              {part?.id === "old" && <OldSection />}
             </>
           )}
         </div>
       </div>
-    </>
+    </div>
   );
 }
 
-const ENCRYPTION: Record<System["disk_encryption"], Words> = {
-  on: "Ổ đĩa của máy đã được mã hoá.",
-  off: "Ổ đĩa của máy chưa được mã hoá. Nếu mất máy, người khác có thể đọc dữ liệu này. Bật FileVault trong System Settings, mục Privacy & Security.",
-  unknown: "Pertune không kiểm tra được ổ đĩa đã mã hoá hay chưa. Bạn nên tự kiểm tra trong cài đặt của máy.",
-};
-
-function Data({ system }: { system: System }) {
+function NewsPart({ address }: { address: string }) {
+  const inside = address.split("/")[3];
+  if (inside === "sources") return <SourcesPage />;
+  if (inside === "pipelines") return <PipelinesPage />;
   return (
     <>
-      <Panel id="place" title={t("Nơi lưu")} note={t("Dữ liệu của bạn không rời máy này.")}>
-        <code className="block rounded-lg bg-soft p-3 text-sm wrap-anywhere">{system.data_dir}</code>
-        <p className="mt-3 text-sm text-muted">
-          {t("Mỗi lần cập nhật bằng make update, Pertune sao lưu dữ liệu trước. Chạy make restore để lấy lại bản cũ.")}
-        </p>
+      <Panel id="sources" title={t("Nguồn tin")} note={t("Bật tắt, thêm trang bạn hay đọc, và xem lần lấy tin gần nhất.")}>
+        <Link href="#/settings/news/sources">{t("Xem và sửa nguồn tin")}</Link>
       </Panel>
-      <Panel id="encryption" title={t("Mã hoá ổ đĩa")}>
-        <p className={system.disk_encryption === "off" ? "text-alert" : ""}>{t(ENCRYPTION[system.disk_encryption])}</p>
-      </Panel>
-      <Panel id="about-you" title={t("Dữ liệu về bạn")}>
-        <Link href="#/settings/profile">{t("Xem và xoá ở mục Sở thích")}</Link>
-      </Panel>
+      <ProfilePart />
     </>
   );
 }

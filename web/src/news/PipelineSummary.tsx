@@ -9,7 +9,7 @@ export function PipelineSummary() {
   return (
     <Panel id="pipelines" title={t("Pipeline")} note={t("Những việc Pertune tự làm khi đang mở.")}>
       <ul>
-        {(["news", "pages", "rankings", "cards", "fields"] as const).map((id) => {
+        {(["news", "rankings", "fields"] as const).map((id) => {
           const pipeline = state.get(id);
           const last = pipeline?.runs[0];
           return (
@@ -28,7 +28,7 @@ export function PipelineSummary() {
         })}
       </ul>
       <p className="mt-3">
-        <Link href="#/settings/pipelines">{t("Xem, bật tắt và chạy lại")}</Link>
+        <Link href="#/settings/news/pipelines">{t("Xem, bật tắt và chạy lại")}</Link>
       </p>
     </Panel>
   );

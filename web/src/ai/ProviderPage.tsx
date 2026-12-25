@@ -1,9 +1,9 @@
 import { useState, type FormEvent } from "react";
 
-import { route } from "#host";
+import { route } from "../route";
 
 import { ai, type Provider } from "../api/ai";
-import { Button, Check, Field, Link, Problem, Section, SHEET, Switch } from "../ui";
+import { Button, Check, Field, Link, Problem, Section, Switch } from "../ui";
 import type { Props } from "./AiSection";
 import { ProviderModelList } from "./ProviderModelList";
 import { explain } from "./text";
@@ -33,7 +33,7 @@ export function ProviderPage({ providerId, ...props }: Props & { providerId: str
   return (
     <>
       <Link href="#/settings/ai">{t("Tất cả hãng AI")}</Link>
-      <div className={`mt-4 ${SHEET}`}>
+      <div className="mt-4">
         <div className="flex items-center justify-between gap-4">
           <h2 className="text-2xl leading-tight font-extrabold tracking-[-0.025em] wrap-anywhere">{provider.name}</h2>
           <Switch

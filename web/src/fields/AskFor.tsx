@@ -5,13 +5,11 @@ import { modelNote } from "../ai/text";
 import { useModels } from "../ai/useModels";
 import type { Choice } from "../api/ai";
 import { type Approved, type Field, type Fields, fields as api } from "../api/fields";
-import { route } from "#host";
-import { t } from "../language";
-import { one } from "../Say";
-import { Area, Button, Field as Input, Link, Panel, Problem, SHEET } from "../ui";
+import { route } from "../route";
+import { one, t } from "../language";
+import { Area, Button, Field as Input, Link, Panel, Problem } from "../ui";
 import { useAction } from "../useAction";
-import { explainField } from "./Fields";
-import { ImportField } from "./ImportField";
+import { explainField } from "./text";
 
 type NewProps = { data: Fields; update: (fields: Fields) => void };
 
@@ -82,12 +80,11 @@ export function NewField({ data, update }: NewProps) {
               const before = new Set(data.fields.map(({ id }) => id));
               update(now);
               const added = now.fields.find(({ id }) => !before.has(id));
-              if (added) route.replace(`#/fields/${added.id}`);
+              if (added) route.replace(`#/news/ways/${added.id}`);
             }}
           />
         )}
       </Panel>
-      <ImportField done={update} />
       {data.hidden.length > 0 && (
         <Panel id="hidden" title={t("Bộ có sẵn đã cất")}>
           <ul className="flex flex-wrap gap-2">
@@ -100,7 +97,7 @@ export function NewField({ data, update }: NewProps) {
                       () => api.show(field.id),
                       (now) => {
                         update(now);
-                        route.replace(`#/fields/${field.id}`);
+                        route.replace(`#/news/ways/${field.id}`);
                       },
                     )
                   }
@@ -221,7 +218,7 @@ function Approve({ name, phrases, links = [], send, done }: ApproveProps) {
       ) : (
         models && <ModelPicker label={t("AI sẽ đọc và viết")} models={models} chosen={picked ?? null} choose={setPicked} />
       )}
-      <div className={`${SHEET} !bg-soft !p-4 text-sm`}>
+      <div className="rounded-xl bg-soft p-4 text-sm">
         <p className="font-bold">{t("Khi bạn bấm gửi")}</p>
         <ul className="mt-1.5 list-disc pl-5">
           <li>{t("arXiv, GitHub và Hacker News nhận các cụm từ ở trên.")}</li>
@@ -230,7 +227,7 @@ function Approve({ name, phrases, links = [], send, done }: ApproveProps) {
               ? t("{0} ở {1} nhận tên lĩnh vực và các trang tìm được: {2}.", model.name, provider.name, modelNote(model))
               : t("AI bạn chọn nhận tên lĩnh vực và các trang tìm được.")}
           </li>
-          <li>{t("Tên và sở thích của bạn không được gửi đi đâu.")}</li>
+          <li>{t("Việc, ghi chú và lịch của bạn không được gửi đi đâu.")}</li>
         </ul>
       </div>
       <div>

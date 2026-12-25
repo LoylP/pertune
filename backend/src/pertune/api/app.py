@@ -23,13 +23,11 @@ from pertune.api.pictures import create_picture_routes
 from pertune.api.pipelines import Pipelines
 from pertune.api.schedule import create_schedule_routes
 from pertune.api.session import Session, SessionGuard
-from pertune.api.skill import create_skill_routes
 from pertune.api.system import DiskEncryption, disk_encryption
 from pertune.api.tasks import create_task_routes
-from pertune.api.writing import Writer, create_writing_routes
 from pertune.collect import Collector
 from pertune.llm import Gateway, KeyStore, LlmError
-from pertune.store import AiStore, Database, LanguageStore, WritingStore
+from pertune.store import AiStore, Database, LanguageStore
 from pertune.store.cards import CardStore
 from pertune.store.fields import FieldStore
 from pertune.store.tasks import TaskStore
@@ -115,9 +113,6 @@ def create_app(
     gateway = Gateway(StoredLedger(ai), keys)
     pipelines = pipelines or Pipelines(database, Collector())
     languages = LanguageStore(database)
-    pipelines.writer = Writer(
-        pipelines.news, WritingStore(database), ai, gateway, languages, pipelines.clock
-    )
     researcher = Researcher(pipelines, FieldStore(database), ai, gateway, languages)
     pipelines.fields = researcher
     desk = Desk(TaskStore(database), pipelines.clock)
@@ -129,11 +124,9 @@ def create_app(
     app.include_router(create_ai_routes(database, keys, gateway))
     app.include_router(create_news_routes(pipelines, database))
     app.include_router(create_claude_routes(pipelines))
-    app.include_router(create_writing_routes(pipelines, pipelines.writer))
     app.include_router(create_card_routes(pipelines, CardStore(database), database))
     app.include_router(create_field_routes(pipelines, researcher, database))
     app.include_router(create_language_routes(languages))
-    app.include_router(create_skill_routes())
     app.include_router(create_picture_routes(pipelines.pages))
 
     if web_dir is not None:

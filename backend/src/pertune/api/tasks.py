@@ -8,6 +8,7 @@ from pydantic import AfterValidator, BaseModel, Field, StringConstraints
 
 from pertune.api.ai import Problem
 from pertune.capture import is_note, sentences
+from pertune.handoff import write_brief
 from pertune.store.tasks import TaskRow
 from pertune.tasks import Desk, Done, Edits, Status, needs
 
@@ -22,6 +23,7 @@ Text = Annotated[str, StringConstraints(min_length=1, max_length=100_000, patter
 Title = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=500)]
 Short = Annotated[str, StringConstraints(strip_whitespace=True, max_length=200)]
 Link = Annotated[str, StringConstraints(max_length=2000, pattern=r"^https?://\S+$")]
+Lines = Annotated[str, StringConstraints(strip_whitespace=True, max_length=4000)]
 Minutes = Annotated[int, Field(ge=5, le=40 * 60)]
 Moment = Annotated[int, Field(ge=0, lt=24 * 60)]
 Part = Literal["morning", "noon", "afternoon", "evening"]
@@ -99,6 +101,8 @@ class NewIdea(BaseModel):
     text: Text
     corrected: Corrected = Corrected()
     space_id: int | None = None
+    # The user said it is one task, however long.
+    as_task: bool = False
 
 
 class NewTask(BaseModel):
@@ -133,6 +137,19 @@ class ToDay(BaseModel):
 
 class Draft(BaseModel):
     text: Annotated[str, StringConstraints(max_length=100_000)]
+
+
+class BriefWish(BaseModel):
+    """What the user wrote for the one who will do it. A title from the web never gets in."""
+
+    why: Lines = ""
+    want: Lines
+    repo: Annotated[str, StringConstraints(strip_whitespace=True, max_length=200)] = ""
+    done: Lines
+
+
+class Brief(BaseModel):
+    text: str
 
 
 def done_view(done: Done) -> DoneView:
@@ -177,7 +194,7 @@ def create_task_routes(desk: Desk) -> APIRouter:  # noqa: C901
     @routes.post("/capture", operation_id="saveIdea")
     def capture(body: NewIdea) -> DoneView:  # pyright: ignore[reportUnusedFunction]
         """A short idea becomes a task with a proposed time. Anything longer is kept as a note."""
-        if is_note(body.text):
+        if is_note(body.text) and not body.as_task:
             return done_view(desk.keep(body.text))
         corrected = body.corrected
         edits = Edits(given=frozenset(corrected.model_fields_set), **corrected.model_dump())
@@ -242,6 +259,16 @@ def create_task_routes(desk: Desk) -> APIRouter:  # noqa: C901
     @routes.post("/tasks/{task_id}/later", operation_id="askTaskLater")
     def later(task_id: int) -> DoneView:  # pyright: ignore[reportUnusedFunction]
         return done_view(desk.later(task_id))
+
+    @routes.post("/tasks/{task_id}/brief", operation_id="writeBrief")
+    def brief(task_id: int, wish: BriefWish) -> Brief:  # pyright: ignore[reportUnusedFunction]
+        """Only the link comes from the task."""
+        row = desk.store.task(task_id)
+        if row is None:
+            raise HTTPException(404, "task-missing")
+        if not wish.want or not wish.done:
+            raise HTTPException(409, "brief-incomplete")
+        return Brief(text=write_brief(link=row.link, **wish.model_dump()))
 
     @routes.post("/changes/{change_id}/undo", status_code=204, operation_id="undoChange")
     def undo(change_id: int) -> None:  # pyright: ignore[reportUnusedFunction]

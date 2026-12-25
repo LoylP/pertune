@@ -11,7 +11,7 @@ export function Progress(props: { id: Pipeline["id"]; state: PipelinesState; act
   if (!pipeline) return state.problem ? <Problem>{explain(state.problem)}</Problem> : null;
   const last = pipeline.runs.find((run) => run.outcome !== "running");
   return (
-    <div className="mt-2 text-base">
+    <div className="sub">
       <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
         <p className="text-muted" role="status">
           {pipeline.running
@@ -21,17 +21,17 @@ export function Progress(props: { id: Pipeline["id"]; state: PipelinesState; act
               : t("Chưa tải lần nào.")}
         </p>
         {/* Not disabled while running: that would throw away the keyboard focus. */}
-        <Button primary onClick={() => void state.run(id)} aria-disabled={pipeline.running}>
+        <Button onClick={() => void state.run(id)} aria-disabled={pipeline.running}>
           {action}
         </Button>
       </div>
       {!pipeline.running && pipeline.problems.length > 0 && (
         <p className="mt-1">
-          <Link href="#/settings/pipelines">{t("Xem chỗ bị lỗi")}</Link>
+          <Link href="#/settings/news/pipelines">{t("Xem chỗ bị lỗi")}</Link>
         </p>
       )}
       {!pipeline.enabled && (
-        <p className="mt-1">{t("Đang tắt tự cập nhật.")}{" "}<Link href="#/settings/pipelines">{t("Bật lại")}</Link>
+        <p className="mt-1">{t("Đang tắt tự cập nhật.")}{" "}<Link href="#/settings/news/pipelines">{t("Bật lại")}</Link>
         </p>
       )}
       {state.problem && <Problem>{explain(state.problem)}</Problem>}

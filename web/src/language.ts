@@ -1,30 +1,21 @@
 import type { components } from "./api/schema";
 import { EN } from "./words";
 
-export type Languages = components["schemas"]["Languages"];
-export type Language = Languages["main"];
+export type Language = components["schemas"]["LanguageChoice"]["language"];
 /** Every text of the interface, as written in Vietnamese. Without its English, it does not compile. */
 export type Words = keyof typeof EN;
 
-export const NAMES: Record<Language, string> = {
-  vi: "Tiếng Việt",
-  en: "English",
-  ja: "日本語",
-  ko: "한국어",
-  zh: "中文",
-  fr: "Français",
-  de: "Deutsch",
-  es: "Español",
-};
+// Each in its own words, so it can be found in any language.
+export const NAMES: Record<Language, string> = { vi: "Tiếng Việt", en: "English" };
 
-let now: Languages = { main: "vi", second: "en", show: "both" };
+let now: Language = "vi";
 const told = new Set<() => void>();
 
-export const languages = {
+export const language = {
   get: () => now,
-  set(next: Languages) {
+  set(next: Language) {
     now = next;
-    document.documentElement.lang = interfaceLanguage();
+    document.documentElement.lang = next;
     told.forEach((tell) => tell());
   },
   listen(tell: () => void) {
@@ -33,21 +24,12 @@ export const languages = {
   },
 };
 
-/** The languages on the screen, the larger one first. */
-export function shown(): Language[] {
-  if (now.show === "second" && now.second) return [now.second];
-  return now.show === "both" && now.second ? [now.main, now.second] : [now.main];
-}
-
-/** Buttons and menus exist in two languages. Everyone else gets the English ones. */
-export const interfaceLanguage = (): "vi" | "en" => (shown()[0] === "vi" ? "vi" : "en");
-
-export const locale = () => (interfaceLanguage() === "vi" ? "vi-VN" : "en-US");
+export const locale = () => (now === "vi" ? "vi-VN" : "en-US");
 
 /** A text of the interface. {0} and {1} stand for the values. */
 export function t(text: Words, ...values: (string | number | undefined)[]): string {
   const value = (at: string) => String(values[Number(at)] ?? "");
-  const words = interfaceLanguage() === "vi" ? text : EN[text].replace(MANY, (all, at: string, noun: string) =>
+  const words = now === "vi" ? text : EN[text].replace(MANY, (all, at: string, noun: string) =>
     value(at) === "1" ? `{${at}} ${noun.replace(/ies$/, "y").replace(/s$/, "")}` : all,
   );
   return words.replace(/\{(\d)\}/g, (_, at: string) => value(at));
@@ -58,3 +40,9 @@ const MANY = /\{(\d)\} (\w+s)\b/g;
 
 export const number = (value: number, digits?: number) =>
   value.toLocaleString(locale(), { maximumFractionDigits: digits });
+
+/** Words that may exist in both languages. */
+export type Told = { [language: string]: string | undefined };
+
+/** In the chosen language, or in whatever there is. */
+export const one = (words: Told): string => words[now] || Object.values(words).find(Boolean) || "";

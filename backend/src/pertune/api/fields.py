@@ -6,18 +6,17 @@ phrases and the pages found with them to the provider whose name they saw.
 
 import sys
 from collections.abc import Callable, Mapping
-from datetime import date
 from threading import Event, Lock
 from typing import Annotated, Any, Literal
 from uuid import uuid4
 
 from fastapi import APIRouter, HTTPException
-from pydantic import AfterValidator, BaseModel, Field, StringConstraints, ValidationError
+from pydantic import AfterValidator, BaseModel, Field, StringConstraints
 
 from pertune.api.ai import DefaultModel, Problem, to_provider
 from pertune.api.models import known_price
 from pertune.api.pipelines import DAY, Pipelines, Result, local_day
-from pertune.api.words import Newsroom, NewsView
+from pertune.api.words import NewsView, news_views
 from pertune.cards.answers import Rejected
 from pertune.cards.languages import Pair
 from pertune.cards.topics import matching_words
@@ -30,7 +29,6 @@ from pertune.llm import Approval, Gateway, LlmError, Part, Price, Purpose, Reaso
 from pertune.store import AiStore, Database, LanguageStore
 from pertune.store.fields import FieldRow, FieldStore
 
-WEEK = 7 * DAY
 MOST_FIELDS = 20
 MOST_PAGES = 25
 MOST_LINKS = 5
@@ -57,7 +55,8 @@ Links = Annotated[list[Link], Field(max_length=MOST_LINKS)]
 class FieldView(BaseModel):
     id: str
     name: dict[str, str]
-    # Shipped with Pertune, written by the AI of the user, or made elsewhere and imported.
+    # Shipped with Pertune, written by the AI of the user, or put in from a file by an earlier
+    # version.
     made: Literal["pertune", "here", "elsewhere"]
     # None until it is written.
     content: FieldContent | None
@@ -66,7 +65,6 @@ class FieldView(BaseModel):
     # Who the user agreed may get these phrases.
     approved: DefaultModel | None
     approved_name: str | None
-    auto: bool
     waiting: bool
     updated_at: float | None
     problem: str | None
@@ -119,19 +117,8 @@ class Approved(BaseModel):
     to: DefaultModel
 
 
-class FieldChange(BaseModel):
-    auto: bool
-
-
 class ProblemMark(BaseModel):
     on: bool
-
-
-class Imported(BaseModel):
-    names: list[dict[str, str]] = []
-    problem: str | None = None
-    # Which part of the file is wrong, such as "fields 1, problems 2, ready".
-    where: str | None = None
 
 
 class Researcher:
@@ -189,18 +176,8 @@ class Researcher:
         return Result(total, failed, total - failed)
 
     def _waiting(self) -> list[FieldRow]:
-        now = self._pipelines.clock()
-        return [
-            row
-            for row in self._store.fields()
-            if row.wanted_at is not None
-            or (
-                row.auto
-                and row.phrases
-                and now - (row.updated_at or 0) >= WEEK
-                and now - (row.tried_at or 0) >= DAY
-            )
-        ]
+        """Only what the user asked for. No field renews itself."""
+        return [row for row in self._store.fields() if row.wanted_at is not None]
 
     def _renew(self, row: FieldRow, stopping: Event) -> FieldContent:
         ask, local = self._asker(row)  # before anything is sent anywhere
@@ -217,14 +194,13 @@ class Researcher:
             self._report(Work(field_id=row.id, step="write", done=done, total=total))
             return not stopping.is_set()
 
-        languages = self._languages.read()
         before = _content(row)
         written = write_field(
             ask,
             row.id,
             row.name,
             pages,
-            Pair(languages.main, languages.second),
+            Pair(self._languages.read()),
             known=before.problems if before else (),
             room=SMALL if local else LARGE,
             report=report,
@@ -300,7 +276,6 @@ def create_field_routes(  # noqa: C901
     }
     routes = APIRouter(prefix="/api/fields", responses=problems)
     store, ai = FieldStore(database), AiStore(database)
-    newsroom = Newsroom(database, pipelines.pages)
 
     def view_one(field_id: str, row: FieldRow | None) -> FieldView:
         pack = PACKS.get(field_id)
@@ -320,7 +295,6 @@ def create_field_routes(  # noqa: C901
             links=row.links if row else [],
             approved=approved,
             approved_name=provider.name if provider and approved else None,
-            auto=row.auto if row else False,
             waiting=row is not None and row.wanted_at is not None,
             updated_at=row.updated_at if row else None,
             problem=row.problem if row else None,
@@ -412,15 +386,6 @@ def create_field_routes(  # noqa: C901
         pipelines.run("fields", again=True)
         return view()
 
-    @routes.patch("/{field_id}", operation_id="changeField")
-    def change_field(  # pyright: ignore[reportUnusedFunction]
-        field_id: str, change: FieldChange
-    ) -> Fields:
-        if change.auto and find(field_id).approved is None:
-            raise HTTPException(409, "needs-approval")
-        store.set_auto(field_id, change.auto)
-        return view()
-
     @routes.delete("/{field_id}", operation_id="deleteField")
     def delete_field(field_id: str) -> Fields:  # pyright: ignore[reportUnusedFunction]
         """For one that Pertune ships with: first back to that version, then away."""
@@ -445,7 +410,7 @@ def create_field_routes(  # noqa: C901
             if row.published_at > since
             and matching_words(content.words, f"{row.title} {row.excerpt}")
         ]
-        return newsroom.views(rows[:SHOWN_NEWS])
+        return news_views(rows[:SHOWN_NEWS])
 
     @routes.post("/{field_id}/problems/{problem_id}", operation_id="saveProblem")
     def save_problem(  # pyright: ignore[reportUnusedFunction]
@@ -466,41 +431,7 @@ def create_field_routes(  # noqa: C901
         store.save_problem(field_id, problem_id, copy, pipelines.clock())
         return view()
 
-    @routes.post("/import", operation_id="importFields")
-    def import_fields(file: dict[str, Any]) -> Imported:  # pyright: ignore[reportUnusedFunction]
-        """The data file of the skill, or one field of it. All of it or nothing."""
-        given: Any = file.get("fields", [file])
-        if not isinstance(given, list) or not 0 < len(given) <= MOST_FIELDS:  # pyright: ignore[reportUnknownArgumentType]
-            return Imported(problem="file-refused", where="fields")
-        contents: list[FieldContent] = []
-        for number, raw in enumerate(given, 1):  # pyright: ignore[reportUnknownArgumentType, reportUnknownVariableType]
-            try:
-                contents.append(FieldContent.model_validate(raw))
-            except ValidationError as error:
-                return Imported(problem="file-refused", where=_where(number, error))
-        today = date.fromisoformat(local_day(pipelines.clock())).isoformat()
-        for content in contents:
-            data = {**content.model_dump(mode="json"), "updated": content.updated or today}
-            name = next(iter(content.name.values()))
-            store.put_in(content.id, name, data, pipelines.clock())
-        return Imported(names=[_words(content.name) for content in contents])
-
     return routes
-
-
-def _where(number: int, error: ValidationError) -> str:
-    """Only names from the shape itself. What the file says is not repeated."""
-    known = {"problems", "ways", "evidence", "tools", "steps", "good", "careful"}
-    known |= {"id", "name", "title", "about", "hook", "hook_note", "advice", "when", "note"}
-    known |= {"says", "link", "source", "date", "level", "ready", "skill", "verdict", "color"}
-    known |= {"words", "updated", "by"}
-    place = f"fields {number}"
-    for part in error.errors(include_input=False, include_url=False)[0]["loc"]:
-        if isinstance(part, int):
-            place += f" {part + 1}"
-        elif part in known:
-            place += f", {part}"
-    return place
 
 
 def _words(name: Mapping[Any, str]) -> dict[str, str]:

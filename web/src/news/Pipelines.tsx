@@ -8,11 +8,11 @@ import { locale, t } from "../language";
 
 export function PipelinesPage() {
   const state = usePipelines();
-  const pipelines = (["news", "pages", "rankings", "cards", "fields"] as const).map(state.get).filter((found) => found !== undefined);
+  const pipelines = (["news", "rankings", "fields"] as const).map(state.get).filter((found) => found !== undefined);
   return (
     <>
-      <Link href="#/settings/sources">{t("Nguồn tin")}</Link>
-      <h2 className="mt-4 text-2xl leading-tight font-extrabold tracking-[-0.025em]">{t("Pipeline")}</h2>
+      <Link href="#/settings/news/sources">{t("Nguồn tin")}</Link>
+      <h2 className="mt-4 text-xl">{t("Pipeline")}</h2>
       <p className="mt-2 mb-7 text-sm text-muted">{t("Những việc Pertune tự làm khi đang mở. Tắt Pertune thì không có gì chạy.")}</p>
       {state.problem && <Problem>{explain(state.problem)}</Problem>}
       {pipelines.map((pipeline) => (
@@ -31,24 +31,24 @@ function Row({ pipeline, state }: { pipeline: Pipeline; state: PipelinesState })
     <Panel
       id={id}
       title={t(name)}
-      note={id === "cards" || id === "fields" ? t(does) : `${t(does)} ${t("Không dùng AI, chi phí 0 đồng.")}`}
+      note={id === "fields" ? t(does) : `${t(does)} ${t("Không dùng AI, chi phí 0 đồng.")}`}
     >
       <Switch
-          label={t("Tự chạy mỗi {0} giờ", pipeline.every_hours)}
-          checked={pipeline.enabled}
-          disabled={busy}
-          onChange={(event) => {
-            const enabled = event.target.checked;
-            void run(() => news.changePipeline(id, enabled), (data) => state.take({ data }));
-          }}
-        />
-      <div className="mt-3">
-        <Button
-          disabled={!pipeline.enabled}
-          aria-disabled={pipeline.running}
-          onClick={() => void state.run(id)}
-        >{t("Chạy lại")}</Button>
-      </div>
+        label={pipeline.every_hours === null ? t("Cho phép chạy khi bạn bấm") : t("Tự chạy mỗi {0} giờ", pipeline.every_hours)}
+        checked={pipeline.enabled}
+        disabled={busy}
+        onChange={(event) => {
+          const enabled = event.target.checked;
+          void run(() => news.changePipeline(id, enabled), (data) => state.take({ data }));
+        }}
+      />
+      {pipeline.every_hours !== null && (
+        <div className="mt-3">
+          <Button disabled={!pipeline.enabled} aria-disabled={pipeline.running} onClick={() => void state.run(id)}>
+            {t("Chạy lại")}
+          </Button>
+        </div>
+      )}
       <p className="mt-3 text-sm" role="status">
         {last ? t("Lần chạy cuối, {0}: {1}.", moment(last.started_at), runText(id, last)) : t("Chưa chạy lần nào.")}
       </p>

@@ -15,7 +15,7 @@ class FieldRow:
     name: str
     # None until an AI has written it.
     content: Any | None
-    # "here" by the AI of the user, or "elsewhere" and imported.
+    # "here" by the AI of the user, or "elsewhere" and imported by an earlier version.
     made: str
     phrases: list[str]
     links: list[str]
@@ -23,7 +23,6 @@ class FieldRow:
     provider_id: str | None
     base_url: str | None
     model: str | None
-    auto: bool
     wanted_at: float | None
     tried_at: float | None
     updated_at: float | None
@@ -77,10 +76,6 @@ class FieldStore:
                 "UPDATE fields SET wanted_at = ?, problem = NULL WHERE id = ?", (at, field_id)
             )
 
-    def set_auto(self, field_id: str, auto: bool) -> None:
-        with self._database.transaction() as db:
-            db.execute("UPDATE fields SET auto = ? WHERE id = ?", (auto, field_id))
-
     def finish(self, field_id: str, content: Any | None, problem: str | None, at: float) -> None:
         """Without content the earlier version stays. A field deleted meanwhile stays deleted."""
         with self._database.transaction() as db:
@@ -93,18 +88,6 @@ class FieldStore:
                     "UPDATE fields SET content = ?, updated_at = ?, made = 'here' WHERE id = ?",
                     (json.dumps(content), at, field_id),
                 )
-
-    def put_in(self, field_id: str, name: str, content: Any, at: float) -> None:
-        """A field from a file. The approval of an earlier one is not touched."""
-        with self._database.transaction() as db:
-            db.execute("DELETE FROM hidden_fields WHERE id = ?", (field_id,))
-            db.execute(
-                """INSERT INTO fields (id, name, content, made, updated_at)
-                   VALUES (?, ?, ?, 'elsewhere', ?) ON CONFLICT (id) DO UPDATE SET
-                     name = excluded.name, content = excluded.content, made = excluded.made,
-                     updated_at = excluded.updated_at, problem = NULL""",
-                (field_id, name, json.dumps(content), at),
-            )
 
     def delete(self, field_id: str, *, hide: bool) -> None:
         """`hide` for one that Pertune ships with, which would come back otherwise."""
@@ -156,7 +139,6 @@ def _field(row: sqlite3.Row) -> FieldRow:
         row["provider_id"],
         row["base_url"],
         row["model"],
-        bool(row["auto"]),
         row["wanted_at"],
         row["tried_at"],
         row["updated_at"],

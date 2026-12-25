@@ -18,7 +18,7 @@ Có ở mọi màn hình, mở bằng Ctrl+K hoặc ⌘K, hoặc bằng nút.
 - Dưới ô là bản hiểu được bằng quy tắc: tiêu đề, **ngày định làm**, **hạn**, thời lượng, **ưu tiên**, người. Mỗi mục bấm sửa được. Ngày luôn hiện đủ thứ và ngày tháng.
 - **Enter** nhận bản hiểu được và tạo việc. **Esc** cất nguyên lời gốc vào Ghi chú, có nút hoàn tác. Ô trống thì Esc chỉ đóng.
 - Ghi nhanh một ý không dùng AI. Ghi chú dài mới có nút **Tách thành việc**, kèm nơi nhận và số token ước tính.
-- `/` mở lệnh, `@` nhắc tới việc, ghi chú, dự án, người, ngày. Mọi lệnh đều có nút tương ứng.
+- `/` mở lệnh, `@` nhắc tới người hoặc việc. Mọi lệnh đều có nút tương ứng.
 - `/` chỉ mở bảng lệnh ở đầu ô hoặc sau dấu cách, và không mở trong ngày tháng hay link. `@` trong email không mở danh sách.
 - Phím bấm khi bộ gõ đang ghép dấu không gửi và không chọn lệnh.
 
@@ -44,7 +44,7 @@ Quy tắc không chắc thì giữ chữ đó trong tiêu đề, không đoán l
 - Bản gốc luôn giữ. Đề xuất nằm riêng, chia thành: vấn đề, việc cần làm, đã chốt, còn hỏi, cần theo dõi.
 - Mỗi đề xuất trỏ về câu gốc, và nhận, sửa hoặc bỏ riêng được. Có hoàn tác.
 - Câu nào không chắc thì để ở "Chưa phân loại", không nhét vào nhóm nào.
-- Không có AI thì người dùng bấm vào câu rồi chọn nhóm.
+- Không có AI thì người dùng bấm vào từng câu để biến nó thành việc.
 - Chữ AI viết có nền, viền và nhãn "AI đề xuất" cho đến khi được nhận hoặc sửa.
 - Thiếu thông tin thì hỏi tối đa 2 câu.
 

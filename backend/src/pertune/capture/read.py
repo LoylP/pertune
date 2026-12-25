@@ -267,6 +267,9 @@ class _Reader:
         found = None if self.is_name(match) else _day(match, self.now.date())
         if found is None:
             return False
+        if self.found.due and found.day.isoformat() > self.found.due:
+            # The day of something else: "Thursday we count the stock, print the forms before then".
+            return False
         guessed = ("day",) if found.guessed else ()
         self.found = replace(
             self.found, day=found.day.isoformat(), part=found.part, guessed=guessed

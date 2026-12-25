@@ -1,6 +1,6 @@
 # Pertune: kiến trúc
 
-Trạng thái: đây là **đích của M5 và M6**, theo quyết định [0007](decisions/0007-tu-doc-tin-sang-lam-viec.md) [0008](decisions/0008-claude-code-lam-phan-ai.md) và [0009](decisions/0009-giu-ban-tin-va-ghep-voi-viec.md). Code hiện vẫn là bản đọc tin (M0 đến M4). Kiến trúc của bản đó: `git show 1a173e7:docs/ARCHITECTURE.md`. Phần đã chạy được: xem `STATE.md`.
+Trạng thái: **M5 đã có trong code.** `assist`, `research`, `runs`, `Consent` và lời gọi Claude Code là đích của M6, chưa có. Hướng đi theo quyết định [0007](decisions/0007-tu-doc-tin-sang-lam-viec.md), [0008](decisions/0008-claude-code-lam-phan-ai.md) và [0009](decisions/0009-giu-ban-tin-va-ghep-voi-viec.md). Phần đã chạy được: xem `STATE.md`.
 
 ## Lựa chọn chính
 | Phần | Chọn | Vì sao |
@@ -80,7 +80,7 @@ Không phần nào có đủ ba khả năng: đọc dữ liệu riêng tư, đ�
 
 ## Xếp lịch
 1. Lấy giờ làm việc, trừ khối cố định, khối đã nhận và khoảng nghỉ.
-2. Xếp thứ tự việc: ngày định làm và hạn gần nhất, rồi ưu tiên, rồi việc cũ hơn.
+2. Xếp thứ tự việc: việc có giờ người dùng đã nói, rồi việc gấp, rồi hạn hoặc ngày định làm gần nhất, rồi việc cũ hơn.
 3. Đặt vào chỗ trống sớm nhất đủ dài, theo bước 15 phút. Việc dài hơn 90 phút được chia, mỗi phần ít nhất 30 phút.
 4. Việc không vừa thì thử việc nhỏ hơn kế tiếp, rồi báo việc còn thiếu chỗ.
 5. Giữ trống 20% mỗi ngày cho việc phát sinh.
