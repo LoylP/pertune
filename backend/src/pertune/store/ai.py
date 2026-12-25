@@ -5,8 +5,12 @@ import time
 from collections.abc import Iterable
 from dataclasses import dataclass
 from datetime import datetime
+from typing import Literal
 
 from pertune.store.database import Database
+
+# Tokens a month for Claude Code, until the user says otherwise.
+CLAUDE_LIMIT = 200_000
 
 
 @dataclass(frozen=True)
@@ -306,6 +310,40 @@ class AiStore:
                 return None
             return _add_call(db, call, "pending", amount, sent=True)
 
+    def reserve_tokens(
+        self, call: NewCall, tokens: int, amount: int
+    ) -> int | Literal["token-limit", "over-limit"]:
+        """For Claude Code. Until it is settled, the call counts as if it used all of them."""
+        with self._database.transaction() as db:
+            month = _month(datetime.now())
+            if _claude_tokens(db, month) + tokens > _claude_limit(db):
+                return "token-limit"
+            row = db.execute("SELECT value FROM settings WHERE name = 'monthly_limit'").fetchone()
+            if amount > 0 and _spent(db, month) + amount > (int(row[0]) if row else 0):
+                return "over-limit"
+            id = _add_call(db, call, "pending", amount, sent=True)
+            db.execute(
+                "UPDATE llm_calls SET input_tokens = ?, output_tokens = 0, estimated = 1 "
+                "WHERE id = ?",
+                (tokens, id),
+            )
+            return id
+
+    def claude_tokens(self) -> tuple[int, int]:
+        """Used this month, and the limit."""
+        with self._database.transaction() as db:
+            return _claude_tokens(db, _month(datetime.now())), _claude_limit(db)
+
+    def setting(self, name: Literal["claude_on", "claude_model", "claude_pays"]) -> str | None:
+        return self._setting(name)
+
+    def save_setting(
+        self,
+        name: Literal["claude_on", "claude_model", "claude_pays", "claude_limit"],
+        value: str,
+    ) -> None:
+        self._save_setting(name, value)
+
     def settle(
         self,
         call_id: int,
@@ -414,6 +452,20 @@ def _month(moment: datetime) -> str:
 def _spent(db: sqlite3.Connection, month: str) -> int:
     row = db.execute("SELECT COALESCE(SUM(cost), 0) FROM llm_calls WHERE month = ?", (month,))
     return row.fetchone()[0]
+
+
+def _claude_tokens(db: sqlite3.Connection, month: str) -> int:
+    row = db.execute(
+        """SELECT COALESCE(SUM(COALESCE(input_tokens, 0) + COALESCE(output_tokens, 0)), 0)
+           FROM llm_calls WHERE month = ? AND sent AND provider_kind = 'claude-code'""",
+        (month,),
+    )
+    return row.fetchone()[0]
+
+
+def _claude_limit(db: sqlite3.Connection) -> int:
+    row = db.execute("SELECT value FROM settings WHERE name = 'claude_limit'").fetchone()
+    return int(row[0]) if row else CLAUDE_LIMIT
 
 
 def _add_call(db: sqlite3.Connection, call: NewCall, outcome: str, cost: int, *, sent: bool) -> int:

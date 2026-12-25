@@ -13,9 +13,20 @@ App MUST gọi chương trình Claude Code người dùng tự cài và tự đ�
 - **WHEN** app không tìm thấy Claude Code hoặc chưa ai đăng nhập
 - **THEN** app nói rõ thiếu gì, chỉ cách làm, và mọi phần không cần AI vẫn dùng được
 
+### Requirement: Người dùng chọn lời gọi tính vào đâu
+Mặc định lời gọi MUST tính vào tài khoản đang đăng nhập trong Claude Code. Người dùng MUST chọn được API key của riêng họ. Pertune MUST NOT lưu key đó và MUST NOT chuyển nó cho Claude Code khi người dùng chưa chọn. Lời gọi tính tiền MUST nằm trong hạn mức tiền mỗi tháng.
+
 #### Scenario: Máy có API key trong môi trường
-- **WHEN** biến `ANTHROPIC_API_KEY` đang được đặt
+- **WHEN** biến `ANTHROPIC_API_KEY` đang được đặt mà người dùng chưa chọn dùng key
 - **THEN** lời gọi không nhận key đó
+
+#### Scenario: Chọn dùng API key
+- **WHEN** người dùng chọn API key của riêng họ và Pertune được mở với biến đó
+- **THEN** lời gọi dùng key, giữ chỗ trong hạn mức tiền trước khi chạy, và hạn mức 0 thì từ chối
+
+#### Scenario: Chọn dùng API key nhưng không có key
+- **WHEN** người dùng chọn API key mà Pertune không thấy key
+- **THEN** app nói chưa thấy key và chỉ cách đặt, không tự chuyển sang gói Claude
 
 ### Requirement: Claude chỉ trả chữ
 Lời gọi MUST chạy không công cụ, không MCP, không cấu hình riêng, không lưu phiên, trong thư mục trống. Nội dung MUST NOT nằm trong tham số lệnh.

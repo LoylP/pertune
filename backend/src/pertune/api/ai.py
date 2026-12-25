@@ -199,6 +199,10 @@ class StoredLedger:
     def reserve(self, call: Call, amount: int) -> int | None:
         return self._store.reserve(_new_call(call), amount)
 
+    def reserve_tokens(self, call: Call, tokens: int, amount: int) -> int | Reason:
+        found = self._store.reserve_tokens(_new_call(call), tokens, amount)
+        return Reason(found) if isinstance(found, str) else found
+
     def settle(self, reservation: int, usage: Usage, reason: Reason | None) -> None:
         tokens = (usage.input_tokens, usage.output_tokens)
         self._store.settle(reservation, reason or "ok", usage.cost, usage.estimated, tokens)
@@ -276,7 +280,7 @@ def create_ai_routes(  # noqa: C901
             spent=store.spent(),
             key_store_available=keys.available,
             providers=[_provider_view(row) for row in store.providers()],
-            catalog=[_catalog_view(entry) for entry in CATALOG.values()],
+            catalog=[_catalog_view(entry) for entry in CATALOG.values() if not entry.models],
             default_model=DefaultModel(provider_id=default[0], model=default[1])
             if default
             else None,
@@ -304,7 +308,7 @@ def create_ai_routes(  # noqa: C901
     @routes.post("/providers", operation_id="addProvider")
     def add_provider(new: NewProvider) -> AiSettings:  # pyright: ignore[reportUnusedFunction]
         entry = CATALOG.get(new.catalog)
-        if entry is None:
+        if entry is None or entry.models:
             raise HTTPException(404, "provider-missing")
         address = clean(entry, new.base_url)
         name = entry.name if entry.base_url else new.name or address.split("/")[2]

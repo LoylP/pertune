@@ -1,15 +1,17 @@
 import { type KeyboardEvent, useEffect, useLayoutEffect, useRef, useState } from "react";
 
 import { type Corrected, type Understood, work } from "../api/work";
+import { useSend } from "../claude/parts";
+import { useAssist } from "../claude/state";
 import { daysToChoose } from "../calendar/selects";
 import { SHORTCUT } from "../Frame";
-import { t } from "../language";
+import { number, t } from "../language";
 import { route } from "../route";
 import { Dialog } from "./Dialog";
 import { type Choice, menuAt } from "./menu";
 import { useWork } from "./state";
 import { useFindTime } from "./TaskRow";
-import { isOpen, USUAL_MINUTES } from "./text";
+import { explainWork, isOpen, USUAL_MINUTES } from "./text";
 import { clock, length, lengths, onDay } from "./time";
 import { dayOf } from "./today";
 import { useDraft } from "./useDraft";
@@ -38,6 +40,10 @@ export function Capture() {
 
   const empty = text.trim() === "";
   const note = force ? force === "note" : text.trim().length > NOTE_LENGTH || text.trim().includes("\n");
+  // Only said, not sent, before the user presses.
+  const { usable, send } = useAssist();
+  const cost = useSend(note && !empty && usable ? { job: "split", text } : null);
+  const split = usable && cost.enough && cost.problem === undefined;
   const names = [...people, ...(view?.tasks.filter(isOpen).map((task) => task.title) ?? [])];
   const menu = shut === text ? null : menuAt(text, cursor, names);
 
@@ -102,12 +108,18 @@ export function Capture() {
   async function saveNote(look: boolean) {
     if (busy || empty || !online) return;
     setBusy(true);
+    const seal = look && split ? cost.preview?.seal : undefined;
     const done = await act(work.keep(text), (result) => ({
       text: t("Đã cất vào Ghi chú"),
       actions: look ? [] : [{ name: t("Xem"), run: () => route.go(`#/notes/${result.note}`) }],
     }));
     setBusy(false);
     if (!done) return;
+    if (seal && done.note !== null) {
+      // The same letter as shown. When it cannot go, the note offers to try again.
+      const wrong = await send({ job: "split", note_id: done.note }, seal);
+      if (wrong !== undefined) say(explainWork(wrong), [], true);
+    }
     change("");
     close();
     if (look) route.go(`#/notes/${done.note}`);
@@ -152,6 +164,7 @@ export function Capture() {
     if (key !== "Enter" || target instanceof HTMLButtonElement || target instanceof HTMLSelectElement) return;
     if (note ? event.metaKey || event.ctrlKey : !event.shiftKey) {
       event.preventDefault();
+      // Too quick to have seen what would be sent: then nothing is, and the note offers it.
       void (note ? saveNote(true) : saveTask());
     }
   }
@@ -212,12 +225,20 @@ export function Capture() {
         {!empty && note && (
           <div className="got">
             <div className="bar">
-              <span className="small">{t("Giữ nguyên lời bạn gõ, rồi bạn chọn câu nào là việc.")}</span>
+              <span className="small">
+                {split && cost.shown
+                  ? t(
+                      "Gửi đúng {0} chữ ở trên tới Claude, khoảng {1} token.",
+                      text.trim().split(/\s+/).length,
+                      number(cost.shown.tokens),
+                    )
+                  : t("Giữ nguyên lời bạn gõ, rồi bạn chọn câu nào là việc.")}
+              </span>
               <button type="button" className="quiet" disabled={!online || busy} onClick={() => void saveNote(false)}>
                 {t("Chỉ cất")}
               </button>
-              <button type="button" className="btn go" disabled={!online || busy} onClick={() => void saveNote(true)}>
-                {t("Chọn việc")} <kbd aria-hidden="true">{SHORTCUT} Enter</kbd>
+              <button type="button" className="btn go" disabled={!online || busy || (split && !cost.ready)} onClick={() => void saveNote(true)}>
+                {split ? t("Tách thành việc") : t("Chọn việc")} <kbd aria-hidden="true">{SHORTCUT} Enter</kbd>
               </button>
             </div>
           </div>

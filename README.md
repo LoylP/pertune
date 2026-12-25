@@ -4,7 +4,7 @@
 
 Ghi điều đang vướng bằng lời thường ngày. Pertune giúp biến nó thành việc, tìm giờ làm, và theo đến khi xong. Tắt hết AI vẫn dùng được trọn vẹn.
 
-> Trạng thái: đã xong M5, phần lõi chạy bằng quy tắc. Mốc sau sẽ để Claude Code tách ghi chú, đọc bản tin và gợi ý hướng giải quyết, mỗi lần chỉ chạy khi bạn bấm: xem [lộ trình](docs/PRODUCT.md#lộ-trình).
+> Trạng thái: đã xong M6. Phần lõi chạy bằng quy tắc; Claude Code giúp tách ghi chú, đọc bản tin và gợi ý hướng giải quyết, chỉ khi bạn bấm. Mốc sau: xem [lộ trình](docs/PRODUCT.md#lộ-trình).
 
 ## Chạy thử
 
@@ -51,6 +51,26 @@ Mọi thay đổi đều có **Hoàn tác** (⌘Z). Mỗi ngày app sao lưu m�
 - **Cách làm:** AI đang giải được bài toán nào trong một nghề, bằng cách nào, ai đã đo. Có sẵn ba bộ: Xây dựng, Văn phòng, Kiếm tiền với AI. Thêm nghề của bạn thì cần một model AI, và bạn thấy rõ ai nhận gì trước khi gửi.
 - Tin hay cách làm nào hợp với việc của bạn thì bấm **Thành việc**.
 
+## Để Claude giúp
+
+Không bắt buộc và tắt sẵn. Pertune chạy [Claude Code](https://code.claude.com/docs/en/setup) mà bạn tự cài và tự đăng nhập, không có nút đăng nhập riêng và không đọc thông tin đăng nhập.
+
+Bật ở **Settings → Claude Code**. Claude chỉ chạy ở ba chỗ, mỗi lần bấm là một lời gọi:
+
+- **Tách thành việc:** từ một ghi chú dài ra việc, điều đã chốt, câu còn hỏi. Ngày, hạn và thời lượng do quy tắc đọc lại từ câu gốc. Bạn nhận, sửa hoặc bỏ từng mục.
+- **Đọc giúp tôi** ở Bản tin: dịch tiêu đề và chỉ ra tin nào giúp được việc nào. Bạn bỏ chọn được việc không muốn gửi.
+- **Tìm hướng giải quyết** trong một việc: tối đa 3 hướng, mỗi hướng có bước đầu làm được ngay. Muốn có nguồn thì bạn duyệt câu tìm, rồi Pertune tìm ở arXiv, GitHub và Hacker News mà không gọi AI.
+
+Điều nên biết:
+
+- Phần gửi đi tới Anthropic, ngoài máy bạn. Pertune cho xem đúng phần đó và số token ước tính trước mỗi lần bấm. Lịch sử giữ 90 ngày, xoá được.
+- Lời gọi tính vào gói Claude của bạn. Muốn trả bằng API key của mình thì chọn trong Settings và mở Pertune với biến `ANTHROPIC_API_KEY`; Pertune không lưu key này.
+- Có hạn mức token mỗi tháng, ban đầu 200.000. Một ghi chú tốn khoảng 1.600, một bản tin 3.000 đến 6.000.
+- **Dừng** tắt hẳn chương trình đang chạy. Phần đã chạy có thể vẫn bị tính.
+- Claude Code được gọi không kèm công cụ nào: không đọc file, không chạy lệnh.
+
+Pertune là dự án độc lập, không phải sản phẩm của Anthropic. Đọc [điều khoản của Claude Code](https://code.claude.com/docs/en/legal-and-compliance) trước khi dùng cho tổ chức.
+
 ## Giao cho Claude Code
 
 Mở một việc, chọn **Giao cho Claude Code**, sửa bản nháp rồi sao chép. Bản này chỉ có lời của bạn và link. Pertune không tự gửi.
@@ -84,7 +104,7 @@ Dùng thật: vào **Settings → Claude hỏi Pertune**, bật **Cho Claude h�
 
 ## Kết nối AI
 
-Không bắt buộc. Hiện chỉ dùng để thêm nghề mới ở mục Cách làm. Việc, ghi chú và lịch không bao giờ được gửi tới các model này.
+Không bắt buộc. Hiện chỉ dùng để thêm nghề mới ở mục Cách làm. Việc, ghi chú và lịch không bao giờ được gửi tới các model này. Phần giúp việc dùng Claude Code, xem ở trên.
 
 Vào **Settings → AI**, chọn một nơi trong **Chạy trên máy bạn** hoặc **Dùng API key**, rồi bấm **Kết nối**. Model của hãng tự hiện ra. Mọi chỗ cần chọn model đều liệt kê model đang dùng được của tất cả hãng đã kết nối.
 

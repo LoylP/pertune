@@ -13,7 +13,7 @@ from typing import Any, Literal
 
 from pertune.store.database import Database
 
-Table = Literal["spaces", "notes", "tasks", "blocks", "fixed_blocks"]
+Table = Literal["spaces", "notes", "tasks", "blocks", "fixed_blocks", "decisions", "task_links"]
 Value = str | int | float | None
 
 KEEP_CHANGES = 200
@@ -82,6 +82,17 @@ class FixedRow:
     start: int
     minutes: int
     skipped: list[str]
+
+
+@dataclass(frozen=True)
+class LinkRow:
+    id: int
+    task_id: int
+    link: str
+    title: str
+    # Where it was found and how old it is, when that is known.
+    place: str
+    date: str
 
 
 def _pairs(text: str) -> list[tuple[str, str | int | None]]:
@@ -288,6 +299,13 @@ class TaskStore:
     def fixed(self) -> list[FixedRow]:
         rows = self._read("SELECT * FROM fixed_blocks ORDER BY weekday, start, id")
         return [FixedRow(**_values(row, skipped=json.loads)) for row in rows]
+
+    def links(self) -> dict[int, list[LinkRow]]:
+        """Pages attached to tasks, by task."""
+        found: dict[int, list[LinkRow]] = {}
+        for row in self._read("SELECT * FROM task_links ORDER BY id"):
+            found.setdefault(row["task_id"], []).append(LinkRow(**row))
+        return found
 
     # Settings and drafts, which are not undone.
 

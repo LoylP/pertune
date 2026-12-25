@@ -29,7 +29,7 @@ Mỗi bằng chứng MUST có link, ngày và mức: nghiên cứu độc lập,
 - **THEN** app nói chưa thấy và không xếp bài toán vào Làm được ngay
 
 ### Requirement: Thêm lĩnh vực bất kỳ
-Người dùng MUST thêm, cập nhật và xoá được lĩnh vực bất kỳ. App MUST hiện đúng các câu sẽ gửi và nơi nhận, cho sửa, và chỉ gửi khi người dùng bấm.
+Mục Cách làm của Bản tin MUST hiện các lĩnh vực có sẵn và lĩnh vực người dùng đã có. Người dùng MUST thêm, cập nhật và xoá được lĩnh vực bất kỳ. App MUST hiện đúng các câu sẽ gửi và nơi nhận, cho sửa, và chỉ gửi khi người dùng bấm. App MUST NOT tự cập nhật lĩnh vực.
 
 #### Scenario: Thêm lĩnh vực
 - **WHEN** người dùng nhập tên và duyệt các câu tìm
@@ -38,6 +38,10 @@ Người dùng MUST thêm, cập nhật và xoá được lĩnh vực bất kỳ
 #### Scenario: Chưa bấm gửi
 - **WHEN** người dùng đóng màn duyệt câu tìm
 - **THEN** không có gì rời máy
+
+#### Scenario: Đã bật tự cập nhật ở bản trước
+- **WHEN** app mở sau khi nâng cấp
+- **THEN** không lĩnh vực nào tự cập nhật và nội dung cũ còn nguyên
 
 ### Requirement: Chỉ viết từ nguồn đã đọc
 Link không nằm trong trang đã tải và số không có trong trang được dẫn MUST bị bỏ. AI đọc trang MUST NOT có công cụ.
@@ -52,10 +56,3 @@ Lĩnh vực đang theo MUST NOT vào repo, `public.db` hoặc nhật ký.
 #### Scenario: Claude hỏi Pertune
 - **WHEN** Claude gọi MCP server
 - **THEN** kết quả không cho biết người dùng theo lĩnh vực nào
-
-### Requirement: Nhập lĩnh vực làm ở nơi khác
-App MUST nhập được file dữ liệu do skill tạo, coi nó là nội dung lạ, và ghi rõ nguồn gốc.
-
-#### Scenario: File hỏng hoặc có link lạ
-- **WHEN** file sai khuôn hoặc có link không phải HTTPS
-- **THEN** app từ chối và nói chỗ sai, dữ liệu cũ không đổi

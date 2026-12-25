@@ -48,10 +48,16 @@ export function reason({ code, value }: Reason, today: string): string {
 
 const PROBLEMS: Record<string, Words> = {
   "already-a-task": "Câu này đã là một việc rồi.",
+  "already-attached": "Trang này đã gắn vào việc rồi.",
+  "already-decided": "Đề xuất này bạn đã nhận hoặc bỏ rồi.",
+  "already-running": "Claude đang làm mục này rồi.",
   "already-past": "Giờ này đã qua.",
   "backup-missing": "Bản sao lưu này không còn. Hãy tải lại trang.",
   "block-missing": "Giờ này không còn. Hãy tải lại trang.",
   "brief-incomplete": "Hãy điền bạn muốn có gì và thế nào là xong.",
+  "nothing-to-send": "Không còn gì để gửi.",
+  "suggestion-missing": "Đề xuất này không còn. Hãy tải lại trang.",
+  "run-missing": "Lần chạy này không còn.",
   "changed-since": "Không hoàn tác được vì mục này đã được sửa sau đó.",
   "fixed-missing": "Giờ cố định này không còn. Hãy tải lại trang.",
   "last-space": "Cần còn ít nhất một không gian.",

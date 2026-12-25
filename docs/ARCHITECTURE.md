@@ -1,6 +1,6 @@
 # Pertune: kiến trúc
 
-Trạng thái: **M5 đã có trong code.** `assist`, `research`, `runs`, `Consent` và lời gọi Claude Code là đích của M6, chưa có. Hướng đi theo quyết định [0007](decisions/0007-tu-doc-tin-sang-lam-viec.md), [0008](decisions/0008-claude-code-lam-phan-ai.md) và [0009](decisions/0009-giu-ban-tin-va-ghep-voi-viec.md). Phần đã chạy được: xem `STATE.md`.
+Trạng thái: **M6 đã có trong code.** Hướng đi theo quyết định [0007](decisions/0007-tu-doc-tin-sang-lam-viec.md), [0008](decisions/0008-claude-code-lam-phan-ai.md) và [0009](decisions/0009-giu-ban-tin-va-ghep-voi-viec.md). Phần đã chạy được: xem `STATE.md`.
 
 ## Lựa chọn chính
 | Phần | Chọn | Vì sao |
@@ -11,14 +11,16 @@ Trạng thái: **M5 đã có trong code.** `assist`, `research`, `runs`, `Consen
 | Đọc ngày giờ | Quy tắc tự viết trong `capture` | Quy ước tiếng Việt là của app, phải thử được từng câu |
 | Xếp lịch | Hàm thuần trong `plan` | Lặp lại được và giải thích được |
 | AI | Chương trình `claude` người dùng đã cài và đăng nhập, một lời gọi mỗi lần bấm | Không cần key, chất lượng tiếng Việt tốt, ít token |
-| Tiến trình AI | Nhật ký sự kiện trong SQLite, gửi bằng `fetch` dạng luồng, đặt tên theo AG-UI 1.0 | Cần xem lại, dừng và chạy tiếp, là những thứ giao thức không lo |
+| Tiến trình AI | Bước và kết quả ghi vào SQLite, trình duyệt hỏi lại mỗi nửa giây khi đang chạy | Tải lại trang vẫn đúng, không cần giữ kết nối dài |
 
 ## Module
 ```
 web -> api -> capture, plan                     quy tắc, không mạng, không CSDL
           -> tasks -> store                     dữ liệu riêng tư, không mạng
-          -> assist -> (api đưa vào) llm        PRIVATE, đã duyệt từng lần hoặc model trên máy
-          -> research -> (api đưa vào) collect, llm    chỉ câu tìm đã duyệt và trang web
+          -> assist                             soạn chữ gửi đi, kiểm câu trả lời; không mạng
+          -> runs                               bước, dừng, chạy tiếp; không mạng
+          -> api/research -> collect            chỉ câu tìm đã duyệt
+          -> llm -> claude                      PRIVATE, đã duyệt từng lần
           -> handoff
 ```
 
@@ -27,9 +29,9 @@ web -> api -> capture, plan                     quy tắc, không mạng, không
 | `capture` | Đọc ngày giờ, thời lượng, ưu tiên, người. Trả về vị trí từng đoạn đã hiểu | Không | Chỉ câu đang gõ | Không |
 | `plan` | Xếp khối, tính quá tải, lý do | Không | Có | Không |
 | `tasks` | Việc, ghi chú, khối, đề xuất, hoàn tác | Không | Có | Không |
-| `assist` | Tách ghi chú, ghép tin với việc, soạn hướng. Kiểm câu trả lời | Không, `api` đưa lời gọi vào | Có | Bản tóm tắt từ `research`, tiêu đề và đoạn trích của tin |
-| `research` | Tìm và đọc trang, trả tóm tắt, link, ngày | Không trực tiếp, `api` đưa vào | Không | Có |
-| `runs` | Chạy từng bước, dừng, chạy tiếp, ghi sự kiện | Không | Kết quả từng bước | Không |
+| `assist` | Tách ghi chú, ghép tin với việc, soạn hướng. Kiểm câu trả lời | Không, `api` đưa lời gọi vào | Có | Tiêu đề và đoạn trích của tin |
+| `api/research.py` | Tìm trang theo câu đã duyệt, trả tên, link, nơi, tháng. Không đọc trang, không gọi AI | Không trực tiếp, `api` đưa vào | Không | Chỉ tên và link |
+| `runs` | Chạy từng bước trong luồng riêng, dừng, báo bị ngắt | Không | Không, chỉ tên bước và thời gian | Không |
 | `llm` | Cổng duy nhất, giữ key | Hãng đã cấu hình, hoặc qua tiến trình `claude` | Theo bảng nhãn dưới | Không lưu |
 | `collect` | Tìm và tải trang, đọc bảng model, trong tiến trình riêng | Chỉ qua `net` | Chỉ câu tìm đã duyệt | Có |
 | `net` | Luật kết nối: HTTPS, IP công khai, giới hạn thời gian và kích thước | Có | Không | Không đọc |
@@ -40,17 +42,17 @@ web -> api -> capture, plan                     quy tắc, không mạng, không
 
 Không phần nào có đủ ba khả năng: đọc dữ liệu riêng tư, đọc nội dung lạ, gửi ra Internet.
 
-- `api/research.py` không import được `tasks`, `store` phần việc, hay `assist`. `assist` không import được `llm`, `net`, `collect`. import-linter giữ các luật này, mỗi luật có một test cố ý vi phạm.
+- `api/research.py` không import được `tasks`, `store` phần việc, hay `assist`. `assist` không import được `llm`, `net`, `collect`. import-linter giữ các luật này, mỗi luật có một test cố ý vi phạm. Các phần này được nối ở `api/assistant.py`, và phần nối cũng không import được thư viện chạy chương trình.
 - Bước ghép tin thấy tên việc cùng tiêu đề và đoạn trích đã làm sạch. Nó cũng không có công cụ, chỉ trả mã bài và một câu; mã lạ bị bỏ. Nó không tạo hay sửa việc.
 - `collect` tự lấy tin như bản cũ, trong tiến trình riêng, không thấy việc.
-- Bước soạn hướng thấy cả vấn đề riêng và bản tóm tắt web, nên nó **không có công cụ và không tự mở mạng**. Kết quả chỉ là đề xuất bằng chữ. Link lấy từ CSDL, không lấy từ chữ model viết.
+- Bước soạn hướng **không có công cụ, không tự mở mạng, và không thấy trang web nào**. Trang tìm được hiện riêng, không quay lại Claude. Kết quả chỉ là đề xuất bằng chữ. Link không bao giờ lấy từ chữ model viết.
 
 ## Nhãn dữ liệu
 | Nhãn | Ví dụ | Model trên máy | Model trên mạng |
 |---|---|---|---|
 | PUBLIC | Trang web, bảng model | Được | Được |
 | TOPIC | Câu tìm kiếm đã duyệt | Được | Hãng và model đã duyệt |
-| PRIVATE | Việc, ghi chú, lịch, tên người | Được, khi cổng **vừa xác nhận** model chạy trên máy | Chỉ với `Consent` |
+| PRIVATE | Việc, ghi chú, lịch, tên người | Chưa mở: chưa việc nào cần | Chỉ Claude Code, chỉ với `Consent` |
 
 - **Trên máy** nghĩa là Ollama ở 127.0.0.1 và Ollama trả lời rằng model không chạy ở nơi khác. LM Studio và địa chỉ tuỳ chỉnh chưa xác nhận được, nên được coi là trên mạng.
 - **`Consent`** gắn với mã băm của đúng nội dung, hãng, địa chỉ, model, và dùng một lần. Đổi một chữ là phải duyệt lại. Không có model dự phòng cho PRIVATE.
@@ -58,18 +60,18 @@ Không phần nào có đủ ba khả năng: đọc dữ liệu riêng tư, đ�
 - Mỗi lần gửi được ghi vào `sends`.
 
 ## Cổng LLM: phần thêm
-- **Claude Code:** gọi `claude -p` với lời hệ thống riêng, không công cụ, không MCP, không đọc cấu hình, không lưu phiên, trong thư mục trống. Nội dung đưa qua stdin, không nằm trong tham số lệnh. Bỏ API key khỏi môi trường. Không đọc file đăng nhập.
-- Kết quả là mỗi dòng một mục, nên dừng giữa chừng vẫn giữ được mục đã xong. Dừng bằng SIGINT, không thoát thì SIGTERM.
+- **Claude Code:** gọi `claude -p` với lời hệ thống riêng, không công cụ, không MCP, không đọc cấu hình, không lưu phiên, trong thư mục trống. Nội dung đưa qua stdin, không nằm trong tham số lệnh. API key trong môi trường chỉ được chuyển khi người dùng chọn trả bằng key. Không đọc file đăng nhập.
+- Kết quả là mỗi dòng một mục, nên dừng giữa chừng vẫn giữ được mục đã xong. Dừng bằng SIGINT, không thoát thì SIGTERM rồi SIGKILL cả nhóm tiến trình.
 - Không có model dự phòng và không tự gọi lại. Hạn mức tháng tính bằng token.
-- Trả chữ dần, huỷ bằng cách đóng kết nối, vai hệ thống, ép khuôn JSON.
-- Ollama gọi qua `/api/chat` để đặt độ dài ngữ cảnh. Nội dung dài hơn thì từ chối và nói rõ, không cắt lặng lẽ.
+- Giữ chỗ token trước khi gọi. Bị dừng thì ghi số ước tính, vì Claude Code báo 0.
 - Tiền: lời gọi bị dừng tính theo mức cao nhất đã giữ chỗ, trừ khi hãng báo số thật. Khi mở app, dọn các khoản giữ chỗ còn treo.
 
 ## Lượt chạy
 - Một lượt là danh sách bước cố định do code khai báo. Model không tự chọn công cụ.
-- Mỗi bước có mã băm đầu vào. Chạy tiếp thì bước có mã không đổi dùng lại kết quả.
-- Sự kiện có số thứ tự, trình duyệt nối lại từ số cuối đã thấy. `EventSource` không gửi được token phiên nên dùng `fetch`.
-- Trạng thái: đang chạy, đang hỏi, đã dừng, lỗi, xong, bị ngắt.
+- Mỗi lượt có mã băm của ghi chú và yêu cầu. Mã không đổi thì chạy tiếp từ câu chưa xong, đổi thì gửi lại từ đầu.
+- Câu trả lời được đọc và kiểm từng dòng ngay khi tới. Dòng không đạt thì bỏ và đếm.
+- Trạng thái: đang chạy, đã dừng, lỗi, xong, bị ngắt.
+- Người dùng nhận hay bỏ một đề xuất là một hành động hoàn tác được, lưu ở bảng `decisions`.
 - Lịch sử nằm trong CSDL riêng tư, không có key, xoá được. Nhật ký chung không chứa nội dung.
 
 ## Ô nhập
@@ -141,4 +143,4 @@ Thứ tự: kiểm tra đầu vào, kiểm tra nhãn, chạy trong giới hạn,
 - Orca CLI có gọi được từ tiến trình backend, và có báo khi agent làm xong không. Không thì theo dõi bằng PR trên GitHub.
 - Bộ gõ tiếng Việt thật (EVKey, OpenKey, Unikey) với ô nhập. Mới thử bằng giả lập.
 - Model trên máy nào viết lại tiếng Việt mà không rơi ý.
-- Lời gọi `claude -p` bị dừng giữa chừng có bị tính vào hạn mức gói không. Đã thử một lần: tiến trình thoát sau 0,8 giây, giữ được mục đã xong, nhưng Claude Code báo 0 token.
+- Lời gọi `claude -p` bị dừng giữa chừng có bị tính vào hạn mức gói không. Claude Code báo 0 token, nên app ghi số ước tính.

@@ -58,6 +58,10 @@ export const work = {
   brief: (id: number, body: Schemas["BriefWish"]) =>
     settle(client.POST("/api/tasks/{task_id}/brief", { ...task(id), body })),
 
+  attach: (id: number, body: { link: string } & Partial<Schemas["NewLink"]>) =>
+    settle(client.POST("/api/tasks/{task_id}/links", { ...task(id), body: body as Schemas["NewLink"] })),
+  detach: (link_id: number) => settle(client.DELETE("/api/links/{link_id}", { params: { path: { link_id } } })),
+
   propose: (tasks: number[]) => settle(client.POST("/api/blocks/propose", { body: { tasks } })),
   accept: (blocks: number[]) => settle(client.POST("/api/blocks/accept", { body: { blocks } })),
   drop: (blocks: number[]) => settle(client.POST("/api/blocks/drop", { body: { blocks } })),

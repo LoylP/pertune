@@ -18,6 +18,7 @@
     {"id": "fireworks", "name": "Fireworks AI", "base_url": "https://api.fireworks.ai/inference/v1", "key_url": "https://app.fireworks.ai/settings/users/api-keys", "prices": "fireworks-ai"},
     {"id": "cerebras", "name": "Cerebras", "base_url": "https://api.cerebras.ai/v1", "key_url": "https://cloud.cerebras.ai", "prices": "cerebras"},
     {"id": "nvidia", "name": "NVIDIA", "base_url": "https://integrate.api.nvidia.com/v1", "key_url": "https://build.nvidia.com/settings/api-keys", "prices": "nvidia", "confirms_key": false},
-    {"id": "cohere", "name": "Cohere", "base_url": "https://api.cohere.ai/compatibility/v1", "key_url": "https://dashboard.cohere.com/api-keys", "prices": "cohere"}
+    {"id": "cohere", "name": "Cohere", "base_url": "https://api.cohere.ai/compatibility/v1", "key_url": "https://dashboard.cohere.com/api-keys", "prices": "cohere"},
+    {"id": "claude-code", "name": "Claude Code", "base_url": "https://api.anthropic.com", "kind": "claude-code", "key": "none", "models": [["sonnet", "Sonnet"], ["haiku", "Haiku"], ["opus", "Opus"]]}
   ]
 }

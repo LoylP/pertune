@@ -148,7 +148,9 @@ def create_schedule_routes(desk: Desk) -> APIRouter:  # noqa: C901
             today=found.today,
             minute=found.minute,
             spaces=[SpaceView(**vars(space)) for space in found.spaces],
-            tasks=task_views([t for t in found.tasks if t.parent_id is None], below),
+            tasks=task_views(
+                [t for t in found.tasks if t.parent_id is None], below, desk.store.links()
+            ),
             blocks=[
                 BlockView.model_validate(
                     vars(block)

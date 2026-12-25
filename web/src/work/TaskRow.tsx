@@ -1,4 +1,5 @@
 import { type Block, type Task, type Work, work } from "../api/work";
+import { Tip } from "../claude/NewsHelp";
 import { Icon } from "../icons";
 import { t } from "../language";
 import { nextBlock, useWork } from "./state";
@@ -121,6 +122,7 @@ export function TaskRow({ task, block, dated }: Props) {
                   : t("{0} việc con", subtasks.length)}
               </span>
             )}
+            <Tip task={task.id} />
           </div>
         )}
       </div>

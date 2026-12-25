@@ -1,4 +1,13 @@
+from dataclasses import dataclass
 from enum import StrEnum
+
+
+@dataclass(frozen=True)
+class Usage:
+    cost: int
+    estimated: bool
+    input_tokens: int | None = None
+    output_tokens: int | None = None
 
 
 class Reason(StrEnum):
@@ -14,6 +23,9 @@ class Reason(StrEnum):
     KEY_MISSING = "key-missing"
     KEY_STORE_UNAVAILABLE = "key-store-unavailable"
     ADDRESS_REFUSED = "address-refused"
+    # Private data that the user did not approve, or not this way
+    NOT_APPROVED = "not-approved"
+    TOKEN_LIMIT = "token-limit"  # noqa: S105
     # Failed at the provider
     BAD_KEY = "bad-key"
     NO_CREDIT = "no-credit"
@@ -24,11 +36,21 @@ class Reason(StrEnum):
     PROVIDER_ERROR = "provider-error"
     BAD_ANSWER = "bad-answer"
     ANSWER_CUT = "answer-cut"
+    # Claude Code on this machine
+    CLAUDE_MISSING = "claude-missing"
+    CLAUDE_SIGNED_OUT = "claude-signed-out"
+    CLAUDE_PLAN_LIMIT = "claude-plan-limit"
+    CLAUDE_ODD = "claude-odd"
+    # The user pressed stop
+    STOPPED = "stopped"
 
 
 class LlmError(Exception):
-    def __init__(self, reason: Reason, *, may_have_cost: bool = False) -> None:
+    def __init__(
+        self, reason: Reason, *, may_have_cost: bool = False, usage: Usage | None = None
+    ) -> None:
         super().__init__(reason.value)
         self.reason = reason
         # True when the provider may have charged for the call anyway.
         self.may_have_cost = may_have_cost
+        self.usage = usage

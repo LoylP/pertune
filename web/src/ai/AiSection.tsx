@@ -69,7 +69,7 @@ function Allow({ settings, update }: Props) {
     <Panel
       id="ai"
       title={t("Dùng AI")}
-      note={t("Dữ liệu riêng tư của bạn không bao giờ được gửi cho AI, kể cả AI chạy trên máy này.")}
+      note={t("Việc và ghi chú của bạn không bao giờ tới các hãng ở trang này. Chỉ Claude Code nhận, khi bạn xem trước rồi bấm gửi.")}
     >
       <Switch
         label={t("Cho phép Pertune gọi AI")}
@@ -80,7 +80,7 @@ function Allow({ settings, update }: Props) {
           void run(() => ai.change({ enabled }), update);
         }}
       />
-      <p className="mt-2 text-sm text-muted">{t("Chỉ dùng cho cách làm bạn bấm tìm trong Bản tin, và nút Thử model. Ghi nhanh, việc, lịch và bản tin không dùng AI.")}</p>
+      <p className="mt-2 text-sm text-muted">{t("Tắt ở đây thì Claude Code cũng ngừng. Model ở trang này chỉ dùng cho cách làm bạn bấm tìm trong Bản tin, và nút Thử model.")}</p>
       {problem && <Problem>{explain(problem)}</Problem>}
     </Panel>
   );

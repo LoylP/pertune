@@ -4,6 +4,8 @@ import { fetchStatus, type Status } from "./api/client";
 import { MeetingDialog, NewMeeting } from "./calendar/MeetingDialog";
 import { TimeDialog } from "./calendar/TimeDialog";
 import { WeekPage } from "./calendar/WeekPage";
+import { MatchDialog } from "./claude/NewsHelp";
+import { AssistProvider } from "./claude/state";
 import { Frame } from "./Frame";
 import { language, t } from "./language";
 import { NewsPage } from "./news/NewsPage";
@@ -53,7 +55,9 @@ export function App() {
   if (status === null) return <Disconnected retry={() => void check()} />;
   return (
     <WorkProvider online={online}>
-      <Pages address={address} version={status.version} />
+      <AssistProvider>
+        <Pages address={address} version={status.version} />
+      </AssistProvider>
     </WorkProvider>
   );
 }
@@ -103,7 +107,8 @@ function Pages({ address, version }: { address: string; version: string }) {
         {page === "#/settings" && <Settings address={address} version={version} />}
       </Frame>
       {!open && !capture.on && <Toast />}
-      {open?.kind === "task" && <TaskDialog key={open.id} id={open.id} close={close} />}
+      {open?.kind === "task" && <TaskDialog key={open.id} id={open.id} ways={open.ways} close={close} />}
+      {open?.kind === "match" && <MatchDialog key={open.id} id={open.id} close={close} />}
       {open?.kind === "block" && <TimeDialog key={open.id} block={open.id} close={close} />}
       {open?.kind === "place" && <TimeDialog key={open.task} task={open.task} close={close} />}
       {open?.kind === "meeting" && <MeetingDialog key={open.id} id={open.id} day={open.day} close={close} />}

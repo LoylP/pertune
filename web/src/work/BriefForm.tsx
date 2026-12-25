@@ -42,7 +42,7 @@ export function BriefForm({ task }: { task: Task }) {
       <form className="form !mt-3" onSubmit={(event) => void write(event)} onChange={() => setText(undefined)}>
         <label className="full">
           {t("Bạn muốn có gì")}
-          <textarea className="field" name="want" rows={2} maxLength={2000} required defaultValue={task.link ? "" : task.title} />
+          <textarea className="field" name="want" rows={2} maxLength={2000} required defaultValue={task.link || task.link_title ? "" : task.title} />
         </label>
         <label className="full">
           {t("Vì sao bạn cần")}

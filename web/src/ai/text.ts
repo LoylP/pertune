@@ -8,6 +8,9 @@ export const PURPOSE_NAMES: Record<Call["purpose"], Words> = {
   stories: "Gom câu chuyện",
   grade: "Chấm model",
   fields: "Tìm hiểu lĩnh vực",
+  split: "Tách ghi chú",
+  news: "Đọc bản tin",
+  solve: "Tìm hướng giải quyết",
 };
 
 export function monthName(month: string): string {
@@ -40,6 +43,13 @@ const PROBLEMS: Record<string, Words> = {
   "job-needs-model": "Hãy chọn model cho việc này trước.",
   "already-grading": "Đang chấm một model khác. Chờ xong hoặc bấm Dừng.",
   "answer-rejected": "Model trả lời không dùng được. Hãy thử model khác.",
+  "not-approved": "Nội dung đã thay đổi từ lúc bạn xem. Xem lại rồi gửi.",
+  "token-limit": "Đã tới hạn mức token của tháng cho Claude Code. Đổi hạn mức trong Settings.",
+  "claude-missing": "Không tìm thấy Claude Code trên máy này.",
+  "claude-signed-out": "Claude Code chưa đăng nhập.",
+  "claude-plan-limit": "Claude Code báo gói của bạn đã hết lượt. Chờ tới lúc có lượt mới rồi thử lại.",
+  "claude-odd": "Claude Code trả lời không đúng dạng Pertune hiểu. Có thể phiên bản này quá cũ hoặc quá mới.",
+  stopped: "Đã dừng.",
   "provider-missing": "Hãng này đã bị xoá. Hãy tải lại trang.",
   "invalid-input": "Nội dung vừa nhập không hợp lệ. Kiểm tra lại, ví dụ key có dấu cách thừa.",
   offline: "Không gọi được Pertune trên máy bạn.",

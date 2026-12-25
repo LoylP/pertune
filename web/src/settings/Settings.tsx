@@ -10,6 +10,7 @@ import { Rankings } from "../news/Rankings";
 import { SourcesPage } from "../news/Sources";
 import { NoSession } from "../NoSession";
 import { Chip, Link, Panel, Problem } from "../ui";
+import { AssistSection } from "./AssistSection";
 import { ClaudeSection } from "./ClaudeSection";
 import { DataSection } from "./DataSection";
 import { HoursSection } from "./HoursSection";
@@ -21,6 +22,7 @@ const PARTS: { id: string; name: Words; also?: string[] }[] = [
   { id: "hours", name: "Giờ làm việc" },
   { id: "spaces", name: "Không gian" },
   { id: "news", name: "Bản tin" },
+  { id: "claude-code", name: "Claude Code" },
   { id: "ai", name: "AI", also: ["add", "provider"] },
   { id: "usage", name: "Mức dùng AI" },
   { id: "models", name: "Model mạnh" },
@@ -70,6 +72,7 @@ export function Settings({ address, version }: { address: string; version: strin
               {part?.id === "hours" && <HoursSection />}
               {part?.id === "spaces" && <SpacesSection />}
               {part?.id === "news" && <NewsPart address={address} />}
+              {part?.id === "claude-code" && <AssistSection />}
               {part?.id === "ai" && <AiSection address={address} lost={lost} />}
               {part?.id === "usage" && <Usage />}
               {part?.id === "models" && <Rankings address={address} />}

@@ -14,7 +14,7 @@ from pertune.api.app import create_app, protect
 from pertune.api.pipelines import Pipelines
 from pertune.api.session import Session
 from pertune.collect import Collector
-from pertune.llm import KeyStore, system_backend
+from pertune.llm import ClaudeCode, KeyStore, system_backend
 from pertune.store import Database, StoreError, default_data_dir, only_user
 
 HOST = "127.0.0.1"
@@ -93,7 +93,8 @@ def run() -> None:
             print("Hôm nay chưa sao lưu được dữ liệu. Kiểm tra dung lượng ổ đĩa.", flush=True)
         session = Session()
         pipelines = Pipelines(database, Collector())
-        app = create_app(database, KeyStore(system_backend()), session, WEB_DIR, pipelines)
+        keys = KeyStore(system_backend())
+        app = create_app(database, keys, session, WEB_DIR, pipelines, ClaudeCode())
         config = uvicorn.Config(
             protect(app, session, port),
             host=HOST,
@@ -108,6 +109,8 @@ def run() -> None:
         try:
             Server(config, session.code).run(sockets=[listener])
         finally:
+            # Claude Code first: it must not outlive Pertune.
+            app.state.close()
             pipelines.stop()
 
 

@@ -6,7 +6,9 @@ from dataclasses import dataclass
 
 NOTE_LENGTH = 140
 # "v.v." and one-letter shortenings do not end a sentence.
-END = re.compile(r"(?<!\bv\.v)(?<!\b\w)[.!?…]+(?=\s)|\n+")
+END = re.compile(r"(?<!\bv\.v)(?<!\b[^\W\d_])[.!?…]+(?=\s)|\n+")
+# The number in front of a line of a list.
+NUMBERED = re.compile(r"\s*\d{1,2}\.\s*")
 BULLET = re.compile(r"(?:[-*•–+]|\d{1,2}[.)])\s+")
 
 
@@ -36,6 +38,8 @@ def sentences(text: str) -> list[Sentence]:
     start = 0
     for stop in [*(match.end() for match in END.finditer(text)), len(text)]:
         piece = text[start:stop]
+        if NUMBERED.fullmatch(piece) and "\n" not in piece.lstrip():
+            continue
         bullet = BULLET.match(piece.lstrip())
         left = start + len(piece) - len(piece.lstrip()) + (bullet.end() if bullet else 0)
         right = start + len(piece.rstrip())

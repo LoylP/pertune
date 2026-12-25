@@ -124,6 +124,7 @@ export function ProviderPage({ providerId, ...props }: Props & { providerId: str
 }
 
 const DATA_RULES: Record<Provider["kind"], Words> = {
+  "claude-code": "Chỉ nhận đúng phần bạn đã xem rồi bấm gửi.",
   gemini: "Chỉ nhận nội dung công khai, và lĩnh vực bạn đã duyệt gửi cho đúng hãng này.",
   openrouter:
     "Nhận nội dung công khai và chủ đề bạn đã duyệt. Với chủ đề, Pertune yêu cầu không lưu dữ liệu.",

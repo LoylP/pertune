@@ -1,6 +1,9 @@
 import { useEffect, useRef, useState } from "react";
 
+import { assist } from "../api/assist";
 import { type Note, work } from "../api/work";
+import { NoteSide, type Point } from "../claude/NoteHelp";
+import { useHelp } from "../claude/state";
 import { Gear } from "../Frame";
 import { Icon } from "../icons";
 import { t } from "../language";
@@ -76,6 +79,7 @@ function OneNote({ id, start }: { id: number; start: number | undefined }) {
   const [problem, setProblem] = useState<string>();
   const [lit, setLit] = useState(start);
   const shown = useRef<HTMLSpanElement>(null);
+  const { data: help, problem: helpProblem, reload } = useHelp(() => assist.note(id), `split/${id}`);
 
   useEffect(() => {
     void work.note(id).then((result) => {
@@ -101,6 +105,11 @@ function OneNote({ id, start }: { id: number; start: number | undefined }) {
   // Counted in whole characters, as the backend does. An emoji is two in JavaScript.
   const letters = [...note.text];
   const part = (from: number, to?: number) => letters.slice(from, to).join("");
+  const point: Point = (at) => ({
+    onMouseEnter: () => setLit(at),
+    onFocus: () => setLit(at),
+    onMouseLeave: () => setLit(undefined),
+  });
   const mine = new Set(note.sentences.map(({ task }) => task));
   const waiting = proposals(view).filter((block) => mine.has(block.task_id));
   const tasks = new Set(waiting.map((block) => block.task_id)).size;
@@ -131,33 +140,19 @@ function OneNote({ id, start }: { id: number; start: number | undefined }) {
           {t("Xoá ghi chú")}
         </button>
       </section>
-      <section className="pro" aria-label={t("Chọn câu nào là việc")}>
-        <div className="gh">
-          <h2>{t("Câu nào là việc?")}</h2>
-        </div>
-        <ul>
-          {note.sentences.map((sentence) => {
-            const { start: at } = sentence;
-            const point = { onMouseEnter: () => setLit(at), onFocus: () => setLit(at), onMouseLeave: () => setLit(undefined) };
-            if (sentence.task !== null) return <Made key={at} task={sentence.task} point={point} />;
-            return (
-              <li key={at} className="card" {...point}>
-                <div className="in">
-                  <span className="wrap-anywhere">{part(at, sentence.end)}</span>
-                  <button
-                    type="button"
-                    className="btn s"
-                    aria-label={t("Thành việc: {0}", part(at, sentence.end))}
-                    disabled={!online}
-                    onClick={() => void act(work.fromSentence(id, at), () => ({ text: t("Đã tạo việc") }))}
-                  >
-                    {t("Thành việc")}
-                  </button>
-                </div>
-              </li>
-            );
-          })}
-        </ul>
+      <section className="pro" aria-label={t("Việc từ ghi chú này")}>
+        {help ? (
+          <NoteSide
+            note={note}
+            help={help}
+            reload={reload}
+            part={part}
+            point={point}
+            made={(task, at) => <Made task={task} point={point(at)} />}
+          />
+        ) : (
+          <p className="soft">{helpProblem ? explainWork(helpProblem) : t("Đang tải…")}</p>
+        )}
         {tasks > 0 && (
           <div className="foot bar">
             <p>{t("Có giờ cho {0} việc", tasks)}</p>
@@ -186,10 +181,8 @@ const Back = () => (
   </a>
 );
 
-type Point = { onMouseEnter: () => void; onFocus: () => void; onMouseLeave: () => void };
-
 /** A sentence that is a task already. */
-function Made({ task: id, point }: { task: number; point: Point }) {
+function Made({ task: id, point }: { task: number; point: ReturnType<Point> }) {
   const { view, setOpen } = useWork();
   const task = taskOf(view, id);
   const block = view?.blocks.find((one) => one.task_id === id);

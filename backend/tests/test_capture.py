@@ -162,6 +162,11 @@ def test_sentences_point_into_the_note() -> None:
     assert all(note[one.start : one.end] == one.text for one in found)
 
 
+def test_a_sentence_may_end_with_a_number() -> None:
+    found = sentences("Xong trước thứ 5. Đã chốt.\n 1. Một\n12. Mười hai")
+    assert [one.text for one in found] == ["Xong trước thứ 5.", "Đã chốt.", "Một", "Mười hai"]
+
+
 def test_search_text_has_no_accents() -> None:
     assert plain("Kiểm kê kệ Đ") == "kiem ke ke d"
 

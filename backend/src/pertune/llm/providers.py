@@ -1,6 +1,7 @@
 """Provider kinds, prices, and which data each destination may receive."""
 
 import json
+from collections.abc import Sequence
 from dataclasses import dataclass
 from enum import StrEnum
 from pathlib import Path
@@ -18,6 +19,8 @@ class ProviderKind(StrEnum):
     OPENROUTER = "openrouter"
     OLLAMA = "ollama"
     CUSTOM = "custom"
+    # The program the user installed and signed in to. What it gets goes to Anthropic.
+    CLAUDE_CODE = "claude-code"
 
 
 @dataclass(frozen=True)
@@ -38,6 +41,8 @@ class CatalogEntry:
     max_tokens_field: str = "max_tokens"
     # Its name in the public price list.
     prices: str | None = None
+    # [what the provider calls it, name], for a provider that has no list to ask for.
+    models: Sequence[tuple[str, str]] = ()
 
     @property
     def address_can_change(self) -> bool:
@@ -102,6 +107,9 @@ class Model:
 
 
 def may_receive(label: Label, kind: ProviderKind, *, on_this_machine: bool) -> bool:
+    if kind is ProviderKind.CLAUDE_CODE:
+        # Only what the user approved each time, which is checked in another place.
+        return False
     match label:
         case Label.PUBLIC:
             return True
