@@ -22,7 +22,6 @@ export const fields = {
   add: (body: Approved) => settle(client.POST("/api/fields", { body })),
   renew: (id: string, body: Approved | null = null) =>
     settle(client.POST("/api/fields/{field_id}/renew", { ...one(id), body })),
-  auto: (id: string, auto: boolean) => settle(client.PATCH("/api/fields/{field_id}", { ...one(id), body: { auto } })),
   remove: (id: string) => settle(client.DELETE("/api/fields/{field_id}", one(id))),
   show: (id: string) => settle(client.POST("/api/fields/{field_id}/show", one(id))),
   news: (id: string) => settle(client.GET("/api/fields/{field_id}/news", one(id))),
@@ -33,5 +32,4 @@ export const fields = {
         body: { on },
       }),
     ),
-  put: (file: { [key: string]: unknown }) => settle(client.POST("/api/fields/import", { body: file })),
 };

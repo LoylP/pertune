@@ -2,7 +2,7 @@ import { type ReactNode, useState } from "react";
 
 import type { CatalogEntry, Provider } from "../api/ai";
 import { t } from "../language";
-import { Field, Link, SHEET } from "../ui";
+import { Field, PART } from "../ui";
 import type { Props } from "./AiSection";
 import { matches, shortReason } from "./text";
 
@@ -48,8 +48,8 @@ export function Providers({ settings, state }: Props) {
 
   return (
     <>
-      <section aria-labelledby="local" className={SHEET}>
-        <h2 id="local" className="text-xl font-bold tracking-[-0.02em]">
+      <section aria-labelledby="local" className={PART}>
+        <h2 id="local" className="text-lg">
           {t("Chạy trên máy bạn")}
         </h2>
         <p className="mt-1 text-sm text-muted">{t("Miễn phí, nội dung không rời máy. Cần máy đủ mạnh, và chậm hơn.")}</p>
@@ -64,8 +64,8 @@ export function Providers({ settings, state }: Props) {
           </Choice>
         </ul>
       </section>
-      <section aria-labelledby="providers" className={`mt-3.5 ${SHEET}`}>
-        <h2 id="providers" className="text-xl font-bold tracking-[-0.02em]">
+      <section aria-labelledby="providers" className={PART}>
+        <h2 id="providers" className="text-lg">
           {t("Dùng API key")}
         </h2>
         <p className="mt-1 text-sm text-muted">
@@ -89,16 +89,12 @@ export function Providers({ settings, state }: Props) {
             <button
               type="button"
               onClick={() => setAll(true)}
-              className="cursor-pointer py-2.5 text-sm font-medium underline underline-offset-4"
+              className="quiet"
             >
               {t("Xem cả {0} hãng", keyed.length)}
             </button>
           )}
         </div>
-        <p className="mt-4 text-sm text-muted">
-          {t("Có gói Claude, ChatGPT hoặc Gemini mà không muốn mua API?")}{" "}
-          <Link href="#/settings/chat">{t("Dùng Pertune trong khung chat AI")}</Link>
-        </p>
       </section>
     </>
   );
@@ -111,10 +107,10 @@ function Choice(props: { href: string; name: string; on?: boolean; children: Rea
     <li>
       <a
         href={props.href}
-        className={`flex h-full flex-col rounded-xl bg-soft px-4 py-3 transition-colors hover:bg-rule motion-reduce:transition-none ${props.on ? "outline-2 -outline-offset-2 outline-good" : ""}`}
+        className={`flex h-full flex-col rounded-xl bg-soft px-4 py-3 transition-colors hover:bg-rule motion-reduce:transition-none ${props.on ? "outline-2 -outline-offset-2 outline-pine" : ""}`}
       >
         <strong className="font-bold">{props.name}</strong>
-        <span className={`mt-0.5 text-[0.8125rem] ${props.on ? "font-semibold text-good" : "text-muted"}`}>
+        <span className={`mt-0.5 text-[0.8125rem] ${props.on ? "font-semibold text-pine" : "text-muted"}`}>
           {props.children}
         </span>
       </a>

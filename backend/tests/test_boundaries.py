@@ -20,7 +20,7 @@ CONTRACTS: list[dict[str, Any]] = tomllib.loads((BACKEND / "pyproject.toml").rea
 ]["contracts"]
 
 # Third-party packages that modules holding private data may use.
-PRIVATE_MODULES = ("store", "learn", "tasks", "cards.rank")
+PRIVATE_MODULES = ("store", "learn", "tasks", "capture", "plan", "cards.rank")
 PRIVATE_ALLOWED_PACKAGES = {"pydantic"}
 
 # (contract that must break, {module: line added to it})
@@ -36,12 +36,14 @@ VIOLATIONS: list[tuple[str, dict[str, str]]] = [
         "network-has-no-private-data",
         {"llm": "import pertune.cards", "cards": "import pertune.store"},
     ),
+    ("rules-are-pure", {"plan": "import pertune.store"}),
+    ("rules-are-pure", {"capture": "import httpx"}),
+    ("rules-are-pure", {"plan": "import subprocess"}),
+    ("news-knows-no-tasks", {"api/pipelines": "from pertune.store.tasks import TaskStore"}),
+    ("news-knows-no-tasks", {"api/news": "import pertune.api.tasks"}),
+    ("private-data-has-no-network", {"tasks": "import pertune.llm"}),
     ("ranking-has-no-llm", {"cards/rank": "import pertune.llm"}),
-    ("writing-has-no-private-data", {"cards/write": "import pertune.learn"}),
     ("mcp-stands-alone", {"mcp": "import pertune.store"}),
-    ("ai-jobs-know-no-user", {"api/writing": "from pertune.store.cards import CardStore"}),
-    ("ai-jobs-know-no-user", {"api/writing": "from pertune.cards.rank import Profile"}),
-    ("ai-jobs-know-no-user", {"api/writing": "from pertune.store.fields import FieldStore"}),
     ("fields-have-no-network-and-no-store", {"fields": "import pertune.llm"}),
     ("fields-have-no-network-and-no-store", {"fields": "import pertune.store"}),
     ("fields-have-no-network-and-no-store", {"fields": "import httpx"}),

@@ -1,47 +1,41 @@
-import { type FormEvent, useEffect, useState } from "react";
+import { type FormEvent, useState } from "react";
 
 import { cards, type Profile } from "../api/cards";
+import { t } from "../language";
 import { explain } from "../news/text";
-import { Area, Button, Link, Problem, Section, SHEET } from "../ui";
+import { Area, Button, Panel, Problem } from "../ui";
 import { useAction } from "../useAction";
+import { useOnce } from "../useOnce";
 import { AboutFields } from "./AboutFields";
 import { NeedFields } from "./NeedFields";
-import { explainCard, splitWords } from "./text";
-import { t } from "../language";
+import { splitWords } from "./text";
 
-function useProfile() {
-  // undefined: still asking. null: the user has not introduced themselves.
-  const [profile, setProfile] = useState<Profile | null>();
-  const [problem, setProblem] = useState<string>();
-  useEffect(() => {
-    void cards.profile().then((result) => {
-      setProblem(result.problem);
-      if (result.data) setProfile(result.data.profile);
-    });
-  }, []);
-  return { profile, setProfile, problem };
-}
+const NOBODY: Profile = { needs: [], unwanted: null, role: "", goals: "", tools: "", words: [], picked: [] };
 
-export function ProfilePage() {
-  const { profile, setProfile, problem } = useProfile();
+/** What to look for in the news. All of it is optional. */
+export function ProfilePart() {
+  const { data, setData, problem } = useOnce(cards.profile);
+  const known = data?.profile ?? null;
   return (
     <>
       {problem && <Problem>{explain(problem)}</Problem>}
-      {profile === null && (
-        <p>{t("Chưa có gì.")}{" "}<Link href="#/welcome">{t("Bắt đầu làm quen")}</Link>
-        </p>
-      )}
-      {profile && (
+      {data && (
         <>
-          <Edit profile={profile} />
-          <Forget done={() => setProfile(null)} />
+          <Panel
+            id="interests"
+            title={t("Ưu tiên tin nào")}
+            note={t("Không bắt buộc. Không chọn gì thì Pertune lấy tin mới nhất và tin nhiều nguồn cùng đưa.")}
+          >
+            <Edit key={known ? "known" : "new"} profile={known ?? NOBODY} saved={setData} />
+          </Panel>
+          {known && <Forget done={() => setData({ profile: null })} />}
         </>
       )}
     </>
   );
 }
 
-function Edit({ profile }: { profile: Profile }) {
+function Edit({ profile, saved: update }: { profile: Profile; saved: (known: { profile: Profile | null }) => void }) {
   const { busy, problem, run } = useAction();
   const [draft, setDraft] = useState(profile);
   const [words, setWords] = useState((profile.words ?? []).join(", "));
@@ -57,12 +51,15 @@ function Edit({ profile }: { profile: Profile }) {
     event.preventDefault();
     void run(
       () => cards.saveProfile({ ...draft, words: splitWords(words) }),
-      () => setSaved(true),
+      (known) => {
+        setSaved(true);
+        update(known);
+      },
     );
   }
 
   return (
-    <form onSubmit={save} className={SHEET}>
+    <form onSubmit={save}>
       <NeedFields
         needs={draft.needs}
         unwanted={draft.unwanted ?? null}
@@ -81,12 +78,16 @@ function Edit({ profile }: { profile: Profile }) {
         />
       </div>
       <div className="mt-4 flex flex-wrap items-center gap-3">
-        <Button type="submit" disabled={busy || draft.needs.length === 0}>{t("Lưu")}</Button>
-        <span role="status" className="text-base">
-          {saved && t("Đã lưu. Tin từ ngày mai sẽ theo lựa chọn mới.")}
+        <Button type="submit" disabled={busy || draft.needs.length === 0}>
+          {t("Lưu")}
+        </Button>
+        <span role="status" className="text-sm">
+          {saved
+            ? t("Đã lưu. Tin từ ngày mai sẽ theo lựa chọn mới.")
+            : draft.needs.length === 0 && t("Chọn ít nhất một điều bạn cần ở trên để lưu.")}
         </span>
       </div>
-      {problem && <Problem>{explainCard(problem) ?? explain(problem)}</Problem>}
+      {problem && <Problem>{explain(problem)}</Problem>}
     </form>
   );
 }
@@ -95,19 +96,24 @@ function Forget({ done }: { done: () => void }) {
   const { busy, problem, run } = useAction();
   const [sure, setSure] = useState(false);
   return (
-    <Section id="forget" title={t("Dữ liệu về bạn")}>
-      <p className="mt-2 text-base">{t("Ngoài các ô trên, Pertune ghi lại trên máy này: tin nào đã hiện, và tin nào bạn đã mở, bỏ qua, theo dõi hoặc giao việc. Không có gì trong số này được gửi đi.")}</p>
-      <div className="mt-3 flex flex-wrap items-center gap-3">
-        {!sure && <Button onClick={() => setSure(true)}>{t("Xoá hết")}</Button>}
-        {sure && (
-          <>
-            <p className="w-full text-base">{t("Sở thích, tin các ngày trước và tin đang theo dõi sẽ mất. Bản sao lưu cũ trong thư mục dữ liệu vẫn còn.")}</p>
-            <Button disabled={busy} onClick={() => void run(() => cards.forget(), done)}>{t("Xoá, không lấy lại được")}</Button>
-            <Button onClick={() => setSure(false)}>{t("Giữ lại")}</Button>
-          </>
-        )}
-      </div>
+    <Panel
+      id="forget"
+      title={t("Dữ liệu đọc tin")}
+      note={t("Gồm các lựa chọn trên, tin đã hiện, và tin bạn đã mở, bỏ qua hoặc theo dõi. Nằm trên máy này, không được gửi đi.")}
+    >
+      {!sure && <Button onClick={() => setSure(true)}>{t("Xoá hết")}</Button>}
+      {sure && (
+        <div className="flex flex-wrap items-center gap-3">
+          <p className="w-full">
+            {t("Sở thích, tin các ngày trước và tin đang theo dõi sẽ mất. Việc và ghi chú không bị ảnh hưởng. Bản sao lưu cũ vẫn còn.")}
+          </p>
+          <Button disabled={busy} onClick={() => void run(() => cards.forget(), done)}>
+            {t("Xoá, không lấy lại được")}
+          </Button>
+          <Button onClick={() => setSure(false)}>{t("Giữ lại")}</Button>
+        </div>
+      )}
       {problem && <Problem>{explain(problem)}</Problem>}
-    </Section>
+    </Panel>
   );
 }

@@ -1,6 +1,6 @@
 import { explain as explainApp } from "../ai/text";
 import type { Board, Pipeline, Run } from "../api/news";
-import { interfaceLanguage, locale, t, type Words } from "../language";
+import { language, locale, t, type Words } from "../language";
 import { EN } from "../words";
 
 const PROBLEMS: Record<string, Words> = {
@@ -32,24 +32,14 @@ export const PIPELINES: Record<Pipeline["id"], { name: Words; does: Words; unit:
     does: "Đọc RSS của các nguồn đang bật và Hacker News, bỏ tin trùng.",
     unit: "nguồn",
   },
-  pages: {
-    name: "Đọc bài và ảnh",
-    does: "Tải trang của mọi bài từ nguồn có sẵn, lấy chữ và ảnh, để bạn đọc ngay trong app.",
-    unit: "bài",
-  },
   rankings: {
     name: "Bảng model",
     does: "Tải bảng xếp hạng công khai của Arena và Epoch AI.",
     unit: "bảng",
   },
-  cards: {
-    name: "Viết bằng AI",
-    does: "Viết bản tin tiếng Việt và gom câu chuyện từ tin công khai, khi bạn đã bật trong Settings, mục AI.",
-    unit: "việc",
-  },
   fields: {
-    name: "Tìm hiểu lĩnh vực",
-    does: "Tìm, đọc và viết các lĩnh vực bạn đã duyệt. Tự làm mới mỗi tuần khi bạn bật ở trang của lĩnh vực đó.",
+    name: "Tìm cách làm",
+    does: "Tìm, đọc và viết các lĩnh vực bạn đã duyệt, chỉ khi bạn bấm.",
     unit: "lĩnh vực",
   },
 };
@@ -82,7 +72,7 @@ export function boardNote({ id, note }: Pick<Board, "id" | "note">): string {
 
 /** Names the machine sends in Vietnamese: the boards, and which part of a source Pertune reads. */
 export function sourceName(name: string): string {
-  if (interfaceLanguage() === "vi") return name;
+  if (language.get() === "vi") return name;
   if (name in EN) return t(name as Words);
   return name.replace(", mục ", ", ").replace(/, từ (\d+) điểm/, ", $1+ points");
 }
@@ -90,7 +80,6 @@ export function sourceName(name: string): string {
 export function runText(id: Pipeline["id"], run: Run): string {
   const unit = t(PIPELINES[id].unit);
   const added = id === "news" ? t(", thêm {0} tin", run.added) : "";
-  if (id === "cards" && run.outcome === "ok" && run.total === 0) return t("Không có gì mới để viết");
   switch (run.outcome) {
     case "running":
       return t("Đang chạy");
@@ -133,16 +122,6 @@ export function dayName(seconds: number, now = new Date()): string {
     day: "numeric",
     month: "numeric",
     year: "numeric",
-  });
-  return name.charAt(0).toUpperCase() + name.slice(1);
-}
-
-/** "Thứ Năm, 24 tháng 12". Without a day from the backend: today on this machine. */
-export function longDate(day?: string): string {
-  const name = (day ? new Date(`${day}T12:00:00`) : new Date()).toLocaleDateString(locale(), {
-    weekday: "long",
-    day: "numeric",
-    month: "long",
   });
   return name.charAt(0).toUpperCase() + name.slice(1);
 }

@@ -15,14 +15,14 @@ export function NeedFields({ needs, unwanted, change }: Props) {
   return (
     <>
       <fieldset>
-        <legend className="font-semibold">{t("Bạn cần gì nhất ở tin AI? Chọn tối đa 3.")}</legend>
+        <legend className="font-semibold">{t("Bạn cần gì nhất ở bản tin? Chọn tối đa 3.")}</legend>
         <ul className="mt-3 grid gap-2 @xl:grid-cols-2">
           {NEED_IDS.map((id) => {
             const chosen = needs.includes(id);
             return (
               <li key={id}>
                 <label
-                  className="flex h-full cursor-pointer items-start gap-3 rounded-card bg-soft p-4 outline-2 -outline-offset-2 outline-transparent transition-[outline-color] has-checked:outline-ink has-disabled:cursor-default has-disabled:opacity-55 has-focus-visible:outline-ink motion-reduce:transition-none"
+                  className="flex h-full cursor-pointer items-start gap-3 rounded-card bg-soft p-4 outline-2 -outline-offset-2 outline-transparent transition-[outline-color] has-checked:outline-pine has-disabled:cursor-default has-disabled:opacity-55 has-focus-visible:outline-pine motion-reduce:transition-none"
                 >
                   <input
                     type="checkbox"
@@ -34,7 +34,7 @@ export function NeedFields({ needs, unwanted, change }: Props) {
                         unwanted === id ? null : unwanted,
                       )
                     }
-                    className="mt-1 size-4 shrink-0 accent-ink outline-none"
+                    className="mt-1 size-4 shrink-0 accent-pine outline-none"
                   />
                   <span>
                     <span className="font-bold">{t(NEEDS[id].name)}</span>

@@ -10,8 +10,7 @@ from pydantic import BaseModel, Field, StringConstraints
 from pertune.api.ai import Name, Problem
 from pertune.api.models import UsableModel, plain_name, usable_models
 from pertune.api.pipelines import Pipelines
-from pertune.api.words import Newsroom, NewsView
-from pertune.cards.article import Kind
+from pertune.api.words import NewsView, news_views
 from pertune.collect import BOARDS, Found
 from pertune.store import AiStore, Database, RunRow, SourceRow
 
@@ -19,7 +18,7 @@ PAGE = 50
 OLD_DAYS = 30
 MAX_OWN_SOURCES = 40
 
-PipelineId = Literal["news", "pages", "rankings", "cards", "fields"]
+PipelineId = Literal["news", "rankings", "fields"]
 Address = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=2000)]
 Word = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=40)]
 Words = Annotated[list[Word], Field(max_length=50)]
@@ -97,7 +96,8 @@ class PipelineView(BaseModel):
     id: PipelineId
     enabled: bool
     running: bool
-    every_hours: int
+    # None: only when the user asks.
+    every_hours: int | None
     # Newest first.
     runs: list[RunView]
     problems: list[PartProblem]
@@ -125,7 +125,6 @@ def _is_old(published: str | None) -> bool:
 
 def create_news_routes(pipelines: Pipelines, database: Database) -> APIRouter:  # noqa: C901
     store = pipelines.news
-    newsroom = Newsroom(database, pipelines.pages)
     ai = AiStore(database)
     problems: dict[int | str, dict[str, Any]] = {
         status: {"model": Problem} for status in (401, 404, 409)
@@ -142,13 +141,11 @@ def create_news_routes(pipelines: Pipelines, database: Database) -> APIRouter:  
                 for s in store.sources()
                 if s.enabled and s.problem
             ],
-            "pages": [],
             "rankings": [
                 PartProblem(name=BOARDS[b.id].title, problem=b.problem)
                 for b in store.boards().values()
                 if b.problem and b.id in BOARDS
             ],
-            "cards": [],
             "fields": [],
         }
         return [
@@ -156,7 +153,7 @@ def create_news_routes(pipelines: Pipelines, database: Database) -> APIRouter:  
                 id=pipeline,
                 enabled=pipelines.runs.enabled(pipeline),
                 running=pipelines.running(pipeline),
-                every_hours=pipelines.every[pipeline],
+                every_hours=pipelines.every.get(pipeline),
                 runs=[_run_view(row) for row in pipelines.runs.recent(pipeline)],
                 problems=found,
             )
@@ -166,11 +163,10 @@ def create_news_routes(pipelines: Pipelines, database: Database) -> APIRouter:  
     @routes.get("/news", operation_id="listNews")
     def news(  # pyright: ignore[reportUnusedFunction]
         source: str | None = None,
-        kind: Kind | None = None,
         search: Annotated[str, Query(max_length=200)] = "",
         skip: Annotated[int, Query(ge=0, le=100_000)] = 0,
     ) -> NewsPage:
-        found = newsroom.views(store.news(source), kind=kind, search=search)
+        found = news_views(store.news(source), search)
         return NewsPage(items=found[skip : skip + PAGE], more=len(found) > skip + PAGE)
 
     @routes.get("/sources", operation_id="listSources")

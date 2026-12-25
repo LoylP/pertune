@@ -3,8 +3,12 @@
 Prints the addresses of the pretend provider and sites, then behaves like the normal command.
 """
 
+import os
 import sys
+import time
 from dataclasses import replace
+from datetime import datetime
+from functools import partial
 from pathlib import Path
 
 from fake_provider import FakeProvider
@@ -12,6 +16,7 @@ from fake_site import FakeSite
 from memory_keys import MemoryKeys
 
 from pertune.api import main
+from pertune.api.pipelines import Pipelines
 from pertune.collect import PRESETS, Collector
 from pertune.llm import CATALOG, gateway
 
@@ -36,6 +41,10 @@ if __name__ == "__main__":
     command = (sys.executable, str(Path(__file__).parent / "demo_worker.py"), site.url)
     main.Collector = lambda: Collector(command)
     main.system_backend = MemoryKeys
+    # A test of the calendar needs the same weekday and hour every time. The clock still runs.
+    if now := os.environ.get("PERTUNE_DEMO_NOW"):
+        ahead = datetime.fromisoformat(now).timestamp() - time.time()
+        main.Pipelines = partial(Pipelines, clock=lambda: time.time() + ahead)
     if len(sys.argv) > 1:
         main.WEB_DIR = Path(sys.argv[1])
     main.main()

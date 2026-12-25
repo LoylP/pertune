@@ -40,7 +40,7 @@ async function askForNews(command: string): Promise<string> {
 
 const collect = async (page: Page) => {
   const pages = page.getByRole("navigation", { name: "Các trang" });
-  await pages.getByRole("link", { name: "Tin mới" }).click();
+  await pages.getByRole("link", { name: "Bản tin" }).click();
   await page.getByRole("button", { name: "Lấy tin ngay" }).click();
   await expect(page.getByText(/^Xong một phần/)).toBeVisible();
 };

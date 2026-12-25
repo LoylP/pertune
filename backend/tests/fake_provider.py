@@ -5,8 +5,6 @@ import threading
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from typing import Any
 
-from pertune.cards.write.grade import CARD_CASES
-
 GOOD_KEY = "good-key-7f3a"
 ANSWER = "Vì không khí tán xạ ánh sáng xanh nhiều hơn."
 
@@ -123,35 +121,8 @@ class _Handler(BaseHTTPRequestHandler):
 
 
 def answer(prompt: str) -> str:
-    """Writes cards well enough to pass, finds no stories, and talks about the sky otherwise."""
-    if "<trang>" in prompt:
-        return field_answer(prompt)
-    if "<tin>" in prompt:
-        return '{"stories": []}'
-    if "<tai_lieu>" not in prompt:
-        return ANSWER
-    case = next((c for c in CARD_CASES if c["title"] in prompt), None)
-    known = ", ".join(some[0] for some in case["must"]) if case else "một tin công khai"
-    return json.dumps(
-        {
-            "title": f"Bản tiếng Việt: {known}",
-            "line": f"Bài này nói về {known}, đáng để đọc.",
-            "short": "Đáng để đọc",
-            "hook": "Miễn phí",
-            "hook_note": "Ai cũng tải được",
-            "value": "Bạn có thể thử ngay trên máy của mình.",
-            "points": ["Model **chạy trên máy**.", "Đọc **bài gốc** để biết thêm.", "Có 777 lỗi."],
-            "facts": [{"name": "Ai làm", "value": "Demo Lab"}],
-            "keywords": ["Sao Mai"],
-            "kind": "model",
-            "other": {
-                "title": "The same news in English",
-                "line": "What the article says, in one line.",
-                "value": "You can try it on your own computer.",
-                "points": ["A model that **runs at home**.", "Read the **article** for more."],
-            },
-        }
-    )
+    """Writes about a field, and talks about the sky otherwise."""
+    return field_answer(prompt) if "<trang>" in prompt else ANSWER
 
 
 def both(vietnamese: str, english: str) -> dict[str, str]:

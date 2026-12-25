@@ -1,6 +1,6 @@
 # 0006. Trong app chỉ có API key hoặc model tự chạy; gói Claude, ChatGPT, Gemini dùng qua skill
 
-Ngày: 2026-12-24. Trạng thái: người dùng đã duyệt cùng đề xuất `fields-and-bilingual`. Thay quyết định 0005.
+Ngày: 2026-12-24. Trạng thái: người dùng đã duyệt cùng đề xuất `fields-and-bilingual`. Thay quyết định 0005. **Đã được thay bằng [quyết định 0008](0008-claude-code-lam-phan-ai.md).**
 
 **Bối cảnh.** Quyết định 0005 cho Pertune gọi Claude Code đã đăng nhập để viết bản tin. Trang [Legal and compliance](https://code.claude.com/docs/en/legal-and-compliance) cấm ứng dụng bên thứ ba chuyển yêu cầu qua gói Claude thay cho người dùng, và không có câu nào nói rõ app chạy trên máy của chính người dùng thì được. Người dùng không muốn đứng ở chỗ không chắc đó.
 

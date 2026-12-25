@@ -4,13 +4,12 @@ import { join } from "node:path";
 import ts from "typescript";
 import { afterEach, expect, test } from "vitest";
 
-import { languages, t } from "./language";
-import { one, pick } from "./Say";
+import { language, one, t } from "./language";
 import { EN } from "./words";
 
 const VIETNAMESE = /[àáảãạăằắẳẵặâầấẩẫậèéẻẽẹêềếểễệìíỉĩịòóỏõọôồốổỗộơờớởỡợùúủũụưừứửữựỳýỷỹỵđ]/i;
-/** Not the interface: names and examples of languages, and a brief that is always in Vietnamese. */
-const NOT_SHOWN = ["words.ts", "language.ts", "settings/example.ts", "host/answers.ts"];
+/** Not the interface: the names of the languages, each in its own words. */
+const NOT_SHOWN = ["words.ts", "language.ts"];
 
 const files = readdirSync(import.meta.dirname, { recursive: true, encoding: "utf8" })
   .map((name) => name.replaceAll("\\", "/"))
@@ -57,17 +56,14 @@ test("no English text is left over, and both have the same places for values", (
   expect(Object.entries(EN).filter(([vi, en]) => places(vi) !== places(en) || VIETNAMESE.test(en))).toEqual([]);
 });
 
-afterEach(() => languages.set({ main: "vi", second: "en", show: "both" }));
+afterEach(() => language.set("vi"));
 
 test("shows what there is when a language is missing", () => {
-  expect(pick({ vi: "một", en: "one" })).toEqual([["vi", "một"], ["en", "one"]]);
-  languages.set({ main: "vi", second: "en", show: "second" });
+  expect(t("{0} bài toán, {1} nguồn", 1, 2)).toBe("1 bài toán, 2 nguồn");
+  language.set("en");
   expect(one({ vi: "một", en: "one" })).toBe("one");
   expect(one({ vi: "một", en: "" })).toBe("một");
-  expect(t("Hôm nay")).toBe("Today");
-  expect(t("{0} cách làm, {1} công cụ", 1, 2)).toBe("1 way, 2 tools");
-  // There are no Japanese buttons.
-  languages.set({ main: "ja", second: null, show: "main" });
   expect(one({ source: "news" })).toBe("news");
   expect(t("Hôm nay")).toBe("Today");
+  expect(t("{0} bài toán, {1} nguồn", 1, 2)).toBe("1 problem, 2 sources");
 });

@@ -2,9 +2,9 @@
 
 **Your personal agentic AI, tuned to you.** It runs on your own machine; your data stays there.
 
-Pertune biến những gì đang xảy ra trong AI thành quyết định và hành động cho riêng bạn, trong khoảng 5 phút mỗi ngày.
+Ghi điều đang vướng bằng lời thường ngày. Pertune giúp biến nó thành việc, tìm giờ làm, và theo đến khi xong. Tắt hết AI vẫn dùng được trọn vẹn.
 
-> Trạng thái: đã xong M4. Mỗi ngày Pertune chọn tối đa 25 tin AI cho riêng bạn, và cho biết AI đang giúp được gì trong nghề của bạn. Chưa tự học từ cách bạn dùng. Xem [lộ trình](docs/PRODUCT.md#lộ-trình).
+> Trạng thái: đã xong M5, phần lõi chạy bằng quy tắc. Mốc sau sẽ để Claude Code tách ghi chú, đọc bản tin và gợi ý hướng giải quyết, mỗi lần chỉ chạy khi bạn bấm: xem [lộ trình](docs/PRODUCT.md#lộ-trình).
 
 ## Chạy thử
 
@@ -22,47 +22,51 @@ Terminal cũng in một link mở app dùng một lần, phòng khi trình duy�
 
 Dữ liệu nằm ngoài repo: `~/Library/Application Support/pertune/` trên macOS, `~/.local/share/pertune/` trên Linux. Chỉ tài khoản của bạn trên máy đọc được.
 
-## Hôm nay
+## Ghi điều đang vướng
 
-Lần đầu, Pertune hỏi bạn cần gì, khoảng 2 phút. Sau đó mỗi ngày có tối đa 25 tin: 5 box lớn cho tin hợp nhất và 20 box nhỏ. Bấm một box để đọc ngay trong app, phím ← → để chuyển tin, Esc để đóng. Mỗi tin nói rõ vì sao được chọn, và một box lớn nằm ngoài sở thích của bạn.
+Bấm **⌘K** (Ctrl+K trên Linux) ở bất kỳ màn hình nào, hoặc nút **Ghi nhanh**, rồi gõ như đang nói:
 
-- Chọn tin bằng quy tắc trên máy. Không cần AI, không tốn tiền. Sở thích và thao tác của bạn không rời máy; xem, sửa hoặc xoá ở **Settings → Sở thích**.
-- **Giao việc** soạn một bản nháp để bạn đọc rồi dán vào Orca hoặc Claude Code. Pertune không tự gửi.
-- **Kho** giữ tin đang theo dõi, bài toán đã lưu, tin các ngày trước và câu chuyện.
+> mai hỏi chị Hà vụ mẫu biên bản, 45p, gấp
 
-Phần lớn tin là tiếng Anh. Để AI đọc bài và viết lại ngắn gọn bằng ngôn ngữ của bạn, vào **Settings → AI** và chọn model chạy trên máy (Ollama, LM Studio, miễn phí) hoặc API key (OpenRouter, Gemini, OpenAI và nhiều hãng khác). Không dùng AI thì vẫn đủ 25 tin, giữ chữ gốc.
+- Pertune đọc ra ngày làm, hạn, thời lượng, mức gấp và người. Mục nào sai thì sửa ngay ở đó. **Enter** để tạo việc.
+- **Esc** cất nguyên lời vào Ghi chú. Chữ đang gõ dở được lưu, tắt app mở lại vẫn còn.
+- Gõ hoặc dán đoạn dài thì thành ghi chú. Bản gốc giữ nguyên, bạn bấm câu nào thì câu đó thành việc.
+- `@` nhắc tới người hoặc việc, `/` mở danh sách lệnh.
 
-AI còn gom được nhiều bài cùng bàn một ý thành câu chuyện. Cả hai việc đều tắt sẵn. Bấm **Chấm model** trước khi bật: model phải làm 20 bài hư cấu, 5 bài trong đó cố dụ nó làm sai. AI đọc tối đa 40 bài công khai mỗi ngày, chọn như nhau cho mọi người, nên hãng AI không biết bạn được xem tin nào.
+"Trước thứ 6" được hiểu là hạn hết thứ 5. Chỗ nào không chắc, Pertune giữ nguyên chữ trong tên việc chứ không đoán lặng lẽ.
 
-## Lĩnh vực
+## Giờ làm
 
-AI đang giải được bài toán nào trong một nghề, bằng cách nào, với công cụ và model nào, và ai đã đo. Có sẵn ba bộ: Xây dựng, Văn phòng, Kiếm tiền với AI. Phần này đọc được ngay, không cần AI.
+- Mỗi việc được **đề xuất** một giờ trống, vẽ bằng khung nét đứt. Bấm vào để xem lý do. Giờ bạn đã nhận không bao giờ tự dời.
+- **Lịch** hiện cả tuần. Kéo khối để đổi giờ, hoặc chọn khối rồi dùng phím mũi tên. Trên điện thoại, chạm vào khối để đổi.
+- Hôm nay quá nhiều việc thì Pertune nói thiếu bao nhiêu giờ và nên dời việc nào.
+- Việc hôm trước chưa xong thì lần mở app kế tiếp Pertune hỏi từng việc: làm hôm nay, dời, chia nhỏ hay bỏ.
+- Giờ làm, họp và nghỉ trưa đặt ở **Settings → Giờ làm việc**.
 
-Bấm **+ Thêm lĩnh vực** để thêm nghề của bạn. Pertune soạn cụm từ tìm, bạn sửa và thấy rõ ai nhận gì rồi mới bấm gửi. Bước này cần một model AI; model nhỏ trên máy viết kém hơn.
+Mọi thay đổi đều có **Hoàn tác** (⌘Z). Mỗi ngày app sao lưu một lần và giữ 14 bản, xem ở **Settings → Dữ liệu**.
 
-## Song ngữ
+## Bản tin
 
-Nút **VI**, **VI + EN**, **EN** ở đầu trang đổi cả nội dung, nút và menu. Chọn cặp khác ở **Settings → Ngôn ngữ**. Tin viết trước đó giữ ngôn ngữ cũ.
+- **Tin mới:** tối đa 25 tin AI mỗi ngày, chọn bằng quy tắc trên máy, không dùng AI. Muốn ưu tiên loại tin nào thì chọn ở **Settings → Bản tin**.
+- **Cách làm:** AI đang giải được bài toán nào trong một nghề, bằng cách nào, ai đã đo. Có sẵn ba bộ: Xây dựng, Văn phòng, Kiếm tiền với AI. Thêm nghề của bạn thì cần một model AI, và bạn thấy rõ ai nhận gì trước khi gửi.
+- Tin hay cách làm nào hợp với việc của bạn thì bấm **Thành việc**.
 
-## Dùng trong Claude, ChatGPT, Gemini
+## Giao cho Claude Code
 
-Có gói của một AI mà không muốn mua API thì dùng skill, không cần cài app:
+Mở một việc, chọn **Giao cho Claude Code**, sửa bản nháp rồi sao chép. Bản này chỉ có lời của bạn và link. Pertune không tự gửi.
 
-1. Tải gói ở **Settings → Dùng trong khung chat AI**, hoặc chạy `make skill` để có `skills/pertune.zip`.
-2. Đưa gói cho AI bạn dùng. Cách làm ở từng nơi: [hosts.md](skills/pertune/references/hosts.md).
-3. Nhắn: "Dựng Pertune cho nghề kế toán". Hôm sau nhắn: "Cập nhật Pertune".
+## Nâng cấp từ bản đọc tin
 
-AI tự tìm tin, điền dữ liệu, và dựng trang có đúng giao diện của app. Nơi nào không đăng được trang thì bạn nhận một file để mở bằng trình duyệt. Điều bạn kể trong khung chat nằm ở hãng AI đó, theo quy định của họ. Muốn đưa lĩnh vực vừa dựng vào app thì nhập file `data.json` ở **Lĩnh vực → Thêm lĩnh vực**.
+Dữ liệu cũ còn đủ từng dòng. Tin đang theo dõi, tin đã giao và bài toán đã lưu nằm ở **Settings → Dữ liệu cũ**. Phần AI tự viết lại tin, gom câu chuyện, và skill cho khung chat AI đã được gỡ.
 
-## Tin và bảng model
+## Nguồn tin và bảng model
 
 Pertune tự lấy tin khi mở app, rồi mỗi 6 giờ khi còn mở. Phần này không dùng AI, không cần key, không tốn tiền.
 
-- **Tin mới:** tin gốc từ khoảng 20 nguồn có sẵn. Thêm nguồn trong Settings bằng cách dán địa chỉ trang web, RSS hoặc repo GitHub.
-- **Model mạnh:** 10 model đứng đầu cho từng loại việc, từ [Arena](https://arena.ai/leaderboard) (CC BY 4.0) và [Epoch AI](https://epoch.ai/eci) (CC BY).
-- **Settings → Nguồn tin:** lần chạy cuối, lỗi của từng nguồn, bật tắt và chạy lại.
+- **Settings → Bản tin → Xem và sửa nguồn tin:** khoảng 20 nguồn có sẵn, bật tắt, thêm nguồn bằng cách dán địa chỉ trang web, RSS hoặc repo GitHub, xem lỗi của từng nguồn.
+- **Settings → Model mạnh:** 10 model đứng đầu cho từng loại việc, từ [Arena](https://arena.ai/leaderboard) (CC BY 4.0) và [Epoch AI](https://epoch.ai/eci) (CC BY).
 
-Pertune tải trước trang và ảnh của mọi bài từ nguồn có sẵn, không chỉ bài bạn đọc. Mỗi nguồn thấy địa chỉ mạng của máy bạn, như khi bạn mở bằng trình duyệt. Pertune không gửi gì khác về bạn. Đừng thêm link RSS riêng có mã bí mật.
+Mỗi nguồn thấy địa chỉ mạng của máy bạn, như khi bạn mở bằng trình duyệt. Pertune không gửi gì khác về bạn. Đừng thêm link RSS riêng có mã bí mật.
 
 Muốn thêm nguồn có sẵn: thêm một dòng vào `backend/src/pertune/collect/sources.json`.
 
@@ -80,6 +84,8 @@ Dùng thật: vào **Settings → Claude hỏi Pertune**, bật **Cho Claude h�
 
 ## Kết nối AI
 
+Không bắt buộc. Hiện chỉ dùng để thêm nghề mới ở mục Cách làm. Việc, ghi chú và lịch không bao giờ được gửi tới các model này.
+
 Vào **Settings → AI**, chọn một nơi trong **Chạy trên máy bạn** hoặc **Dùng API key**, rồi bấm **Kết nối**. Model của hãng tự hiện ra. Mọi chỗ cần chọn model đều liệt kê model đang dùng được của tất cả hãng đã kết nối.
 
 - **Trên máy:** Ollama hoặc LM Studio, không cần key. Mở chương trình đó trước. Model Ollama có chữ `cloud` gửi dữ liệu ra ngoài máy; Settings ghi rõ model nào như vậy.
@@ -90,7 +96,7 @@ Nhiều hãng không cho biết giá qua API. Khi đó Pertune dùng giá tham k
 
 Muốn thêm một hãng vào danh mục: thêm một dòng vào `backend/src/pertune/llm/providers.json`.
 
-Trang **Mức dùng AI** cho xem token và chi phí theo ngày, theo hãng, theo model và theo việc.
+**Settings → Mức dùng AI** cho xem token và chi phí theo ngày, theo hãng, theo model và theo việc.
 
 Key nằm trong Keychain (macOS) hoặc Secret Service (Linux), không bao giờ nằm trong file của Pertune. Chương trình khác chạy bằng cùng bản Python vẫn có thể đọc key, nên hãy tạo key riêng cho Pertune và đặt hạn mức cả ở phía hãng.
 
@@ -107,7 +113,7 @@ Tắt Pertune trước, rồi chạy trong thư mục repo:
 make check
 ```
 
-Lệnh này chạy mọi kiểm tra, giống hệt trên GitHub. Lần đầu nó tải thêm một bản Chromium để thử app. Sửa `web/` thì chạy `make skill` để trang trong skill theo kịp.
+Lệnh này chạy mọi kiểm tra, giống hệt trên GitHub. Lần đầu nó tải thêm một bản Chromium để thử app.
 
 ## Tài liệu
 
@@ -115,4 +121,4 @@ Lệnh này chạy mọi kiểm tra, giống hệt trên GitHub. Lần đầu n�
 - [Kiến trúc](docs/ARCHITECTURE.md): các phần và ranh giới dữ liệu
 - [Trạng thái](docs/STATE.md): đang ở đâu, việc kế tiếp
 
-Giấy phép [MIT](LICENSE). Phông chữ [Be Vietnam Pro](https://github.com/bettergui/BeVietnamPro), giấy phép OFL-1.1. Tám loại nhu cầu dựa theo User Needs Model 2.0 của smartocto và Dmitry Shishkin, [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/).
+Giấy phép [MIT](LICENSE). Phông chữ [Wix Madefor Text](https://github.com/wix-incubator/wixmadefor) và [Literata](https://github.com/googlefonts/literata), giấy phép OFL-1.1. Tám loại nhu cầu dựa theo User Needs Model 2.0 của smartocto và Dmitry Shishkin, [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/).

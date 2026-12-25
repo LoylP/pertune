@@ -2,7 +2,7 @@
 
 import re
 from collections import Counter
-from collections.abc import Mapping, Sequence, Set
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field
 from enum import StrEnum
 
@@ -26,8 +26,6 @@ PER_NEED = 2
 RECENT_SECONDS = 3 * 86400
 FOLLOWED_LIKENESS = 0.2
 MAX_WORDS = 30
-# News the AI has not written about gives way, unless the user asked for it in two ways.
-UNWRITTEN = 4
 
 
 class Why(StrEnum):
@@ -38,13 +36,15 @@ class Why(StrEnum):
     FOLLOWED = "followed"
     LOUD = "loud"
     OUTSIDE = "outside"
-    # The user opened it from the news page.
+    # The user has not said what they want, and only one source reported it.
+    RECENT = "recent"
+    # From the news page of an earlier version.
     OPENED = "opened"
 
 
 @dataclass(frozen=True)
 class Profile:
-    needs: tuple[Need, ...]
+    needs: tuple[Need, ...] = ()
     unwanted: Need | None = None
     words: tuple[str, ...] = ()
     # How often a need was preferred to another one, minus the opposite.
@@ -93,18 +93,17 @@ def choose(
     profile: Profile,
     followed: Sequence[str],
     now: float,
-    unwritten: Set[str] = frozenset(),
 ) -> list[Pick]:
     """Five large ones first: up to four for this user and one from outside what they asked for.
 
-    Then the best of the rest. `unwritten` are the keys an AI could have written about, but has
-    not.
+    Then the best of the rest. Without a profile there is no outside: the loudest and newest win.
     """
     recent = [
         t for t in topics if t.newest > now - RECENT_SECONDS and t.main.need is not profile.unwanted
     ]
     texts = [(t.main.title, t.main.excerpt) for t in recent]
     found = vectors([*texts, *((title, "") for title in followed)])
+    unknown = not (profile.needs or profile.words or followed)
     liked: list[tuple[float, Pick]] = []
     others: list[tuple[float, Pick]] = []
     for topic, vector in zip(recent, found, strict=False):
@@ -125,8 +124,6 @@ def choose(
             parts.append((4.5, Why.FOLLOWED, best[1]))
         loud = loudness(topic, now)
         score = sum(part[0] for part in parts) + loud
-        if all(article.key in unwritten for article in topic.articles):
-            score -= UNWRITTEN
         score += max(-1.0, min(1.0, 0.5 * profile.leaning.get(need, 0)))
         if parts:
             top = max(parts, key=lambda part: part[0])
@@ -134,6 +131,9 @@ def choose(
             if len(topic.source_ids) - 1 > top[0]:
                 top = (0.0, Why.LOUD, "")
             liked.append((score, Pick(topic, top[1], top[2])))
+        elif unknown:
+            why = Why.LOUD if len(topic.source_ids) > 1 else Why.RECENT
+            liked.append((score, Pick(topic, why)))
         else:
             others.append((score, Pick(topic, Why.OUTSIDE, need.value)))
 
@@ -168,24 +168,3 @@ def _take(
         needs[main.need] += 1
         taken.append(pick)
     return taken
-
-
-def make_pairs(topics: Sequence[Topic], now: float, count: int = 5) -> list[tuple[Topic, Topic]]:
-    """Real news to choose between, each pair serving two different needs.
-
-    The second one of a pair is the quietest, so less popular things get a chance too.
-    """
-    by_need: dict[Need, list[Topic]] = {}
-    for topic in sorted(topics, key=lambda t: (-loudness(t, now), t.main.key)):
-        if topic.main.excerpt:
-            by_need.setdefault(topic.main.need, []).append(topic)
-    pairs: list[tuple[Topic, Topic]] = []
-    seen: Counter[Need] = Counter()
-    while len(pairs) < count:
-        ready = sorted((n for n in by_need if by_need[n]), key=lambda n: (seen[n], n.value))
-        if len(ready) < 2:
-            break
-        one, other = ready[:2]
-        pairs.append((by_need[one].pop(0), by_need[other].pop()))
-        seen.update((one, other))
-    return pairs

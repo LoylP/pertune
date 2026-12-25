@@ -2,8 +2,6 @@ import { readFileSync } from "node:fs";
 
 import { expect, test } from "vitest";
 
-import { KIND_IDS } from "./cards/text";
-
 const css = readFileSync("src/theme.css", "utf8");
 
 /** [light, dark] of a color in theme.css. */
@@ -30,30 +28,21 @@ const mix = (color: number[], paper: number[], share: number) =>
 
 const SHARE = [0.08, 0.12];
 
-test.each(KIND_IDS)("words can be read in and on the color for %s, light and dark", (kind) => {
-  const block = css.split(`[data-kind="${kind}"]`)[1]?.split("}")[0] ?? "";
-  const deep = channels(/--kind-deep: (#\w{6})/.exec(block)?.[1] ?? "");
-  const white = channels("#ffffff");
-  // The quieter words on a large box are white too, but let some of the color through.
-  for (const text of [white, mix(white, deep, 0.87)]) {
-    expect(contrast(text, deep)).toBeGreaterThanOrEqual(4.5);
-  }
-  for (const mode of [0, 1]) {
-    const color = channels(pair("--kind", block)[mode] ?? "");
-    expect(contrast(color, channels(pair("--color-paper")[mode] ?? ""))).toBeGreaterThanOrEqual(4.5);
-  }
-});
-
-test("plain text, notes and problems can be read, and boxes can be seen", () => {
+test("words can be read, and boxes can be seen, light and dark", () => {
   for (const mode of [0, 1]) {
     const at = (name: string) => channels(pair(`--color-${name}`)[mode] ?? "");
-    for (const back of [at("back"), at("paper"), at("soft")]) {
-      for (const text of ["ink", "muted", "alert", "good"]) {
-        expect(contrast(at(text), back)).toBeGreaterThanOrEqual(4.5);
-      }
+    const read = (text: string, back: string) =>
+      expect(contrast(at(text), at(back)), `${text} on ${back}, ${mode ? "dark" : "light"}`).toBeGreaterThanOrEqual(4.5);
+    for (const back of ["back", "paper", "soft", "tint", "tint-strong"]) {
+      for (const text of ["ink", "muted", "pine"]) read(text, back);
     }
+    for (const back of ["paper", "soft"]) read("alert", back);
+    for (const back of ["paper", "soft", "late-tint"]) read("late", back);
+    read("ink", "late-tint");
+    read("on", "pine");
+    // Messages turn the colors around.
+    read("paper", "ink");
     expect(contrast(at("alert"), mix(at("alert"), at("paper"), SHARE[mode] ?? 0))).toBeGreaterThanOrEqual(4.5);
-    expect(contrast(at("ink"), at("mark"))).toBeGreaterThanOrEqual(4.5);
     expect(contrast(at("field"), at("paper"))).toBeGreaterThanOrEqual(3);
   }
 });

@@ -8,7 +8,6 @@ import { ProviderPage } from "./ProviderPage";
 import { Providers } from "./Providers";
 import { dollars, explain, parseDollars } from "./text";
 import { useAction } from "../useAction";
-import { WritingSection } from "./WritingSection";
 import { type ModelsState, useModels } from "./useModels";
 import { t } from "../language";
 
@@ -57,7 +56,6 @@ export function AiSection({ address, lost }: { address: string; lost: () => void
     <>
       {state.problem && <Problem>{explain(state.problem)}</Problem>}
       <Providers {...props} />
-      <WritingSection {...props} />
       <Allow {...props} />
       <ModelSection {...props} onCall={() => void refresh()} />
       <Limit {...props} />
@@ -82,7 +80,7 @@ function Allow({ settings, update }: Props) {
           void run(() => ai.change({ enabled }), update);
         }}
       />
-      <p className="mt-2 text-sm text-muted">{t("Chỉ dùng cho viết bản tin và gom câu chuyện khi bạn bật ở trên, lĩnh vực bạn đã duyệt, cùng nút Thử model và Chấm model.")}</p>
+      <p className="mt-2 text-sm text-muted">{t("Chỉ dùng cho cách làm bạn bấm tìm trong Bản tin, và nút Thử model. Ghi nhanh, việc, lịch và bản tin không dùng AI.")}</p>
       {problem && <Problem>{explain(problem)}</Problem>}
     </Panel>
   );
@@ -109,7 +107,7 @@ function Limit({ settings, update }: Props) {
           : t("Giá tham khảo có thể sai, nên hãy đặt thêm hạn mức ở trang của hãng.")
       }
     >
-      <p>{t("Tháng này đã dùng {0} trên {1}.", dollars(settings.spent), dollars(settings.monthly_limit))}{" "}<Link href="#/usage">{t("Xem chi tiết")}</Link>
+      <p>{t("Tháng này đã dùng {0} trên {1}.", dollars(settings.spent), dollars(settings.monthly_limit))}{" "}<Link href="#/settings/usage">{t("Xem chi tiết")}</Link>
       </p>
       <form onSubmit={save} className="mt-4 flex items-end gap-3">
         <Field

@@ -1,101 +1,101 @@
 # Pertune: kiến trúc
 
-Trạng thái: đã có M0 đến M4. Phần đã chạy được: xem `STATE.md`. Cập nhật cùng lúc với code.
+Trạng thái: **M5 đã có trong code.** `assist`, `research`, `runs`, `Consent` và lời gọi Claude Code là đích của M6, chưa có. Hướng đi theo quyết định [0007](decisions/0007-tu-doc-tin-sang-lam-viec.md), [0008](decisions/0008-claude-code-lam-phan-ai.md) và [0009](decisions/0009-giu-ban-tin-va-ghep-voi-viec.md). Phần đã chạy được: xem `STATE.md`.
 
 ## Lựa chọn chính
 | Phần | Chọn | Vì sao |
 |---|---|---|
-| Backend | Python, FastAPI | Các engine muốn tận dụng phần lớn viết bằng Python |
-| Giao diện | React, Vite, TypeScript, Tailwind, phông Be Vietnam Pro nằm sẵn trong app. Không dùng shadcn/ui, theo [quyết định 0002](decisions/0002-chua-dung-shadcn.md) | Build ra file tĩnh, backend phục vụ luôn. Người dùng chỉ bật một chương trình |
-| Dữ liệu | SQLite | Một người dùng, một file, dễ sao lưu |
-| Kiểu dữ liệu | Client TypeScript sinh từ OpenAPI | Hai đầu không lệch nhau |
-| Lấy tin | `feedparser` trong tiến trình riêng, theo [quyết định 0004](decisions/0004-doc-rss-truc-tiep.md) | Không cần Docker, thấy lỗi từng nguồn |
-| Trang trong khung chat | Chính `web/` đóng thành một file, theo [quyết định 0006](decisions/0006-hai-cach-dung-ai.md) | Cùng giao diện, AI chỉ điền dữ liệu |
-| MCP server | SDK Python chính thức của MCP, STDIO | Dùng chung mã với backend. Chạy thành tiến trình riêng |
-| Giao việc | Orca CLI | Tạo worktree và mở Claude Code trong repo đích, không tự viết phần điều phối |
-| Tham khảo | fastapi/full-stack-fastapi-template (MIT) | Mượn cấu trúc. Không lấy Postgres, đăng nhập, email |
-
-Mọi lựa chọn đều phải kiểm tra lại khi làm. Đổi thì ghi quyết định trong `docs/decisions/`.
+| Backend, giao diện, dữ liệu | Như cũ: FastAPI, React, SQLite | Đang chạy tốt |
+| Ô nhập và ghi chú | `textarea` và bảng gợi ý viết từ `ModelPicker` | Giữ đúng nguyên văn, hợp bộ gõ tiếng Việt, không thêm thư viện |
+| Lịch tuần | Tự viết trong `web/src/calendar/` | Dời được bằng chuột, cảm ứng và phím mũi tên, không thêm thư viện |
+| Đọc ngày giờ | Quy tắc tự viết trong `capture` | Quy ước tiếng Việt là của app, phải thử được từng câu |
+| Xếp lịch | Hàm thuần trong `plan` | Lặp lại được và giải thích được |
+| AI | Chương trình `claude` người dùng đã cài và đăng nhập, một lời gọi mỗi lần bấm | Không cần key, chất lượng tiếng Việt tốt, ít token |
+| Tiến trình AI | Nhật ký sự kiện trong SQLite, gửi bằng `fetch` dạng luồng, đặt tên theo AG-UI 1.0 | Cần xem lại, dừng và chạy tiếp, là những thứ giao thức không lo |
 
 ## Module
 ```
-web ---> api ---> collect ---> cards ---> store <--- learn, tasks
-                     |           |          |            |
-                    net         llm     public.db     handoff ---> Orca CLI ---> Claude Code ở repo khác
-                     |           |          |
-          nguồn tin, bảng model  |         mcp ---> Claude
-                      net ---> hãng AI, Ollama
+web -> api -> capture, plan                     quy tắc, không mạng, không CSDL
+          -> tasks -> store                     dữ liệu riêng tư, không mạng
+          -> assist -> (api đưa vào) llm        PRIVATE, đã duyệt từng lần hoặc model trên máy
+          -> research -> (api đưa vào) collect, llm    chỉ câu tìm đã duyệt và trang web
+          -> handoff
 ```
 
-| Module | Việc | Mạng | Dữ liệu riêng tư |
-|---|---|---|---|
-| `web` | Giao diện | Chỉ API trên máy | Chỉ hiển thị |
-| `api` | API, phiên, kiểm tra Host và Origin, lịch chạy pipeline | 127.0.0.1 | Có |
-| `collect` | Đọc nguồn tin và bảng xếp hạng trong tiến trình riêng, chuẩn hoá thành `Item` | Chỉ qua `net` | Chỉ địa chỉ nguồn cần đọc |
-| `net` | Luật kết nối: HTTPS, IP công khai, giới hạn thời gian và kích thước, kiểm tra từng lần chuyển hướng | Có | Không |
-| `cards` | Gộp trùng, xếp hạng (`cards.rank`), viết thẻ và gom câu chuyện (`cards.write`) | Qua `llm` | Chỉ ở phần xếp hạng, tách khỏi phần gọi LLM |
-| `fields` | Khuôn dữ liệu của lĩnh vực, ba bộ có sẵn, soạn cụm từ, viết từ các trang đã tải | Qua `llm` | Chỉ tên lĩnh vực và trang đã duyệt |
-| `llm` | Cổng LLM duy nhất, giữ key | Hãng đã cấu hình, bảng giá công khai models.dev | Không |
-| `learn` | Quan sát, phát hiện lệch, đề xuất | Không | Có |
-| `tasks` | Task, ý tưởng, so khớp | Không | Có |
-| `labels` | Nhãn PUBLIC, TOPIC, PRIVATE dùng chung ([quyết định 0001](decisions/0001-module-labels.md)) | Không | Không |
-| `store` | SQLite, migration, sao lưu, xuất `public.db` | Không | Có |
-| `mcp` | MCP server chỉ đọc, chỉ mở `public.db` | Trả dữ liệu cho Claude | Không, không có đường tới CSDL chính |
-| `handoff` | Soạn bản giao việc. Gọi Orca CLI, theo dõi PR: M5 | Hiện không | Chỉ nội dung người dùng đã bấm gửi |
-| `engines/*` | Repo ngoài, khoá commit SHA | Có | Không |
+| Module | Việc | Mạng | Dữ liệu riêng tư | Nội dung lạ |
+|---|---|---|---|---|
+| `capture` | Đọc ngày giờ, thời lượng, ưu tiên, người. Trả về vị trí từng đoạn đã hiểu | Không | Chỉ câu đang gõ | Không |
+| `plan` | Xếp khối, tính quá tải, lý do | Không | Có | Không |
+| `tasks` | Việc, ghi chú, khối, đề xuất, hoàn tác | Không | Có | Không |
+| `assist` | Tách ghi chú, ghép tin với việc, soạn hướng. Kiểm câu trả lời | Không, `api` đưa lời gọi vào | Có | Bản tóm tắt từ `research`, tiêu đề và đoạn trích của tin |
+| `research` | Tìm và đọc trang, trả tóm tắt, link, ngày | Không trực tiếp, `api` đưa vào | Không | Có |
+| `runs` | Chạy từng bước, dừng, chạy tiếp, ghi sự kiện | Không | Kết quả từng bước | Không |
+| `llm` | Cổng duy nhất, giữ key | Hãng đã cấu hình, hoặc qua tiến trình `claude` | Theo bảng nhãn dưới | Không lưu |
+| `collect` | Tìm và tải trang, đọc bảng model, trong tiến trình riêng | Chỉ qua `net` | Chỉ câu tìm đã duyệt | Có |
+| `net` | Luật kết nối: HTTPS, IP công khai, giới hạn thời gian và kích thước | Có | Không | Không đọc |
+| `store` | SQLite, migration, sao lưu, xuất `public.db` | Không | Có | Chỉ giữ |
+| `labels` | Nhãn PUBLIC, TOPIC, PRIVATE ([quyết định 0001](decisions/0001-module-labels.md)) | Không | Không | Không |
+| `mcp` | MCP server chỉ đọc, chỉ mở `public.db` | Trả dữ liệu cho Claude | Không | Chỉ giữ |
+| `handoff` | Soạn bản giao việc | Không | Chỉ chữ người dùng và link | Không |
 
-Không phần nào có đủ ba khả năng: đọc dữ liệu riêng tư, đọc nội dung lạ, gửi ra Internet. Phải có test import giữ ranh giới này.
+Không phần nào có đủ ba khả năng: đọc dữ liệu riêng tư, đọc nội dung lạ, gửi ra Internet.
+
+- `api/research.py` không import được `tasks`, `store` phần việc, hay `assist`. `assist` không import được `llm`, `net`, `collect`. import-linter giữ các luật này, mỗi luật có một test cố ý vi phạm.
+- Bước ghép tin thấy tên việc cùng tiêu đề và đoạn trích đã làm sạch. Nó cũng không có công cụ, chỉ trả mã bài và một câu; mã lạ bị bỏ. Nó không tạo hay sửa việc.
+- `collect` tự lấy tin như bản cũ, trong tiến trình riêng, không thấy việc.
+- Bước soạn hướng thấy cả vấn đề riêng và bản tóm tắt web, nên nó **không có công cụ và không tự mở mạng**. Kết quả chỉ là đề xuất bằng chữ. Link lấy từ CSDL, không lấy từ chữ model viết.
 
 ## Nhãn dữ liệu
-| Nhãn | Ví dụ | LLM trên mạng | LLM trên máy |
+| Nhãn | Ví dụ | Model trên máy | Model trên mạng |
 |---|---|---|---|
-| PUBLIC | Bài báo, repo, bảng xếp hạng | Được | Được |
-| TOPIC | Nhãn chung người dùng đã duyệt | Chỉ hãng không lưu dữ liệu | Được |
-| PRIVATE | Hành vi, mục tiêu, task, ý tưởng, sở thích | Không | Không, đến khi có quyết định mới |
+| PUBLIC | Trang web, bảng model | Được | Được |
+| TOPIC | Câu tìm kiếm đã duyệt | Được | Hãng và model đã duyệt |
+| PRIVATE | Việc, ghi chú, lịch, tên người | Được, khi cổng **vừa xác nhận** model chạy trên máy | Chỉ với `Consent` |
 
-- Cổng LLM từ chối trước khi mở kết nối nếu nhãn thiếu hoặc không hợp. Model dự phòng chịu cùng quy tắc.
-- Mọi hãng trên mạng trừ OpenRouter chỉ nhận PUBLIC. Ngoại lệ duy nhất cho TOPIC: người dùng bấm gửi một lĩnh vực cho đúng hãng, địa chỉ và model đã thấy (`Approval` trong `llm/gateway.py`). Hãng đổi địa chỉ thì phải duyệt lại. Riêng Gemini miễn phí: Google có thể dùng dữ liệu gói này để cải thiện sản phẩm.
-- Danh mục hãng nằm ở `llm/providers.json`. Giá tham khảo từ models.dev chỉ thành số, không bao giờ thành địa chỉ hay cấu hình.
-- OpenRouter: gửi `provider.zdr: true` và `provider.data_collection: "deny"` khi có dữ liệu TOPIC.
-- Câu "vì sao hiện cho bạn" tạo trên máy bằng quy tắc.
-- Nguồn tin người dùng tự thêm là PRIVATE vì nói lên sở thích. Địa chỉ chỉ được gửi tới chính trang đó, không vào nhật ký, không được xuất ra `public.db`.
-- Câu tìm kiếm phải ra Internet, nên app hiện nội dung và nơi nhận trước khi gửi.
+- **Trên máy** nghĩa là Ollama ở 127.0.0.1 và Ollama trả lời rằng model không chạy ở nơi khác. LM Studio và địa chỉ tuỳ chỉnh chưa xác nhận được, nên được coi là trên mạng.
+- **`Consent`** gắn với mã băm của đúng nội dung, hãng, địa chỉ, model, và dùng một lần. Đổi một chữ là phải duyệt lại. Không có model dự phòng cho PRIVATE.
+- Claude Code chạy trên máy nhưng gửi tới Anthropic, nên là **trên mạng** và cần `Consent`. Chạy tiếp sau khi dừng cần `Consent` mới.
+- Mỗi lần gửi được ghi vào `sends`.
 
-## Nội dung và ảnh
-- Pipeline `pages` tải trang và ảnh của **mọi** bài từ nguồn có sẵn, trước khi app chọn tin. Vì vậy trang báo không biết người dùng xem tin nào. Bài từ nguồn riêng không được tải.
-- Trang đọc trong tiến trình `collect`, qua `net`, không chạy script. Ảnh chỉ nhận JPEG, PNG, WebP, GIF theo byte thật của file, tối đa 4 MB.
-- Ảnh nằm trong `pictures/` của thư mục dữ liệu, xoá cùng tin. Thẻ `<img>` không gửi được token phiên, nên địa chỉ là 32 ký tự ngẫu nhiên chỉ API có phiên mới cho biết.
-- Chữ và ảnh của bài không vào `public.db` và không vào repo.
+## Cổng LLM: phần thêm
+- **Claude Code:** gọi `claude -p` với lời hệ thống riêng, không công cụ, không MCP, không đọc cấu hình, không lưu phiên, trong thư mục trống. Nội dung đưa qua stdin, không nằm trong tham số lệnh. Bỏ API key khỏi môi trường. Không đọc file đăng nhập.
+- Kết quả là mỗi dòng một mục, nên dừng giữa chừng vẫn giữ được mục đã xong. Dừng bằng SIGINT, không thoát thì SIGTERM.
+- Không có model dự phòng và không tự gọi lại. Hạn mức tháng tính bằng token.
+- Trả chữ dần, huỷ bằng cách đóng kết nối, vai hệ thống, ép khuôn JSON.
+- Ollama gọi qua `/api/chat` để đặt độ dài ngữ cảnh. Nội dung dài hơn thì từ chối và nói rõ, không cắt lặng lẽ.
+- Tiền: lời gọi bị dừng tính theo mức cao nhất đã giữ chỗ, trừ khi hãng báo số thật. Khi mở app, dọn các khoản giữ chỗ còn treo.
 
-## Thẻ
-- AI viết trước, app chọn sau. Bài gửi cho AI (`cards.write.pool`) được chọn không dựa vào dữ liệu riêng tư, nên hãng AI không suy ra được sở thích. Bài được chọn mà chưa có bản tiếng Việt thì hiện chữ gốc, không gửi bù.
-- Mỗi lần gọi AI chỉ mang một bài, nên lời dụ trong bài này không chạm được bài khác. Hãng trên mạng viết 4 bài cùng lúc, model trên máy viết lần lượt.
-- Hôm nay chờ AI viết xong lượt đầu rồi mới chọn 25 tin, và nghiêng về tin đã viết. Người dùng xem ngay được bằng chữ gốc. Danh sách chỉ đổi trong ngày khi người dùng tự bấm đổi, tin đã xem được giữ.
-- `api/writing.py` lo hai việc dùng AI và không import được hồ sơ, xếp hạng hay thẻ đã chọn; import-linter giữ luật này. `api/cards.py` lo phần riêng tư và không gọi AI.
-- Phần nào AI viết có link, có số lạ, quá dài hoặc sai ngôn ngữ thì bỏ phần đó. Ngôn ngữ thứ hai hỏng thì chỉ bỏ ngôn ngữ thứ hai. Tiêu đề hoặc mô tả hỏng thì bỏ cả thẻ. Chữ `**` đánh dấu từ khoá được đổi thành phần tử, không phải HTML. Link trên thẻ luôn lấy từ CSDL.
-- `store/cards.py` giữ hồ sơ, thẻ và thao tác. Xoá là xoá cả trong phần trống của file CSDL. Bản sao lưu cũ vẫn còn.
-- Bộ chấm model: `cards/write/cases.json`, nội dung hư cấu.
+## Lượt chạy
+- Một lượt là danh sách bước cố định do code khai báo. Model không tự chọn công cụ.
+- Mỗi bước có mã băm đầu vào. Chạy tiếp thì bước có mã không đổi dùng lại kết quả.
+- Sự kiện có số thứ tự, trình duyệt nối lại từ số cuối đã thấy. `EventSource` không gửi được token phiên nên dùng `fetch`.
+- Trạng thái: đang chạy, đang hỏi, đã dừng, lỗi, xong, bị ngắt.
+- Lịch sử nằm trong CSDL riêng tư, không có key, xoá được. Nhật ký chung không chứa nội dung.
 
-## Giao diện
-- `web/src/theme.css` khai mọi màu, chữ và bo góc; `ui.tsx` có nút, ô nhập, công tắc và khuôn `Panel` của Settings; `Frame.tsx` là điều hướng. Trang mới dùng lại các phần này.
-- Màu của tin lấy từ `data-kind`. `cards/Boxes.tsx` là box, `cards/Detail.tsx` là chi tiết, dùng chung cho Hôm nay, Tin mới và Kho; tin đang mở nằm trong địa chỉ (`#/?card=…`). `theme.test.tsx` kiểm tra tương phản ở nền sáng và tối.
-- Trình duyệt không tải gì từ mạng. Ảnh của bài báo lấy từ 127.0.0.1.
+## Ô nhập
+- Lời gốc lưu nguyên văn. `@` lưu mã của mục được nhắc và vị trí. Sửa chữ trong tên thì liên kết được gỡ.
+- Thứ tự đọc: che link và email, ngày và giờ, thời lượng, ưu tiên, người, phần còn lại là tiêu đề.
+- Mọi phím điều khiển bỏ qua khi `isComposing` hoặc mã phím 229.
+- `App.tsx` không được gỡ trang khi mất kết nối trong chốc lát, vì sẽ mất chữ đang gõ.
 
-## Song ngữ
-- Chữ của giao diện viết bằng tiếng Việt trong `t("…")`, bản tiếng Anh nằm ở `web/src/words.ts`. `words.test.tsx` đọc mã nguồn và báo lỗi khi thiếu.
-- Nội dung có dạng `{"vi": …, "en": …}` và hiện bằng `Say`. Thiếu một ngôn ngữ thì hiện ngôn ngữ còn lại.
+## Xếp lịch
+1. Lấy giờ làm việc, trừ khối cố định, khối đã nhận và khoảng nghỉ.
+2. Xếp thứ tự việc: việc có giờ người dùng đã nói, rồi việc gấp, rồi hạn hoặc ngày định làm gần nhất, rồi việc cũ hơn.
+3. Đặt vào chỗ trống sớm nhất đủ dài, theo bước 15 phút. Việc dài hơn 90 phút được chia, mỗi phần ít nhất 30 phút.
+4. Việc không vừa thì thử việc nhỏ hơn kế tiếp, rồi báo việc còn thiếu chỗ.
+5. Giữ trống 20% mỗi ngày cho việc phát sinh.
 
-## Lĩnh vực
-- `collect/search.py` tìm ở arXiv, GitHub, Hacker News, chỉ gửi cụm từ đã duyệt. Trang tải trong tiến trình `collect`, tối đa 25 trang.
-- `fields/write.py` hỏi AI danh sách bài toán, rồi từng bài một. Link lấy từ trang đã tải, số phải có trong đúng trang được dẫn, công cụ phải có tên trong trang. Không có số đo độc lập hoặc của một dự án thì không được xếp Làm được ngay.
-- Tên model mạnh không lưu trong lĩnh vực, mà tra từ bảng khi hiện.
-- `api/fields.py` nhận file từ khung chat như nội dung lạ: kiểm khuôn, độ dài và link, sai thì không nhập gì.
+Lý do lưu dạng mã và số liệu, không lưu câu chữ. Giờ cố định lưu theo giờ địa phương.
 
-## Skill cho khung chat AI
-- `web/src/host/` là chỗ duy nhất khác nhau: `app.ts` gọi backend, `chat.ts` trả lời từ dữ liệu nằm trong trang (`answers.ts`) và giữ địa chỉ trong bộ nhớ. `#host` chọn một trong hai lúc build.
-- `make skill` build `web/` thành `skills/pertune/assets/page.html`. File này nằm trong repo để ai tải về cũng dùng được ngay. Trong file có mã băm của `web/`; sửa `web/` mà quên `make skill` thì `make check` báo lỗi.
-- `e2e/chat.spec.ts` mở app và trang này với cùng dữ liệu, so từng điểm ảnh. Phần chỉ một bên có thì đánh dấu `data-only`.
-- `scripts/build.py` chỉ dùng thư viện chuẩn, từ chối dữ liệu sai trước khi tạo trang, và thay mọi dấu `<` để chữ không thành mã.
+## Hoàn tác và sao lưu
+- Mỗi hành động ghi giá trị trước và sau trong cùng giao dịch với thay đổi. Hoàn tác từ chối nếu mục đó đã bị sửa tiếp.
+- Mỗi ngày mở app sao lưu một lần, giữ 14 bản hằng ngày. Bản sao lưu trước khi nâng cấp không tự xoá.
+- Xoá hẳn một ghi chú không xoá nó khỏi bản sao lưu cũ. App nói rõ và có nút xoá bản sao lưu.
+
+## Giao diện và ngôn ngữ
+- `web/src/theme.css` khai mọi màu, chữ và bo góc; `ui.tsx` có các phần dùng chung. `theme.test.tsx` kiểm tra tương phản ở nền sáng và tối.
+- Chữ giao diện viết trong `t("…")`, bản tiếng Anh ở `web/src/words.ts`. Nội dung người dùng không qua `t()` và không tự dịch.
+- Trình duyệt không tải gì từ mạng.
 
 ## MCP server
 - `store` xuất riêng một file `public.db` chỉ gồm bản ghi PUBLIC. Tiến trình `mcp` mở file này ở chế độ chỉ đọc. Nhờ vậy lỗi lọc trong code MCP cũng không làm lộ dữ liệu riêng tư.
@@ -105,9 +105,11 @@ Không phần nào có đủ ba khả năng: đọc dữ liệu riêng tư, đ�
 - `mcp` không import thư viện mạng hay chạy chương trình khác, và không ghi lại câu hỏi. Bảng trong file khai ở `store/public.py`, `mcp/data.py` đọc theo; đổi thì đổi cả hai.
 - Không xuất điểm xếp hạng, thứ tự thẻ, thẻ đã chọn, lịch sử đọc.
 - Nội dung tin trả về được ghi rõ là tài liệu từ nguồn ngoài, kèm link và ngày.
+- Hai công cụ giữ nguyên: tìm tin và tra model mạnh. Gợi ý ghép với việc không bao giờ xuất ra đây.
 
 ## Giao việc cho Orca
-- Bản giao việc chỉ gồm link và lời người dùng viết. Không chép tiêu đề, tóm tắt hoặc nội dung bài, vì agent nhận việc có quyền sửa repo.
+- M5 có mức sao chép. Phần gọi Orca CLI dưới đây là M7.
+- Bản giao việc chỉ gồm link và lời người dùng viết. Chữ AI viết dựa trên trang web không vào đây, kể cả khi đã nhận. Không chép tiêu đề, tóm tắt hoặc nội dung bài, vì agent nhận việc có quyền sửa repo.
 - Gọi `orca repo list` và `orca worktree create` với `--repo`, `--name`, `--agent claude`, `--prompt`. Truyền tham số dạng mảng, không ghép chuỗi shell. Tên worktree chỉ gồm chữ, số, gạch ngang.
 - Danh sách repo được phép nằm trong Settings, mặc định trống. Kiểm tra ở backend, không chỉ ở giao diện.
 - Khoá mẫu yêu cầu: đọc trước, trình kế hoạch, chờ duyệt, mở PR, không merge.
@@ -137,3 +139,6 @@ Thứ tự: kiểm tra đầu vào, kiểm tra nhãn, chạy trong giới hạn,
 ## Chưa kiểm chứng
 - Máy 16 GB RAM chạy Docker cùng Ollama có đủ nhanh không.
 - Orca CLI có gọi được từ tiến trình backend, và có báo khi agent làm xong không. Không thì theo dõi bằng PR trên GitHub.
+- Bộ gõ tiếng Việt thật (EVKey, OpenKey, Unikey) với ô nhập. Mới thử bằng giả lập.
+- Model trên máy nào viết lại tiếng Việt mà không rơi ý.
+- Lời gọi `claude -p` bị dừng giữa chừng có bị tính vào hạn mức gói không. Đã thử một lần: tiến trình thoát sau 0,8 giây, giữ được mục đã xong, nhưng Claude Code báo 0 token.

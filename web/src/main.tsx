@@ -1,7 +1,7 @@
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 
-import { start } from "#host";
+import { start } from "./route";
 import { load } from "./api/languages";
 import { App } from "./App";
 import "./theme.css";

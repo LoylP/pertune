@@ -6,13 +6,23 @@ import { App } from "./App";
 
 type Answers = Record<string, () => Response>;
 
+const EMPTY_DAY = {
+  today: "2027-01-05",
+  minute: 550,
+  spaces: [{ id: 1, name: "Công việc" }],
+  tasks: [],
+  blocks: [],
+  meetings: [],
+  hours: { days: [[480, 1020], [480, 1020], [480, 1020], [480, 1020], [480, 1020], null, null] },
+  free: 465,
+  overload: null,
+  leftovers: [],
+};
 const running: Answers = {
   "/api/status": () => Response.json({ name: "Pertune", version: "9.8.7" }),
-  "/api/today": () =>
-    Response.json({ state: "welcome", day: "2026-01-02", news_at: null, cards: [] }),
-  "/api/pipelines": () => Response.json([]),
+  "/api/work": () => Response.json(EMPTY_DAY),
 };
-const HOME = { name: /^Hôm nay,/, level: 1 } as const;
+const HOME = { name: /Thứ 3, tháng 1$/, level: 1 } as const;
 
 function answer(answers: Answers) {
   const fetch = vi.fn(async (input: Request | string) => {
@@ -41,9 +51,9 @@ function system(disk_encryption: string): Answers {
     "/api/ai/models": () =>
       Response.json({ providers: [], prices_at: null, prices_stale: false }),
     "/api/ai/calls": () => Response.json([]),
-    "/api/sources": () => Response.json([]),
-    "/api/profile": () => Response.json({ profile: null }),
-    "/api/writing": () => Response.json({ jobs: [], grading: null, per_day: 40 }),
+    "/api/hours": () => Response.json(EMPTY_DAY.hours),
+    "/api/fixed": () => Response.json([]),
+    "/api/backups": () => Response.json({ today: true, items: [] }),
     "/api/system": () => Response.json({ data_dir: "/home/demo/pertune", disk_encryption }),
   };
 }
@@ -55,15 +65,31 @@ beforeEach(() => {
 
 afterEach(() => {
   cleanup();
+  vi.useRealTimers();
   vi.unstubAllGlobals();
 });
 
-test("asks a new user to introduce themselves instead of making up cards", async () => {
+test("an empty day invites the user to write something down", async () => {
   answer(running);
   render(<App />);
-  expect(await screen.findByRole("link", { name: "Bắt đầu" })).toBeTruthy();
-  expect(screen.getByRole("heading", HOME)).toBeTruthy();
-  expect(screen.queryByText("Hết tin hôm nay.")).toBeNull();
+  expect(await screen.findByRole("heading", HOME)).toBeTruthy();
+  expect(screen.getByText("Trống 7 giờ 45 đến 17:00.")).toBeTruthy();
+  expect(screen.getByText("Hôm nay chưa có việc nào")).toBeTruthy();
+});
+
+test("what the user is typing stays when the backend stops", async () => {
+  vi.useFakeTimers({ shouldAdvanceTime: true });
+  answer({ ...running, "/api/draft": () => Response.json({ text: "" }), "/api/people": () => Response.json([]) });
+  render(<App />);
+  fireEvent.click(await screen.findByRole("button", { name: /^Ghi nhanh/ }));
+  const box = screen.getByRole("textbox", { name: "Bạn đang vướng gì?", hidden: true });
+  fireEvent.change(box, { target: { value: "gọi chị Hà" } });
+
+  answer({});
+  await vi.advanceTimersByTimeAsync(6000);
+  expect(await screen.findByText(/^Đang mất kết nối/)).toBeTruthy();
+  expect((box as HTMLTextAreaElement).value).toBe("gọi chị Hà");
+  expect(box.isConnected).toBe(true);
 });
 
 test("Settings shows that Pertune runs, and its version", async () => {

@@ -3,7 +3,6 @@
 # make update  get the newest version, or keep this one when the new one does not work
 # make restore  bring back an older backup of the data
 # make check  run every check (CI runs exactly this)
-# make skill  rebuild the page for AI chats after changing web/, and pack skills/pertune.zip
 # make types  regenerate TypeScript types after changing the API
 
 PY := cd backend && uv run --no-sync
@@ -16,7 +15,7 @@ CHECKS := check-python-style check-python-types check-python-tests check-python-
 	check-boundaries \
 	check-api-types check-web-style check-web-types check-web-tests check-app
 
-.PHONY: app mcp-demo update restore trial check skill types setup browser $(CHECKS)
+.PHONY: app mcp-demo update restore trial check types setup browser $(CHECKS)
 
 app: setup web/dist/index.html
 	@$(PY) pertune
@@ -46,11 +45,6 @@ check: setup
 
 types: setup
 	@$(call generate_types,src/api/schema.d.ts)
-
-skill: setup
-	@$(WEB) build:chat -- --logLevel warn
-	@$(PY) python -c "from pertune.api.skill import pack; open('../skills/pertune.zip', 'wb').write(pack())"
-	@echo "Đã đóng gói: skills/pertune.zip"
 
 setup: web/node_modules/.package-lock.json
 	@cd backend && uv sync --locked --quiet

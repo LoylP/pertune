@@ -80,6 +80,32 @@ type = "forbidden"
 source_modules = ["pertune.collect", "pertune.llm", "pertune.handoff"]
 forbidden_modules = ["pertune.store", "pertune.learn", "pertune.tasks"]
 
+# Rules about words and time. They get everything they need handed to them.
+[[tool.importlinter.contracts]]
+name = "rules-are-pure"
+type = "forbidden"
+source_modules = ["pertune.capture", "pertune.plan"]
+forbidden_modules = [
+  "pertune.api", "pertune.cards", "pertune.collect", "pertune.fields", "pertune.handoff",
+  "pertune.learn", "pertune.llm", "pertune.mcp", "pertune.net", "pertune.store", "pertune.tasks",
+  "aiohttp", "asyncio", "http", "httpcore", "httpx", "httpx2", "requests", "socket", "sqlite3",
+  "subprocess", "urllib", "urllib3",
+]
+
+# News comes from outside. What handles it may not see what the user works on. A task can take a
+# link from the news, but the request for it starts on the side of the task.
+[[tool.importlinter.contracts]]
+name = "news-knows-no-tasks"
+type = "forbidden"
+source_modules = [
+  "pertune.api.pipelines", "pertune.api.news", "pertune.api.cards", "pertune.api.fields",
+  "pertune.api.claude", "pertune.api.words",
+]
+forbidden_modules = [
+  "pertune.api.notes", "pertune.api.schedule", "pertune.api.tasks", "pertune.capture",
+  "pertune.plan", "pertune.store.tasks", "pertune.tasks",
+]
+
 [[tool.importlinter.contracts]]
 name = "ranking-has-no-llm"
 type = "forbidden"
@@ -89,28 +115,6 @@ forbidden_modules = [
   "aiohttp", "http", "httpcore", "httpx", "httpx2", "requests", "socket", "urllib", "urllib3",
 ]
 
-[[tool.importlinter.contracts]]
-name = "writing-has-no-private-data"
-type = "forbidden"
-source_modules = [
-  "pertune.cards.write", "pertune.cards.answers", "pertune.cards.article",
-  "pertune.cards.languages", "pertune.cards.topics",
-]
-forbidden_modules = ["pertune.store", "pertune.learn", "pertune.tasks", "pertune.cards.rank"]
-
-# The import rules above cannot see what api passes on, so its AI part may not know the profile,
-# the chosen cards or what the user did either.
-[[tool.importlinter.contracts]]
-name = "ai-jobs-know-no-user"
-type = "forbidden"
-source_modules = ["pertune.api.writing"]
-forbidden_modules = [
-  "pertune.api.cards", "pertune.api.fields", "pertune.cards.rank", "pertune.store.cards",
-  "pertune.store.fields",
-]
-allow_indirect_imports = true
-
-# Turns pages into text about a field. It gets a way to ask, and cannot find one itself.
 [[tool.importlinter.contracts]]
 name = "fields-have-no-network-and-no-store"
 type = "forbidden"
@@ -165,9 +169,9 @@ forbidden_modules = [
 name = "only-llm-reads-keys"
 type = "forbidden"
 source_modules = [
-  "pertune.api", "pertune.cards", "pertune.collect", "pertune.fields", "pertune.handoff",
-  "pertune.labels",
-  "pertune.learn", "pertune.mcp", "pertune.net", "pertune.store", "pertune.tasks",
+  "pertune.api", "pertune.capture", "pertune.cards", "pertune.collect", "pertune.fields",
+  "pertune.handoff", "pertune.labels", "pertune.learn", "pertune.mcp", "pertune.net",
+  "pertune.plan", "pertune.store", "pertune.tasks",
 ]
 forbidden_modules = ["keyring"]
 allow_indirect_imports = true

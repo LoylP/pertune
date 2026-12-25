@@ -2,7 +2,6 @@
 
 import json
 from collections.abc import Callable
-from copy import deepcopy
 from pathlib import Path
 from typing import Any
 
@@ -190,7 +189,6 @@ def test_nothing_leaves_before_the_user_presses_send(setup: Fields) -> None:
     assert setup.call("POST", "/fields/construction/renew", expect=409)["detail"] == (
         "needs-approval"
     )
-    setup.call("PATCH", "/fields/construction", {"auto": True}, expect=409)
     setup.run("fields")
     assert (setup.collector.searched, setup.gateway.asked) == ([], [])
 
@@ -204,7 +202,8 @@ def test_a_field_is_searched_read_and_written(setup: Fields) -> None:
     assert {p.label for r in setup.gateway.asked for p in r.parts} == {Label.TOPIC}
     assert (field["waiting"], field["problem"], field["approved"]) == (False, None, MODEL)
     content = field["content"]
-    assert content["name"] == both("Ngành thử", "Demo trade")
+    # In the language of the app, and in no other.
+    assert content["name"] == {"vi": "Ngành thử"}
     assert content["by"] == "demo"
     assert content["problems"][0]["ready"] == "try"
     # Its number says nothing about the name.
@@ -267,16 +266,18 @@ def test_a_provider_that_moved_needs_a_new_approval(setup: Fields) -> None:
     assert setup.fields()[0]["problem"] == "label-refused"
 
 
-def test_a_field_is_renewed_every_week_only_when_the_user_wants(setup: Fields) -> None:
+def test_no_field_renews_itself_even_when_an_earlier_version_was_told_to(setup: Fields) -> None:
     setup.ai.set_enabled(True)
     field = setup.add()
-    setup.now += 8 * DAY
+    with setup.database.transaction() as db:
+        db.execute("UPDATE fields SET auto = 1")
+    setup.now += 30 * DAY
     assert not setup.pipelines.due("fields")
-    setup.call("PATCH", f"/fields/{field['id']}", {"auto": True})
-    assert setup.pipelines.due("fields")
     setup.run("fields")
+    assert len(setup.collector.searched) == 1
+    setup.call("POST", f"/fields/{field['id']}/renew")
+    setup.pipelines.wait("fields")
     assert len(setup.collector.searched) == 2
-    assert not setup.pipelines.due("fields")
 
 
 def test_a_shipped_field_can_be_replaced_restored_and_put_away(setup: Fields) -> None:
@@ -312,51 +313,24 @@ def test_a_field_shows_its_own_news(setup: Fields) -> None:
     assert [row["title"] for row in news] == ["Paperwork is easier now"]
 
 
-# A file made in an AI chat
-
-
-def made_elsewhere() -> dict[str, Any]:
-    return {**PACKS["office"].model_dump(mode="json"), "id": "my-trade", "color": "tool"}
-
-
-def test_a_field_made_elsewhere_can_be_put_in(setup: Fields) -> None:
-    done = setup.call("POST", "/fields/import", {"day": "2026-12-25", "fields": [made_elsewhere()]})
-    assert (done["problem"], len(done["names"])) == (None, 1)
-    [field, *_] = setup.fields()
-    assert (field["id"], field["made"], field["approved"]) == ("my-trade", "elsewhere", None)
-    assert (setup.gateway.asked, setup.collector.searched) == ([], [])
-
-
-def test_a_bad_file_changes_nothing_and_says_where(setup: Fields) -> None:
-    def broken(change: Callable[[dict[str, Any]], None]) -> str:
-        bad = deepcopy(made_elsewhere())
-        change(bad)
-        body = {"fields": [{**made_elsewhere(), "id": "good"}, bad]}
-        answer = setup.call("POST", "/fields/import", body)
-        assert (answer["problem"], answer["names"]) == ("file-refused", [])
-        return answer["where"]
-
-    def way(field: dict[str, Any]) -> dict[str, Any]:
-        return field["problems"][0]["ways"][0]
-
-    odd_link = broken(lambda f: way(f)["evidence"][0].update(link="javascript:alert(1)"))
-    assert "fields 2" in odd_link and "problems 1" in odd_link and "link" in odd_link
-    assert "ready" in broken(lambda f: f["problems"][0].update(ready="certainly"))
-    broken(lambda f: way(f)["evidence"][0].update(source=""))
-    broken(lambda f: f["problems"].append(f["problems"][0]))
-    broken(lambda f: f.update(id="../up"))
-    broken(lambda f: f.update(name={"vi": "x" * 500}))
-    assert setup.call("POST", "/fields/import", {"fields": []})["problem"] == "file-refused"
-    assert setup.call("POST", "/fields/import", {"hello": 1})["problem"] == "file-refused"
-    assert [f["id"] for f in setup.fields()] == list(PACKS)
-
-
-def test_two_different_languages_can_be_chosen(setup: Fields) -> None:
-    assert setup.call("GET", "/languages") == {"main": "vi", "second": "en", "show": "both"}
-    setup.call("PUT", "/languages", {"main": "ja", "second": "ja", "show": "both"}, expect=409)
-    setup.call("PUT", "/languages", {"main": "xx", "second": None, "show": "main"}, expect=422)
-    alone = setup.call("PUT", "/languages", {"main": "en", "second": None, "show": "both"})
-    assert alone == {"main": "en", "second": None, "show": "main"}
+@pytest.mark.parametrize(
+    ("before", "language"),
+    [
+        (None, "vi"),
+        ({"main": "en", "second": "vi", "show": "both"}, "en"),
+        ({"main": "ja", "second": "en", "show": "second"}, "vi"),
+    ],
+)
+def test_one_language_is_left_of_the_earlier_two(
+    setup: Fields, before: dict[str, str] | None, language: str
+) -> None:
+    if before:
+        with setup.database.transaction() as db:
+            db.execute("INSERT INTO settings VALUES ('languages', ?)", (json.dumps(before),))
+    assert setup.call("GET", "/language") == {"language": language}
+    setup.call("PUT", "/language", {"language": "ja"}, expect=422)
+    setup.call("PUT", "/language", {"language": "en"})
+    assert setup.call("GET", "/language") == {"language": "en"}
 
 
 def test_other_programs_never_hear_about_fields(setup: Fields) -> None:

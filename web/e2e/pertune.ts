@@ -9,9 +9,11 @@ import { test as base } from "@playwright/test";
 type Pertune = { url: string; launchUrl: string; dataDir: string; fakeProvider: string; fakeSite: string };
 
 /** A real Pertune with pretend AI providers and news sites, its own port and empty data folder, never the user's. */
-export const test = base.extend<{ pertune: Pertune }>({
-  // eslint-disable-next-line no-empty-pattern -- Playwright requires this form
-  pertune: async ({}, provide, testInfo) => {
+export const test = base.extend<{ pertune: Pertune; now: string }>({
+  /** Local time, such as "2027-01-05T09:10", for Pertune and the page. Empty: the real one. */
+  now: ["", { option: true }],
+  pertune: async ({ now, page }, provide, testInfo) => {
+    if (now) await page.clock.install({ time: new Date(now) });
     const port = 4757 + testInfo.parallelIndex;
     const dataDir = await mkdtemp(join(tmpdir(), "pertune-e2e-"));
     const app = spawn("../backend/.venv/bin/python", ["../backend/tests/demo_app.py"], {
@@ -21,6 +23,7 @@ export const test = base.extend<{ pertune: Pertune }>({
         PERTUNE_NO_BROWSER: "1",
         PERTUNE_NO_AUTORUN: "1",
         PERTUNE_DATA_DIR: dataDir,
+        PERTUNE_DEMO_NOW: now,
       },
     });
     const stopped = once(app, "exit");

@@ -1,123 +1,110 @@
 # Pertune: sản phẩm
 
-**Your personal agentic AI, tuned to you.**
-Biến những gì đang xảy ra trong AI thành quyết định và hành động cho riêng người dùng, trong khoảng 5 phút mỗi ngày.
+**Ghi điều đang vướng bằng lời thường ngày. Pertune giúp biến nó thành việc, có giờ làm, có hướng giải quyết, và theo đến khi xong.**
+Một người dùng, chạy trên máy của họ. Tắt hết AI vẫn dùng được.
 
 ## Màn hình
-1. **Hôm nay:** tối đa 25 tin rồi hết, 5 box lớn và 20 box nhỏ, việc trong tuần, đề xuất tự cải tiến nếu có.
-2. **Lĩnh vực:** AI đang giải được bài toán nào trong một nghề, bằng cách nào, ai đã đo.
-3. **Tin mới** và **Model mạnh:** mọi tin từ các nguồn, và bảng xếp hạng theo loại việc.
-4. **Kho:** tin đã lưu, bài toán đã lưu, câu chuyện, ý tưởng, task.
-5. **Settings:** nhà cung cấp AI, dùng trong khung chat AI, ngôn ngữ, sở thích, nguồn tin, pipeline, MCP, dữ liệu.
+1. **Hôm nay:** việc đã chọn cho hôm nay cạnh trục giờ. Mở app là thấy.
+2. **Việc:** mọi việc, một cấp việc con, lọc theo không gian, hạn, trạng thái.
+3. **Lịch:** tuần dạng thời khoá biểu, gồm khối cố định và khối việc.
+4. **Ghi chú:** ghi nhanh, ghi chú họp, rồi xử lý thành việc.
+5. **Bản tin:** tin mới và cách làm có sẵn, và tin nào giúp được việc nào.
+6. **Settings:** AI và bảng model mạnh, mức dùng, lịch sử chạy, giờ làm việc, không gian, ngôn ngữ, dữ liệu và sao lưu, dữ liệu cũ, Claude hỏi Pertune.
 
-## Thẻ và câu chuyện
-Box cho liếc là hiểu: ảnh, loại tin, tiêu đề ngắn, một dòng mô tả. Bấm vào thì đọc ngay trong app, không đẩy người đọc ra trang ngoài: điều đáng nhớ và vì sao đáng để ý ở trên cùng, rồi ý chính có tô từ khoá, thông tin nhanh, cuối cùng mới là link bài gốc.
+## Ô nhập
+Có ở mọi màn hình, mở bằng Ctrl+K hoặc ⌘K, hoặc bằng nút.
 
-Loại tin để nhìn: Model mới, Công cụ, Hướng dẫn, Nghiên cứu, Doanh nghiệp, An toàn, Chính sách, Góc nhìn. Mỗi loại một màu.
+- Chữ đang gõ được lưu nháp liên tục. Lời gốc được lưu nguyên văn.
+- Dưới ô là bản hiểu được bằng quy tắc: tiêu đề, **ngày định làm**, **hạn**, thời lượng, **ưu tiên**, người. Mỗi mục bấm sửa được. Ngày luôn hiện đủ thứ và ngày tháng.
+- **Enter** nhận bản hiểu được và tạo việc. **Esc** cất nguyên lời gốc vào Ghi chú, có nút hoàn tác. Ô trống thì Esc chỉ đóng.
+- Ghi nhanh một ý không dùng AI. Ghi chú dài mới có nút **Tách thành việc**, kèm nơi nhận và số token ước tính.
+- `/` mở lệnh, `@` nhắc tới người hoặc việc. Mọi lệnh đều có nút tương ứng.
+- `/` chỉ mở bảng lệnh ở đầu ô hoặc sau dấu cách, và không mở trong ngày tháng hay link. `@` trong email không mở danh sách.
+- Phím bấm khi bộ gõ đang ghép dấu không gửi và không chọn lệnh.
 
-Chi tiết luôn nói vì sao tin hiện cho bạn. Hành động không bắt buộc: Bỏ qua, Theo dõi, Giao việc. Từ M6 có thêm Lưu thành task hoặc ý tưởng.
+### Quy ước ngày giờ
+| Lời | Hiểu là |
+|---|---|
+| mai, mốt | Ngày mai, ngày kia. Là ngày định làm |
+| trước thứ 6 | Hạn là hết thứ 5. Hôm nay là thứ 6 thì hiểu là thứ 6 tuần sau |
+| thứ 6 | Thứ 6 gần nhất sắp tới, không tính hôm nay |
+| cuối tuần | Thứ 7, hiện dấu "tôi đoán" |
+| 3h chiều, 15h | 15:00 |
+| 30p, nửa tiếng, 1 tiếng rưỡi | 30, 30, 90 phút |
+| gấp | Ưu tiên cao |
 
-Xếp hạng theo **nhu cầu**, không theo chủ đề cố định, dựa trên User Needs Model 2.0 (smartocto và Dmitry Shishkin, CC BY-SA 4.0): Update me, Keep me engaged, Educate me, Give me perspective, Inspire me, Divert me, Help me, Connect me.
+Quy tắc không chắc thì giữ chữ đó trong tiêu đề, không đoán lặng lẽ.
 
-**Câu chuyện** gom nhiều bài cùng nói về một ý và tách rõ: ý kiến của ai, bằng chứng, ý kiến ngược lại, liên hệ với người dùng. Chủ đề tự hình thành từ bài viết. Nguồn gồm cả những người đáng theo dõi, không chỉ trang tin.
+## Việc
+- **Trạng thái:** Cần làm, Đang làm, Đang chờ người khác (chờ ai, hỏi lại ngày nào), Xong, Bỏ.
+- **Không gian:** Công việc, Học, Cá nhân, tự thêm được. Dự án là một nhãn trong không gian.
+- Có việc con thì thời lượng của việc cha là tổng các việc con.
 
-## Lĩnh vực
-Dành cho câu hỏi "AI giúp được gì trong nghề của tôi". Có sẵn vài bộ làm ví dụ, và người dùng tự thêm lĩnh vực bất kỳ.
+## Ghi chú thành việc
+- Bản gốc luôn giữ. Đề xuất nằm riêng, chia thành: vấn đề, việc cần làm, đã chốt, còn hỏi, cần theo dõi.
+- Mỗi đề xuất trỏ về câu gốc, và nhận, sửa hoặc bỏ riêng được. Có hoàn tác.
+- Câu nào không chắc thì để ở "Chưa phân loại", không nhét vào nhóm nào.
+- Không có AI thì người dùng bấm vào từng câu để biến nó thành việc.
+- Chữ AI viết có nền, viền và nhãn "AI đề xuất" cho đến khi được nhận hoặc sửa.
+- Thiếu thông tin thì hỏi tối đa 2 câu.
 
-- Bài toán chia ba nhóm: **Làm được ngay**, **Thử trong phạm vi nhỏ**, **Chưa nên dựa vào**. Chỉ được vào nhóm đầu khi có người đo mà không bán công cụ đó.
-- Mỗi bài toán có cách làm, các bước, công cụ, model đang mạnh nhất cho việc đó, và ai đã đo, kèm link và ngày.
-- Thêm hoặc cập nhật thì app soạn cụm từ tìm, người dùng sửa, thấy rõ ai nhận gì rồi mới bấm gửi. Danh sách lĩnh vực là dữ liệu riêng tư.
+## Tìm hướng giải quyết
+- Tối đa 3 hướng. Mỗi hướng có bước đầu tiên làm được ngay và nguồn.
+- Nguồn là "theo hiểu biết của model", hoặc link đã mở kèm ngày của bài. Bài không ghi ngày thì nói là không ghi. Không có nguồn tốt thì nói thẳng.
+- Muốn tìm trên web: người dùng thấy và sửa câu tìm, thấy nơi nhận, rồi mới bấm.
 
-## Song ngữ
-Mặc định Việt và Anh, hiện cùng lúc, ngôn ngữ thứ hai nhỏ và nhạt hơn. Một công tắc ở đầu trang đổi cả nội dung, nút và menu. Chọn được cặp khác trong Settings; nút và menu hiện có tiếng Việt và tiếng Anh.
+## Bản tin
+- Tin tự lấy khi app đang mở, chọn tối đa 25 tin bằng quy tắc, không dùng AI. Tiêu đề giữ tiếng gốc cho tới khi bấm đọc giúp.
+- **Đọc giúp tôi:** một lần gọi Claude cho cả tiêu đề tiếng Việt và phần ghép với việc. Người dùng thấy và bỏ chọn được từng việc trước khi gửi.
+- Gợi ý hiện ngay dưới việc đó ở Hôm nay và Việc: giúp được gì, bước đầu tiên, nguồn, "chưa kiểm chứng". Chọn Thêm vào việc hoặc Không hợp.
+- Phần lớn việc sẽ không có tin nào hợp, và app nói thẳng như vậy.
+- Mỗi tin có nút **Thành việc**, kèm link bài.
 
-## Dùng trong khung chat AI
-Ai có sẵn gói Claude, ChatGPT hoặc Gemini thì đưa cho AI đó skill `skills/pertune/`. AI tự tìm tin và dựng trang Pertune ngay tại đó, cùng giao diện với app. Hai cách tách rời nhau ([quyết định 0006](decisions/0006-hai-cach-dung-ai.md)); dữ liệu chỉ đi từ khung chat sang app khi người dùng tự nhập file.
+## Xếp lịch
+- Bằng quy tắc, không dùng AI. Cùng dữ liệu thì luôn ra cùng lịch.
+- Đề xuất hiện mờ cho đến khi nhận. Khối đã nhận không bao giờ tự dời.
+- Mỗi khối có câu "vì sao ở đây".
+- Quá tải thì nói thiếu bao nhiêu giờ và gợi ý việc nên dời.
+- Việc chưa có thời lượng thì tạm tính 30 phút và ghi rõ là tạm tính.
+- Cuối giờ làm hoặc lần mở app kế tiếp, app hỏi từng việc chưa xong: dời, chia nhỏ hay bỏ.
+- Kéo thả bằng chuột, và có form đổi giờ cho bàn phím và điện thoại.
 
-## Khởi tạo, khoảng 2 phút
-1. Chọn 3 nhu cầu quan trọng nhất và nhu cầu không cần.
-2. Vai trò, mục tiêu, công cụ đang dùng. Có thể bỏ qua.
-3. Chọn giữa các cặp thẻ thật, có trộn thẻ ít phổ biến.
-4. App tóm tắt "Tôi hiểu bạn như sau". Người dùng sửa được.
+## AI dùng ở đâu
+- Chỉ ba chỗ, và chỉ khi bấm: tách ghi chú thành việc, đọc bản tin, tìm hướng giải quyết. Mỗi lần bấm là một lời gọi Claude Code. Mọi thứ khác dùng quy tắc.
+- Có hạn mức token mỗi tháng, chạm thì dừng và nói rõ. Settings cho xem đã dùng bao nhiêu.
+- Chưa cài hoặc chưa đăng nhập Claude Code thì app chỉ cách làm, và vẫn tách được bằng tay.
 
-## Vòng tự cải tiến
-App tự nhận ra lúc cần đổi và hỏi xem nó hiểu đúng không. Người dùng không phải dạy app.
+## AI đang làm gì
+- Việc chạy quá 1 giây hiện: kế hoạch, bước đang làm, công cụ, nguồn, thời gian, chi phí.
+- Lý do của bước do app viết sẵn. Phần tóm tắt suy luận chỉ hiện khi model thật sự trả về, mặc định thu gọn.
+- **Dừng** đóng kết nối thật và giữ các bước đã xong. Với hãng trên mạng, app nói rõ là có thể vẫn bị tính tiền phần đã chạy.
+- Sửa rồi chạy tiếp: bước nào đầu vào không đổi thì dùng lại kết quả.
+- Đổi màn hình hay tải lại trang không mất tiến trình. Tắt hẳn app thì lượt đang chạy ghi là bị ngắt và chạy tiếp được.
 
-1. **Quan sát:** đọc hết, lướt qua, quay lại, tìm thêm, hoàn thành task.
-2. **Phát hiện lệch:** phải rõ và lặp lại. Thời gian vắng mặt không tính.
-3. **Loại ý dở** trên dữ liệu cũ. Dữ liệu ít nên bước này không đủ để kết luận là tốt.
-4. **Đề xuất:** tôi thấy gì (có số liệu), tôi hiểu là gì, tôi muốn đổi gì. Trả lời: Đúng, đổi đi / Đúng nhưng tạm thời / Không phải vậy.
-5. **Thử 7 ngày**, rồi hỏi giữ hay quay lại.
+## Riêng tư
+- Việc, ghi chú, lịch, tên người là PRIVATE. Mặc định chỉ dùng quy tắc.
+- Claude Code là nơi nhận trên mạng, tắt sẵn. Mỗi lần gửi hiện đúng nội dung, nơi nhận và số token ước tính, rồi người dùng bấm.
+- Phần đọc web không thấy ghi chú gốc và không tạo hay sửa được việc.
 
-Quy tắc:
-- Tối đa một đề xuất mỗi tuần. Mọi thay đổi có lịch sử và nút quay lại.
-- Phân biệt "hay đọc" với "cần cho mục tiêu". Hai thứ lệch nhau thì nói ra.
-- 1 trong 5 tin lớn luôn nằm ngoài sở thích đã biết. Vòng học không được xoá chỗ này.
-- Quyền tự làm phải kiếm được: chỉ xin tự động một loại thay đổi sau nhiều lần đoán đúng. Đoán sai nhiều thì quay lại chế độ hỏi.
-- Điều người dùng đặt trong Settings luôn thắng điều app học được.
-- Chỉ học từ hành vi và xác nhận của người dùng.
+## Giao cho Orca
+Từ một việc, app soạn bản giao để người dùng sửa và sao chép. Bản này chỉ có chữ của người dùng và link. Chữ AI viết dựa trên trang web không được đưa vào, kể cả khi đã nhận.
 
-## Ý tưởng tự thức dậy
-Người dùng ghi ý tưởng kèm lý do chưa làm được. Khi có thứ mới gỡ đúng chỗ vướng, app nhắc lại và nói vì sao.
-
-## Giao việc cho Orca
-Từ đọc thành làm. Khi một thẻ hoặc ý tưởng đáng làm, người dùng giao nó cho Claude Code trong một repo khác của họ.
-
-1. Bấm **Giao việc**. Pertune mở bản nháp: link, vì sao quan tâm, muốn có gì, repo đích, thế nào là xong.
-2. Người dùng viết và sửa. App nhắc rằng nội dung này sẽ được gửi tới Claude.
-3. Bấm gửi. Orca tạo worktree trong repo đích và mở Claude Code với yêu cầu đó.
-4. Claude Code trình bày kế hoạch và chờ duyệt trong Orca. Kết thúc ở PR.
-5. Trạng thái và link PR hiện lại trên thẻ.
-
-Hai mức: **sao chép** bản giao việc để tự dán vào Orca (M4), rồi **gửi thẳng** qua Orca CLI (M7). Orca chưa mở hoặc lỗi thì luôn còn mức sao chép.
-
-**Portfolio là việc thứ hai, không phải việc đầu.** Khi một việc đã có kết quả chạy thật, Pertune hỏi có muốn đưa vào portfolio không và tạo một bản giao việc riêng. Chủ đề mới đọc thì chưa.
-
-## Pertune MCP server
-Hỏi Pertune ngay từ Claude, ví dụ "Tuần này có gì mới về AI agent?".
-
-- **Tools:** tìm tin, tra model mạnh theo từng loại việc. Sau M4 có thêm xem một câu chuyện.
-- **Resource:** tin mới thu thập. **Prompt:** tóm tắt tuần.
-- Chỉ đọc, chỉ dữ liệu công khai. Không trả bản tin hôm nay hoặc câu "vì sao hiện cho bạn", vì chính việc chọn thẻ đã để lộ sở thích.
-- Bắt đầu bằng STDIO. Chỉ thêm Streamable HTTP khi có lý do, và chỉ mở ở 127.0.0.1.
-
-## Pipeline
-Settings liệt kê từng pipeline: làm gì, dùng tool hoặc model nào, lần chạy cuối, chi phí, lỗi. Bật, tắt và chạy lại được. Không có trình kéo thả.
-
-## Settings cho AI
-Chọn hãng hoặc Tuỳ chỉnh, nhập URL và key, kiểm tra kết nối, tải danh sách model, gán model cho từng việc, đặt hạn mức tháng. Hai cách: model chạy trên máy, hoặc API key. Tắt hết LLM thì vẫn đủ 25 tin bằng chữ gốc.
-
-## Tuỳ biến
-1. Trong Settings: model, nguồn, nhu cầu, sáng hoặc tối.
-2. Bằng file cấu hình: pipeline, bộ nguồn theo ngành.
-3. Bằng plugin: engine mới theo một khuôn chung, không đụng lõi.
-
-## Giao diện
-- Cảm giác một tờ báo sáng của riêng bạn, không phải dashboard. Dễ đọc, có điểm kết thúc, không biểu đồ trang trí. Màu chỉ để phân biệt loại tin, luôn kèm tên.
-- Tiện hơn là trống: lọc, tìm, đếm tin đã xem và chuyển tin bằng phím mũi tên nằm ngay trên trang.
-- Thiết kế phải tránh kiểu giao diện AI rập khuôn. Màu, chữ, khoảng cách khai báo một chỗ.
-- Phông chữ hiển thị đủ dấu tiếng Việt. Đạt WCAG 2.2 mức AA, dùng được bằng bàn phím.
-- Câu chữ nói rõ app biết gì, đoán gì.
+## Ngôn ngữ và giao diện
+- Nút và menu có tiếng Việt và tiếng Anh, mặc định một ngôn ngữ. Nội dung của người dùng giữ nguyên, không tự dịch.
+- Đạt WCAG 2.2 AA và dùng được bằng bàn phím. Màu không bao giờ là dấu hiệu duy nhất.
 
 ## Không làm
 - Nhiều người dùng, đồng bộ đám mây, truy cập từ mạng ngoài.
-- Tự đăng bài, nhắn tin, merge PR, hoặc cập nhật portfolio mà không hỏi. Nhận mật khẩu, cookie mạng xã hội, hoặc cào dữ liệu tài khoản.
-- Kết nối Facebook, Instagram.
-- n8n hoặc trình kéo thả workflow.
+- Tự gửi tin nhắn, tự hẹn người khác, tự merge, tự đăng.
+- AI chạy nền. Dựng Pertune trong khung chat AI.
+- Nhắc giờ khi app đã tắt.
 
 ## Lộ trình
-Chỉ chuyển mốc khi tiêu chí đã đạt và người dùng đã tự thử.
-
 | Mốc | Kết quả | Xong khi |
 |---|---|---|
-| M0 | Khung chạy được | Một lệnh mở được app, CI xanh, có test ranh giới module |
-| M1 | Settings và cổng LLM | Dùng được Gemini, OpenRouter, Ollama, URL tuỳ chỉnh. Key không lộ ở CSDL, log, API. Dữ liệu PRIVATE bị từ chối |
-| M2 | Thu thập và pipeline | Lấy tin từ nhiều nguồn mà không cần LLM. Có bảng model mạnh theo loại việc, kèm nguồn và ngày. Xem, bật, tắt, chạy lại pipeline. Một nguồn lỗi không làm dừng nguồn khác |
-| M3 | Pertune MCP server | Claude kết nối và hỏi được. Có test chứng minh dữ liệu TOPIC, PRIVATE, thiếu nhãn không lọt ra. Người khác clone về chạy được ngay với dữ liệu demo |
-| M4 | Thẻ và Hôm nay | Khởi tạo, thẻ mỗi ngày, ít nhất một câu chuyện, Giao việc bằng nút sao chép. Bộ 20 bài đánh giá, 5 bài có prompt injection. Cập nhật app có sao lưu và khôi phục |
-| Dừng | Dùng thử 7 ngày | Người dùng muốn mở lại mỗi ngày, và đã giao ít nhất một việc thật. Không thì sửa nội dung thẻ, chưa làm M5 |
-| M5 | Vòng tự cải tiến | Chỉ một loại đề xuất: tỉ lệ các nhu cầu. Đạt test với người dùng giả lập |
-| M6 | Task, ý tưởng, lịch tuần | Tối đa 3 việc chính mỗi tuần, đặt được vào ngày. Ý tưởng tự thức dậy |
-| M7 | Giao việc thẳng cho Orca | Gửi từ thẻ, task hoặc ý tưởng. Chỉ repo đã cho phép. Trạng thái và PR quay về. Gợi ý portfolio khi có kết quả |
+| M5 | Năm màn hình, gồm bản tin chọn bằng quy tắc, ô nhập, xếp lịch, hoàn tác, sao lưu hằng ngày. Không cần AI | Tắt AI vẫn đi hết đường: ghi, thành việc, xếp giờ, xong. Dữ liệu cũ còn đủ từng dòng |
+| M6 | Claude Code tách ghi chú, đọc bản tin và ghép với việc, gợi ý hướng. Xem tiến trình, dừng, chạy tiếp, lịch sử. Thấy nội dung gửi, có hạn mức token | Bộ câu thử tiếng Việt đạt ngưỡng. Dừng làm model ngừng thật |
+| Dừng | Dùng thật 7 ngày | Ít nhất 5 ngày có ghi việc, và phần lớn khối đã nhận được làm hoặc dời có chủ ý |
+| M7 | Tìm web tổng quát, giao thẳng cho Orca, `@repo` | Người dùng cần sau khi dùng thử |
 
-**Để sau, chưa cam kết:** đọc GitHub công khai của người dùng, nhập dữ liệu LinkedIn, đọc Google Calendar, dùng MCP server bên ngoài làm nguồn, bài test model riêng, "Có đáng đổi không?", nhìn lại sau 30 ngày, nghiên cứu sâu, tự đề xuất sửa prompt, model hoặc pipeline.
+**Để sau:** vòng tự cải tiến, ý tưởng tự thức dậy, Google Calendar, nhập và xuất ICS, lặp phức tạp, nhắc giờ khi app tắt, ghi âm họp.

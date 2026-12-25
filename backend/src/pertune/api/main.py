@@ -86,6 +86,11 @@ def run() -> None:
     # Holding the port first means a second Pertune never touches the database.
     with bind(port) as listener, only_user(default_data_dir()):
         database = Database(default_data_dir())
+        try:
+            database.back_up_today()
+        except (OSError, StoreError):
+            # Settings say so too. Not a reason to keep the user from their tasks.
+            print("Hôm nay chưa sao lưu được dữ liệu. Kiểm tra dung lượng ổ đĩa.", flush=True)
         session = Session()
         pipelines = Pipelines(database, Collector())
         app = create_app(database, KeyStore(system_backend()), session, WEB_DIR, pipelines)

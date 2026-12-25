@@ -13,14 +13,14 @@ SHOWN = 10
 def backups(folder: Path) -> list[Path]:
     found = [
         path
-        for path in (folder / "backups").glob("pertune-v*.db")
-        if re.fullmatch(r"pertune-v\d+-\d{8}-\d{6}-\d+\.db", path.name)
+        for path in (folder / "backups").glob("pertune-*.db")
+        if re.fullmatch(r"pertune-(v\d+-\d{8}-\d{6}-\d+|day-\d{8})\.db", path.name)
     ]
-    return sorted(found, key=lambda path: path.name.split("-", 2)[2], reverse=True)
+    return sorted(found, key=lambda path: path.stat().st_mtime, reverse=True)
 
 
 def _when(path: Path) -> str:
-    moment = datetime.strptime("-".join(path.stem.split("-")[2:4]), "%Y%m%d-%H%M%S")
+    moment = datetime.fromtimestamp(path.stat().st_mtime)
     return moment.strftime("%H:%M ngày %d/%m/%Y")
 
 
