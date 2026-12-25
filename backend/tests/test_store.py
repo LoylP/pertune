@@ -101,3 +101,93 @@ def test_data_lives_outside_the_repo(monkeypatch: pytest.MonkeyPatch) -> None:
     repo = Path(__file__).parents[2]
     assert not default_data_dir().is_relative_to(repo)
     assert default_data_dir().name == "pertune"
+
+
+# Copies of the data
+
+
+def test_one_backup_for_each_day(tmp_path: Path) -> None:
+    database = with_note(tmp_path)
+    made = database.back_up_today()
+    assert made is not None
+    assert (notes(made), mode(made)) == ([("keep me",)], 0o600)
+    assert database.back_up_today() is None
+    assert [backup.daily for backup in database.backups()] == [True]
+
+
+def test_only_fourteen_days_are_kept_and_no_other_backup_goes(tmp_path: Path) -> None:
+    with_note(tmp_path)
+    database = Database(tmp_path, V2)
+    folder = tmp_path / "backups"
+    for day in range(10, 30):
+        (folder / f"pertune-day-202001{day}.db").write_bytes(b"")
+    database.back_up_today()
+    daily = sorted(folder.glob("pertune-day-*.db"))
+    assert (len(daily), daily[0].name) == (14, "pertune-day-20200117.db")
+    assert len(list(folder.glob("pertune-v1-*.db"))) == 1
+
+
+def test_a_full_disk_leaves_no_half_backup(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    database = with_note(tmp_path)
+
+    def fail(self: Database, target: Path) -> Path:
+        target.write_bytes(b"half")
+        raise sqlite3.OperationalError("database or disk is full")
+
+    monkeypatch.setattr(Database, "_copy_to", fail)
+    (tmp_path / "backups").mkdir()
+    with pytest.raises(OSError, match="full"):
+        database.back_up_today()
+    assert list((tmp_path / "backups").iterdir()) == []
+
+
+def test_going_back_to_an_older_version_and_forth(tmp_path: Path) -> None:
+    with_note(tmp_path)
+    database = Database(tmp_path, V2)
+    with database.transaction() as connection:
+        connection.execute("UPDATE notes SET body = 'newer', title = 'x'")
+    [old] = database.backups()
+    assert database.restore(old.name)
+    assert notes(database.path) == [("keep me", None)]
+    newest = next(b for b in database.backups() if b.name != old.name)
+    assert database.restore(newest.name)
+    assert notes(database.path) == [("newer", "x")]
+    assert not database.restore("../pertune.db")
+    assert not database.delete_backup("../pertune.db")
+    assert database.delete_backup(old.name)
+
+
+def test_the_news_reader_keeps_every_row(tmp_path: Path) -> None:
+    """Every table of the version before, with rows in it, is the same after the update."""
+    query = "SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%'"
+    with Database(tmp_path, MIGRATIONS[:9]).transaction() as db:
+        names: list[str] = [row["name"] for row in db.execute(query)]
+    fill(tmp_path / "pertune.db", names)
+    before = {name: rows_of(tmp_path / "pertune.db", name) for name in names}
+    assert all(before.values())
+    Database(tmp_path)
+    assert {name: rows_of(tmp_path / "pertune.db", name) for name in names} == before
+
+
+def rows_of(path: Path, table: str) -> list[tuple[object, ...]]:
+    connection = sqlite3.connect(path)
+    try:
+        rows = connection.execute(f"SELECT * FROM {table}").fetchall()  # noqa: S608
+        return sorted(rows, key=repr)
+    finally:
+        connection.close()
+
+
+def fill(path: Path, tables: list[str]) -> None:
+    """Two made-up rows in each table. References are not checked on this connection."""
+    connection = sqlite3.connect(path)
+    connection.execute("PRAGMA ignore_check_constraints = ON")
+    values = {"INTEGER": (1, 2), "REAL": (1.5, 2.5), "TEXT": ("một", "hai")}
+    for table in tables:
+        columns = connection.execute(f"PRAGMA table_info({table})").fetchall()
+        for n in range(2):
+            row = [values[kind][n] for _, _, kind, *_ in columns]
+            marks = ", ".join("?" * len(row))
+            connection.execute(f"INSERT OR REPLACE INTO {table} VALUES ({marks})", row)  # noqa: S608
+    connection.commit()
+    connection.close()

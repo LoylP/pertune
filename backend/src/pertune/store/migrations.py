@@ -265,4 +265,79 @@ MIGRATIONS: tuple[Migration, ...] = (
             PRIMARY KEY (field_id, problem_id)
         ) STRICT""",
     ),
+    (
+        # From here on Pertune is about the user's work. Everything below is private. Nothing of
+        # the news reader goes away. AUTOINCREMENT: an undone deletion gets its number back.
+        """CREATE TABLE spaces (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            name TEXT NOT NULL UNIQUE
+        ) STRICT""",
+        "INSERT INTO spaces (name) VALUES ('Công việc'), ('Học'), ('Cá nhân')",
+        # The words of the user, never changed.
+        """CREATE TABLE notes (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            text TEXT NOT NULL,
+            at REAL NOT NULL
+        ) STRICT""",
+        # Days are YYYY-MM-DD and hours are minutes after midnight, both on the user's clock.
+        # `minutes` is NULL when the user did not say. `asked_on` is the last day on which
+        # Pertune asked what to do with it because it was left over. `raw` is what was typed.
+        """CREATE TABLE tasks (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            title TEXT NOT NULL,
+            raw TEXT NOT NULL DEFAULT '',
+            status TEXT NOT NULL DEFAULT 'todo',
+            space_id INTEGER NOT NULL REFERENCES spaces (id),
+            project TEXT NOT NULL DEFAULT '',
+            parent_id INTEGER REFERENCES tasks (id),
+            day TEXT,
+            due TEXT,
+            at INTEGER,
+            part TEXT,
+            minutes INTEGER,
+            urgent INTEGER NOT NULL DEFAULT 0,
+            person TEXT NOT NULL DEFAULT '',
+            waiting_for TEXT NOT NULL DEFAULT '',
+            ask_on TEXT,
+            note_id INTEGER REFERENCES notes (id),
+            note_start INTEGER,
+            note_end INTEGER,
+            link TEXT NOT NULL DEFAULT '',
+            link_title TEXT NOT NULL DEFAULT '',
+            created_at REAL NOT NULL,
+            done_at REAL,
+            asked_on TEXT
+        ) STRICT""",
+        "CREATE INDEX tasks_by_parent ON tasks (parent_id)",
+        "CREATE INDEX tasks_by_note ON tasks (note_id)",
+        # `reasons` holds codes and numbers, never sentences.
+        """CREATE TABLE blocks (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            task_id INTEGER NOT NULL REFERENCES tasks (id),
+            day TEXT NOT NULL,
+            start INTEGER NOT NULL,
+            minutes INTEGER NOT NULL,
+            accepted INTEGER NOT NULL,
+            reasons TEXT NOT NULL
+        ) STRICT""",
+        "CREATE INDEX blocks_by_day ON blocks (day)",
+        "CREATE INDEX blocks_by_task ON blocks (task_id)",
+        # Every week, except on the days in `skipped`. Monday is 0.
+        """CREATE TABLE fixed_blocks (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            title TEXT NOT NULL,
+            weekday INTEGER NOT NULL,
+            start INTEGER NOT NULL,
+            minutes INTEGER NOT NULL,
+            skipped TEXT NOT NULL DEFAULT '[]'
+        ) STRICT""",
+        # What each action changed, so that it can be undone.
+        """CREATE TABLE changes (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            at REAL NOT NULL,
+            rows TEXT NOT NULL,
+            undone INTEGER NOT NULL DEFAULT 0
+        ) STRICT""",
+        "CREATE TABLE drafts (place TEXT PRIMARY KEY, text TEXT NOT NULL) STRICT",
+    ),
 )
