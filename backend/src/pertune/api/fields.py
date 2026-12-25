@@ -268,6 +268,14 @@ def _content(row: FieldRow) -> FieldContent | None:
     return PACKS.get(row.id)
 
 
+def known_fields(store: FieldStore) -> list[FieldContent]:
+    """What the user sees, the fields they added first."""
+    rows, hidden = {row.id: row for row in store.fields()}, store.hidden()
+    own = [_content(row) for id, row in rows.items() if id not in PACKS]
+    shipped = [_content(rows[i]) if i in rows else PACKS[i] for i in PACKS if i not in hidden]
+    return [content for content in (*own, *shipped) if content]
+
+
 def create_field_routes(  # noqa: C901
     pipelines: Pipelines, researcher: Researcher, database: Database
 ) -> APIRouter:

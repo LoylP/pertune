@@ -340,4 +340,71 @@ MIGRATIONS: tuple[Migration, ...] = (
         ) STRICT""",
         "CREATE TABLE drafts (place TEXT PRIMARY KEY, text TEXT NOT NULL) STRICT",
     ),
+    (
+        # What the user sent to an AI by pressing send, and what came back. All of it is private.
+        # `wish` is what the user chose, `sent` the exact letter and `input` its fingerprint
+        # without the part that a continued run leaves out. `subject` is a note or a task.
+        """CREATE TABLE ai_runs (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            job TEXT NOT NULL,
+            subject INTEGER NOT NULL DEFAULT 0,
+            started_at REAL NOT NULL,
+            ended_at REAL,
+            state TEXT NOT NULL,
+            problem TEXT,
+            wish TEXT NOT NULL,
+            sent TEXT NOT NULL,
+            input TEXT NOT NULL,
+            model TEXT NOT NULL,
+            tokens INTEGER,
+            estimated INTEGER NOT NULL DEFAULT 0,
+            refused INTEGER NOT NULL DEFAULT 0
+        ) STRICT""",
+        "CREATE INDEX ai_runs_by_subject ON ai_runs (job, subject)",
+        """CREATE TABLE run_steps (
+            run_id INTEGER NOT NULL REFERENCES ai_runs (id) ON DELETE CASCADE,
+            place INTEGER NOT NULL,
+            name TEXT NOT NULL,
+            started_at REAL NOT NULL,
+            ended_at REAL,
+            PRIMARY KEY (run_id, place)
+        ) STRICT""",
+        # AUTOINCREMENT: a decision never comes to belong to another suggestion.
+        """CREATE TABLE suggestions (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            run_id INTEGER NOT NULL REFERENCES ai_runs (id) ON DELETE CASCADE,
+            kind TEXT NOT NULL,
+            subject INTEGER NOT NULL DEFAULT 0,
+            place INTEGER NOT NULL DEFAULT 0,
+            body TEXT NOT NULL
+        ) STRICT""",
+        "CREATE INDEX suggestions_by_run ON suggestions (run_id)",
+        "CREATE INDEX suggestions_by_subject ON suggestions (kind, subject)",
+        # What the user did with a suggestion, under its id. Apart, because this can be undone.
+        # `about` says which article does not fit the task, and stays when the history goes.
+        """CREATE TABLE decisions (
+            id INTEGER PRIMARY KEY,
+            state TEXT NOT NULL,
+            task_id INTEGER,
+            about TEXT NOT NULL DEFAULT ''
+        ) STRICT""",
+        # Pages the user attached to a task.
+        """CREATE TABLE task_links (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            task_id INTEGER NOT NULL REFERENCES tasks (id),
+            link TEXT NOT NULL,
+            title TEXT NOT NULL,
+            place TEXT NOT NULL DEFAULT '',
+            date TEXT NOT NULL DEFAULT ''
+        ) STRICT""",
+        "CREATE INDEX task_links_by_task ON task_links (task_id)",
+        # Every time something private left this machine: when, why, where to, and a fingerprint.
+        """CREATE TABLE sends (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            at REAL NOT NULL,
+            job TEXT NOT NULL,
+            destination TEXT NOT NULL,
+            seal TEXT NOT NULL
+        ) STRICT""",
+    ),
 )

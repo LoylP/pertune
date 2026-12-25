@@ -55,6 +55,211 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/assist/claude": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Claude */
+        get: operations["getClaudeCode"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Change Claude */
+        patch: operations["changeClaudeCode"];
+        trace?: never;
+    };
+    "/api/assist/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Preview
+         * @description Sends nothing.
+         */
+        post: operations["previewWish"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/assist/runs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Runs */
+        get: operations["listRuns"];
+        put?: never;
+        /**
+         * Send
+         * @description The user saw what the preview showed, and pressed send.
+         */
+        post: operations["sendWish"];
+        /** Delete All */
+        delete: operations["deleteRuns"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/assist/runs/{run_id}/stop": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Stop
+         * @description Answers once Claude Code has really ended.
+         */
+        post: operations["stopRun"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/assist/runs/{run_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Delete */
+        delete: operations["deleteRun"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/assist/notes/{note_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Note Help */
+        get: operations["getNoteHelp"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/assist/news": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** News Help */
+        get: operations["getNewsHelp"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/assist/tasks/{task_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Task Help */
+        get: operations["getTaskHelp"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/assist/suggestions/take": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Take
+         * @description Only now does a suggestion change anything.
+         */
+        post: operations["takeSuggestions"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/assist/suggestions/{suggestion_id}/drop": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Drop */
+        post: operations["dropSuggestion"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/assist/search": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Search
+         * @description The user saw these words and where they go, and pressed search. Uses no AI.
+         */
+        post: operations["searchPages"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/capture/read": {
         parameters: {
             query?: never;
@@ -195,6 +400,43 @@ export interface paths {
         /** Postpone */
         post: operations["postponeTask"];
         delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/tasks/{task_id}/links": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Attach
+         * @description Only kept. Pertune does not open it.
+         */
+        post: operations["attachLink"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/links/{link_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Detach */
+        delete: operations["detachLink"];
         options?: never;
         head?: never;
         patch?: never;
@@ -1172,6 +1414,39 @@ export interface components {
             /** Monthly Limit */
             monthly_limit?: number | null;
         };
+        /** AiRunView */
+        AiRunView: {
+            /** Id */
+            id: number;
+            /**
+             * Job
+             * @enum {string}
+             */
+            job: "split" | "news" | "solve";
+            /** Subject */
+            subject: number;
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "running" | "done" | "stopped" | "failed" | "interrupted";
+            /** Problem */
+            problem: string | null;
+            /** Started At */
+            started_at: number;
+            /** Seconds */
+            seconds: number;
+            /** Steps */
+            steps: components["schemas"]["StepView"][];
+            /** Tokens */
+            tokens: number | null;
+            /** Estimated */
+            estimated: boolean;
+            /** Model */
+            model: string;
+            /** Refused */
+            refused: number;
+        };
         /** AiSettings */
         AiSettings: {
             /** Enabled */
@@ -1365,6 +1640,48 @@ export interface components {
         ClaudeChange: {
             /** Enabled */
             enabled: boolean;
+        };
+        /** ClaudeSettings */
+        ClaudeSettings: {
+            /** On */
+            on?: boolean | null;
+            /** Model */
+            model?: string | null;
+            /** Pays */
+            pays?: ("plan" | "key") | null;
+            /** Limit */
+            limit?: number | null;
+        };
+        /** ClaudeState */
+        ClaudeState: {
+            /** On */
+            on: boolean;
+            /** Ai On */
+            ai_on: boolean;
+            /** Problem */
+            problem: string | null;
+            /** Version */
+            version: string;
+            /**
+             * Account
+             * @enum {string}
+             */
+            account: "plan" | "api";
+            /** Model */
+            model: string;
+            /** Models */
+            models: components["schemas"]["ModelName"][];
+            /**
+             * Pays
+             * @enum {string}
+             */
+            pays: "plan" | "key";
+            /** Key Found */
+            key_found: boolean;
+            /** Used */
+            used: number;
+            /** Limit */
+            limit: number;
         };
         /** ClaudeView */
         ClaudeView: {
@@ -1612,6 +1929,17 @@ export interface components {
             /** Newest */
             newest: components["schemas"]["Item"][];
         };
+        /** FoundPage */
+        FoundPage: {
+            /** Link */
+            link: string;
+            /** Title */
+            title: string;
+            /** Place */
+            place: string;
+            /** Date */
+            date: string;
+        };
         /** FromSentence */
         FromSentence: {
             /** Start */
@@ -1648,6 +1976,45 @@ export interface components {
             /** Dated */
             dated: boolean;
         };
+        /**
+         * ItemView
+         * @description One thing Claude found in a sentence of a note.
+         */
+        ItemView: {
+            /** Id */
+            id: number;
+            /** Start */
+            start: number;
+            /**
+             * Group
+             * @enum {string}
+             */
+            group: "todo" | "problem" | "decided" | "question" | "watch";
+            /** Text */
+            text: string;
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "new" | "taken" | "dropped";
+            /** Task */
+            task: number | null;
+            /** Day */
+            day: string | null;
+            /** Due */
+            due: string | null;
+            /** At */
+            at: number | null;
+            /** Part */
+            part: ("morning" | "noon" | "afternoon" | "evening") | null;
+            /** Minutes */
+            minutes: number | null;
+            /** Urgent */
+            urgent: boolean;
+            /** Guessed */
+            guessed: boolean;
+            slot: components["schemas"]["SlotView"] | null;
+        };
         /** Known */
         Known: {
             profile: components["schemas"]["ProfileView"] | null;
@@ -1665,6 +2032,19 @@ export interface components {
             /** Code */
             code: string;
         };
+        /** LinkView */
+        LinkView: {
+            /** Id */
+            id: number;
+            /** Link */
+            link: string;
+            /** Title */
+            title: string;
+            /** Place */
+            place: string;
+            /** Date */
+            date: string;
+        };
         /** MarkChange */
         MarkChange: {
             /**
@@ -1677,6 +2057,32 @@ export interface components {
              * @default true
              */
             on: boolean;
+        };
+        /** MatchView */
+        MatchView: {
+            /** Id */
+            id: number;
+            /** Task */
+            task: number;
+            /** Title */
+            title: string;
+            /** Source */
+            source: string;
+            /** Link */
+            link: string;
+            /** Ref */
+            ref: string;
+            /** Way */
+            way: boolean;
+            /** Why */
+            why: string;
+            /** Step */
+            step: string;
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "new" | "taken" | "dropped";
         };
         /**
          * MeetingView
@@ -1693,6 +2099,13 @@ export interface components {
             start: number;
             /** Minutes */
             minutes: number;
+        };
+        /** ModelName */
+        ModelName: {
+            /** Id */
+            id: string;
+            /** Name */
+            name: string;
         };
         /** ModelSwitch */
         ModelSwitch: {
@@ -1769,6 +2182,26 @@ export interface components {
              */
             key: string;
         };
+        /** NewLink */
+        NewLink: {
+            /** Link */
+            link: string;
+            /**
+             * Title
+             * @default
+             */
+            title: string;
+            /**
+             * Place
+             * @default
+             */
+            place: string;
+            /**
+             * Date
+             * @default
+             */
+            date: string;
+        };
         /** NewNote */
         NewNote: {
             /** Text */
@@ -1833,6 +2266,22 @@ export interface components {
              */
             link_title: string;
         };
+        /** NewsHelp */
+        NewsHelp: {
+            run: components["schemas"]["AiRunView"] | null;
+            /** Read */
+            read: boolean;
+            /** Titles */
+            titles: {
+                [key: string]: string;
+            };
+            /** Matches */
+            matches: components["schemas"]["MatchView"][];
+            /** Waiting */
+            waiting: number[];
+            /** None */
+            none: number;
+        };
         /** NewsPage */
         NewsPage: {
             /** Items */
@@ -1854,6 +2303,30 @@ export interface components {
             dated: boolean;
             /** Sources */
             sources: string[];
+        };
+        /** NewsWish */
+        NewsWish: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            job: "news";
+            /** Tasks */
+            tasks: number[];
+        };
+        /** NoteHelp */
+        NoteHelp: {
+            run: components["schemas"]["AiRunView"] | null;
+            /** Ask */
+            ask: string;
+            /** First */
+            first: number;
+            /** Count */
+            count: number;
+            /** Items */
+            items: components["schemas"]["ItemView"][];
+            /** Unsorted */
+            unsorted: number[];
         };
         /** NoteInList */
         NoteInList: {
@@ -1926,6 +2399,13 @@ export interface components {
             /** Day */
             day: string | null;
         };
+        /** Pages */
+        Pages: {
+            /** Failed */
+            failed: boolean;
+            /** Pages */
+            pages: components["schemas"]["FoundPage"][];
+        };
         /** PartProblem */
         PartProblem: {
             /** Name */
@@ -1974,6 +2454,28 @@ export interface components {
             day: string;
             /** Start */
             start: number;
+        };
+        /**
+         * Preview
+         * @description What one press would send.
+         */
+        Preview: {
+            /** Seal */
+            seal: string;
+            /** Text */
+            text: string;
+            /** Rows */
+            rows: components["schemas"]["RowView"][];
+            /** Tokens */
+            tokens: number;
+            /** Left */
+            left: number;
+            /** Limit */
+            limit: number;
+            /** First */
+            first: number;
+            /** Count */
+            count: number;
         };
         /**
          * PriceSource
@@ -2049,7 +2551,7 @@ export interface components {
          * @description How to treat a provider. Everything without special rules is CUSTOM.
          * @enum {string}
          */
-        ProviderKind: "gemini" | "openrouter" | "ollama" | "custom";
+        ProviderKind: "gemini" | "openrouter" | "ollama" | "custom" | "claude-code";
         /** ProviderModels */
         ProviderModels: {
             /** Provider Id */
@@ -2098,7 +2600,16 @@ export interface components {
          * @description Every job that uses an LLM. Adding one here makes it visible on the usage page.
          * @enum {string}
          */
-        Purpose: "try" | "cards" | "stories" | "grade" | "fields";
+        Purpose: "try" | "cards" | "stories" | "grade" | "fields" | "split" | "news" | "solve";
+        /** QueryView */
+        QueryView: {
+            /** Text */
+            text: string;
+            /** Removed */
+            removed: string[];
+            /** Places */
+            places: string[];
+        };
         /** RankedView */
         RankedView: {
             /** Rank */
@@ -2116,7 +2627,7 @@ export interface components {
          * @description Why a call did not work. Fixed words only, never text from a provider.
          * @enum {string}
          */
-        Reason: "ai-off" | "provider-off" | "model-off" | "label-refused" | "price-unknown" | "over-limit" | "key-missing" | "key-store-unavailable" | "address-refused" | "bad-key" | "no-credit" | "model-missing" | "rate-limited" | "unreachable" | "interrupted" | "provider-error" | "bad-answer" | "answer-cut";
+        Reason: "ai-off" | "provider-off" | "model-off" | "label-refused" | "price-unknown" | "over-limit" | "key-missing" | "key-store-unavailable" | "address-refused" | "not-approved" | "token-limit" | "bad-key" | "no-credit" | "model-missing" | "rate-limited" | "unreachable" | "interrupted" | "provider-error" | "bad-answer" | "answer-cut" | "claude-missing" | "claude-signed-out" | "claude-plan-limit" | "claude-odd" | "stopped";
         /** ReasonView */
         ReasonView: {
             /**
@@ -2126,6 +2637,20 @@ export interface components {
             code: "given-time" | "given-part" | "urgent" | "due" | "late" | "earliest" | "estimated" | "split" | "later-day" | "chosen" | "chosen-day";
             /** Value */
             value: string | number | null;
+        };
+        /** Replied */
+        Replied: {
+            /** Question */
+            question: string;
+            /** Answer */
+            answer: string;
+        };
+        /** RowView */
+        RowView: {
+            /** Name */
+            name: string;
+            /** Text */
+            text: string;
         };
         /** RunView */
         RunView: {
@@ -2159,6 +2684,62 @@ export interface components {
             /** Current */
             current: boolean;
         };
+        /** Search */
+        Search: {
+            /** Words */
+            words: string;
+        };
+        /** Send */
+        Send: {
+            /** Wish */
+            wish: components["schemas"]["SplitWish"] | components["schemas"]["NewsWish"] | components["schemas"]["SolveWish"];
+            /** Seal */
+            seal: string;
+        };
+        /**
+         * Sent
+         * @description A run of the past, with everything that is kept of it.
+         */
+        Sent: {
+            /** Id */
+            id: number;
+            /**
+             * Job
+             * @enum {string}
+             */
+            job: "split" | "news" | "solve";
+            /** Subject */
+            subject: number;
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "running" | "done" | "stopped" | "failed" | "interrupted";
+            /** Problem */
+            problem: string | null;
+            /** Started At */
+            started_at: number;
+            /** Seconds */
+            seconds: number;
+            /** Steps */
+            steps: components["schemas"]["StepView"][];
+            /** Tokens */
+            tokens: number | null;
+            /** Estimated */
+            estimated: boolean;
+            /** Model */
+            model: string;
+            /** Refused */
+            refused: number;
+            /** Title */
+            title: string;
+            /** Sent */
+            sent: string;
+            /** Found */
+            found: number;
+            /** Taken */
+            taken: number;
+        };
         /** SentenceView */
         SentenceView: {
             /** Start */
@@ -2179,6 +2760,47 @@ export interface components {
             day: string;
             /** Skip */
             skip: boolean;
+        };
+        /** SlotView */
+        SlotView: {
+            /** Day */
+            day: string;
+            /** Start */
+            start: number;
+            /** Minutes */
+            minutes: number;
+            /** Reasons */
+            reasons: components["schemas"]["ReasonView"][];
+        };
+        /** SolveWish */
+        SolveWish: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            job: "solve";
+            /** Task Id */
+            task_id: number;
+            /**
+             * Subtasks
+             * @default true
+             */
+            subtasks: boolean;
+            /**
+             * Raw
+             * @default true
+             */
+            raw: boolean;
+            /**
+             * More
+             * @default
+             */
+            more: string;
+            /**
+             * Replies
+             * @default []
+             */
+            replies: components["schemas"]["Replied"][];
         };
         /**
          * Solved
@@ -2263,6 +2885,23 @@ export interface components {
             /** Name */
             name: string;
         };
+        /** SplitWish */
+        SplitWish: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            job: "split";
+            /** Note Id */
+            note_id?: number | null;
+            /** Text */
+            text?: string | null;
+            /**
+             * Ask
+             * @default
+             */
+            ask: string;
+        };
         /** Status */
         Status: {
             /** Name */
@@ -2284,6 +2923,15 @@ export interface components {
             waiting_for: string;
             /** Ask On */
             ask_on?: string | null;
+        };
+        /** StepView */
+        StepView: {
+            /** Name */
+            name: string;
+            /** Seconds */
+            seconds: number;
+            /** Running */
+            running: boolean;
         };
         /** SuggestFor */
         SuggestFor: {
@@ -2309,6 +2957,19 @@ export interface components {
             /** Data Dir */
             data_dir: string;
             disk_encryption: components["schemas"]["DiskEncryption"];
+        };
+        /** Take */
+        Take: {
+            /** Ids */
+            ids: number[];
+            /**
+             * @default {
+             *       "title": "",
+             *       "urgent": false,
+             *       "person": ""
+             *     }
+             */
+            corrected: components["schemas"]["Corrected"];
         };
         /** TaskChange */
         TaskChange: {
@@ -2343,6 +3004,23 @@ export interface components {
              * @default
              */
             person: string;
+        };
+        /** TaskHelp */
+        TaskHelp: {
+            run: components["schemas"]["AiRunView"] | null;
+            /** More */
+            more: string;
+            /** Ways */
+            ways: components["schemas"]["WayView"][];
+            /** Questions */
+            questions: string[];
+            query: components["schemas"]["QueryView"] | null;
+            /** Raw */
+            raw: boolean;
+            /** With Raw */
+            with_raw: boolean;
+            /** With Subtasks */
+            with_subtasks: boolean;
         };
         /** TaskView */
         TaskView: {
@@ -2389,6 +3067,11 @@ export interface components {
             link: string;
             /** Link Title */
             link_title: string;
+            /**
+             * Links
+             * @default []
+             */
+            links: components["schemas"]["LinkView"][];
             /** Done At */
             done_at: number | null;
             /** Subtasks */
@@ -2542,6 +3225,24 @@ export interface components {
             /** Evidence */
             evidence: components["schemas"]["Evidence"][];
         };
+        /** WayView */
+        WayView: {
+            /** Id */
+            id: number;
+            /** Title */
+            title: string;
+            /** Why */
+            why: string;
+            /** Step */
+            step: string;
+            /** Careful */
+            careful: string;
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "new" | "taken" | "dropped";
+        };
         /**
          * Why
          * @description The thing that counted most. Shown to the user, so it has to be true.
@@ -2692,6 +3393,818 @@ export interface operations {
             };
             /** @description Unauthorized */
             401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Unprocessable Content */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    getClaudeCode: {
+        parameters: {
+            query?: {
+                again?: boolean;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ClaudeState"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Unprocessable Content */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    changeClaudeCode: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ClaudeSettings"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ClaudeState"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Unprocessable Content */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    previewWish: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SplitWish"] | components["schemas"]["NewsWish"] | components["schemas"]["SolveWish"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Preview"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Unprocessable Content */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    listRuns: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Sent"][];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Unprocessable Content */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    sendWish: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Send"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AiRunView"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Unprocessable Content */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    deleteRuns: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Unprocessable Content */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    stopRun: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                run_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AiRunView"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Unprocessable Content */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    deleteRun: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                run_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Unprocessable Content */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    getNoteHelp: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                note_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NoteHelp"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Unprocessable Content */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    getNewsHelp: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NewsHelp"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Unprocessable Content */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    getTaskHelp: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                task_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TaskHelp"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Unprocessable Content */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    takeSuggestions: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Take"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DoneView"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Unprocessable Content */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    dropSuggestion: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                suggestion_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DoneView"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Unprocessable Content */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    searchPages: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Search"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Pages"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflict */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -3318,6 +4831,126 @@ export interface operations {
                 "application/json": components["schemas"]["ToDay"];
             };
         };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DoneView"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Unprocessable Content */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    attachLink: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                task_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NewLink"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DoneView"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Unprocessable Content */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    detachLink: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                link_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
         responses: {
             /** @description Successful Response */
             200: {

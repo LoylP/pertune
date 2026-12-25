@@ -1,7 +1,7 @@
 """Everything the user can do with tasks, notes and time. Each method is one action to undo."""
 
 import json
-from collections.abc import Callable, Collection, Iterable, Mapping
+from collections.abc import Callable, Collection, Iterable, Mapping, Sequence
 from dataclasses import dataclass, replace
 from datetime import date, datetime, timedelta
 from typing import Any, Literal
@@ -56,6 +56,20 @@ class Edits:
     minutes: int | None = None
     urgent: bool = False
     person: str = ""
+
+
+@dataclass(frozen=True)
+class Item:
+    """Something an AI found in one sentence of a note."""
+
+    suggestion: int
+    note: int
+    start: int
+    # Empty: it is worth keeping, but it is no task.
+    title: str = ""
+    # A sentence may give several tasks. Its hour and its length belong to the first.
+    first: bool = True
+    edits: Edits | None = None
 
 
 @dataclass(frozen=True)
@@ -282,6 +296,86 @@ class Desk:
                 **more,
             },
         )
+
+    # What an AI suggested, once the user takes it. The words are the user's from then on.
+
+    def take_items(self, items: Sequence[Item]) -> Done:
+        """Parts of a note, in one action. Dates and lengths come from the sentence itself."""
+        made: list[int] = []
+        with self.store.action(self._clock()) as action:
+            for item in items:
+                if action.row("decisions", item.suggestion):
+                    raise Refused("already-decided")
+                task = None
+                if item.title:
+                    found = next(
+                        (s for s in sentences(self._note(item.note).text) if s.start == item.start),
+                        None,
+                    )
+                    if found is None:
+                        raise Refused("sentence-missing")
+                    given = item.edits.given if item.edits else ()
+                    edits = replace(
+                        item.edits or Edits(), given=frozenset({"title", *given}), title=item.title
+                    )
+                    more = {} if item.first else {"at": None, "minutes": None}
+                    if "minutes" in given:
+                        more.pop("minutes", None)
+                    task = self._from_text(
+                        action, found.text, edits,
+                        note_id=item.note, note_start=item.start, note_end=found.end, **more,
+                    )  # fmt: skip
+                    made.append(task)
+                action.add("decisions", id=item.suggestion, state="taken", task_id=task)
+            blocks, missing = self._propose(action, made)
+        return Done(action.change, task=made[0] if made else None, blocks=blocks, missing=missing)
+
+    def take_step(
+        self, suggestion: int, task: int, step: str, link: str = "", link_title: str = ""
+    ) -> Done:
+        """A first step becomes a subtask, which says where it came from."""
+        above = self._task(task)
+        with self.store.action(self._clock()) as action:
+            if action.row("decisions", suggestion):
+                raise Refused("already-decided")
+            made = action.add(
+                "tasks", title=step, parent_id=above.parent_id or task, space_id=above.space_id,
+                created_at=self._clock(), link=link, link_title=link_title,
+            )  # fmt: skip
+            action.add("decisions", id=suggestion, state="taken", task_id=task)
+        return Done(action.change, task=made)
+
+    def drop_suggestion(self, suggestion: int, task: int | None = None, about: str = "") -> Done:
+        with self.store.action(self._clock()) as action:
+            if action.row("decisions", suggestion):
+                raise Refused("already-decided")
+            action.add("decisions", id=suggestion, state="dropped", task_id=task, about=about)
+        return Done(action.change)
+
+    def would_fit(self, wishes: Mapping[int, tuple[Read, bool]]) -> Mapping[int, Slot]:
+        """Where these would go if the user took them all. Nothing is saved."""
+        jobs = [
+            Job(
+                id=id, day=found.day, due=found.due, urgent=found.urgent, part=found.part,
+                minutes=found.minutes if first else None, at=found.at if first else None,
+            )
+            for id, (found, first) in wishes.items()
+        ]  # fmt: skip
+        slots, _ = propose(jobs, self._busy(), self.hours(), self.now)
+        return {slot.job: slot for slot in reversed(slots)}
+
+    def attach(self, task: int, link: str, title: str, place: str = "", date: str = "") -> Done:
+        self._task(task)
+        if any(one.link == link for one in self.store.links().get(task, [])):
+            raise Refused("already-attached")
+        with self.store.action(self._clock()) as action:
+            action.add("task_links", task_id=task, link=link, title=title, place=place, date=date)
+        return Done(action.change, task=task)
+
+    def detach(self, link: int) -> Done:
+        with self.store.action(self._clock()) as action:
+            action.delete("task_links", link)
+        return Done(action.change)
 
     def _space(self, wanted: int | None) -> int:
         spaces = [space.id for space in self.store.spaces()]

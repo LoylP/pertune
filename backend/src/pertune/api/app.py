@@ -11,6 +11,8 @@ from pydantic import BaseModel
 from starlette.types import ASGIApp
 
 from pertune.api.ai import Problem, StoredLedger, create_ai_routes
+from pertune.api.assist import create_assist_routes
+from pertune.api.assistant import Assistant
 from pertune.api.backups import create_backup_routes
 from pertune.api.cards import create_card_routes
 from pertune.api.claude import create_claude_routes
@@ -26,7 +28,7 @@ from pertune.api.session import Session, SessionGuard
 from pertune.api.system import DiskEncryption, disk_encryption
 from pertune.api.tasks import create_task_routes
 from pertune.collect import Collector
-from pertune.llm import Gateway, KeyStore, LlmError
+from pertune.llm import ClaudeCode, Gateway, KeyStore, LlmError
 from pertune.store import AiStore, Database, LanguageStore
 from pertune.store.cards import CardStore
 from pertune.store.fields import FieldStore
@@ -58,6 +60,7 @@ def create_app(
     session: Session,
     web_dir: Path | None = None,
     pipelines: Pipelines | None = None,
+    claude: ClaudeCode | None = None,
 ) -> FastAPI:
     # The automatic docs pages load scripts from a CDN, so they stay off.
     app = FastAPI(
@@ -110,13 +113,16 @@ def create_app(
         return System(data_dir=str(database.data_dir), disk_encryption=disk_encryption())
 
     ai = AiStore(database)
-    gateway = Gateway(StoredLedger(ai), keys)
+    gateway = Gateway(StoredLedger(ai), keys, claude=claude)
     pipelines = pipelines or Pipelines(database, Collector())
     languages = LanguageStore(database)
     researcher = Researcher(pipelines, FieldStore(database), ai, gateway, languages)
     pipelines.fields = researcher
     desk = Desk(TaskStore(database), pipelines.clock)
     desk.start_day()
+    assistant = Assistant(database, gateway, desk, pipelines, languages)
+    app.state.close = assistant.close
+    app.include_router(create_assist_routes(assistant, pipelines))
     app.include_router(create_task_routes(desk))
     app.include_router(create_note_routes(desk))
     app.include_router(create_schedule_routes(desk))

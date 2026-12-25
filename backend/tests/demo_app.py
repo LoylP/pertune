@@ -18,7 +18,7 @@ from memory_keys import MemoryKeys
 from pertune.api import main
 from pertune.api.pipelines import Pipelines
 from pertune.collect import PRESETS, Collector
-from pertune.llm import CATALOG, gateway
+from pertune.llm import CATALOG, ClaudeCode, gateway
 
 PRESET_PATHS = {
     "openai": "/site/rss.xml",
@@ -41,6 +41,10 @@ if __name__ == "__main__":
     command = (sys.executable, str(Path(__file__).parent / "demo_worker.py"), site.url)
     main.Collector = lambda: Collector(command)
     main.system_backend = MemoryKeys
+    # What a test writes into this file tells the pretend Claude Code how to behave.
+    mode = Path(os.environ["PERTUNE_DATA_DIR"]) / "claude-mode"
+    pretend = [sys.executable, str(Path(__file__).parent / "fake_claude.py"), str(mode)]
+    main.ClaudeCode = partial(ClaudeCode, pretend)
     # A test of the calendar needs the same weekday and hour every time. The clock still runs.
     if now := os.environ.get("PERTUNE_DEMO_NOW"):
         ahead = datetime.fromisoformat(now).timestamp() - time.time()

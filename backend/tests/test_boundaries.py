@@ -20,7 +20,9 @@ CONTRACTS: list[dict[str, Any]] = tomllib.loads((BACKEND / "pyproject.toml").rea
 ]["contracts"]
 
 # Third-party packages that modules holding private data may use.
-PRIVATE_MODULES = ("store", "learn", "tasks", "capture", "plan", "cards.rank")
+PRIVATE_MODULES = (
+    "store", "learn", "tasks", "capture", "plan", "assist", "runs", "cards.rank",
+)  # fmt: skip
 PRIVATE_ALLOWED_PACKAGES = {"pydantic"}
 
 # (contract that must break, {module: line added to it})
@@ -36,6 +38,14 @@ VIOLATIONS: list[tuple[str, dict[str, str]]] = [
         "network-has-no-private-data",
         {"llm": "import pertune.cards", "cards": "import pertune.store"},
     ),
+    ("assist-sends-nothing", {"assist": "import pertune.llm"}),
+    ("assist-sends-nothing", {"assist": "import pertune.store"}),
+    ("assist-sends-nothing", {"runs": "import subprocess"}),
+    ("work-starts-no-programs", {"api/assistant": "import subprocess"}),
+    ("work-starts-no-programs", {"api/notes": "import subprocess"}),
+    ("research-knows-no-work", {"api/research": "import pertune.tasks"}),
+    ("research-knows-no-work", {"api/research": "from pertune.assist import solve"}),
+    ("news-knows-no-tasks", {"api/fields": "import pertune.assist"}),
     ("rules-are-pure", {"plan": "import pertune.store"}),
     ("rules-are-pure", {"capture": "import httpx"}),
     ("rules-are-pure", {"plan": "import subprocess"}),

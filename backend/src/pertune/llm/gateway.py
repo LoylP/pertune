@@ -1,15 +1,20 @@
 """Every LLM call goes through here: switch, label, price, limit, key, then network."""
 
+import hashlib
+import json
 import time
-from collections.abc import Sequence
-from dataclasses import dataclass, replace
+from collections.abc import Callable, Sequence
+from dataclasses import dataclass, field, replace
 from decimal import ROUND_CEILING, Decimal
 from enum import StrEnum
+from threading import Event, Lock
 from typing import Any, Protocol, cast
+from uuid import uuid4
 
 from pertune.labels import Label, strictest
 from pertune.llm.catalog import list_models, runs_on_this_machine
-from pertune.llm.errors import LlmError, Reason
+from pertune.llm.claude_code import ClaudeCode, Pays
+from pertune.llm.errors import LlmError, Reason, Usage
 from pertune.llm.http import Http, SafeHttp
 from pertune.llm.keys import KeyStore
 from pertune.llm.prices import ReferencePrices, read_reference_prices
@@ -28,6 +33,12 @@ from pertune.llm.providers import (
 EXTRA_INPUT_TOKENS = 500
 PRICES_LAST_SECONDS = 3600
 PRICE_LIST_BYTES = 40_000_000
+# What Claude Code adds to every call, as measured.
+CLAUDE_EXTRA_TOKENS = 700
+# Vietnamese takes a token for every two letters or so.
+LETTERS_PER_TOKEN = 2
+# With a key of the user a call costs money. Claude Code itself stops at this much.
+MOST_COST = 200_000
 
 
 @dataclass(frozen=True)
@@ -44,6 +55,9 @@ class Purpose(StrEnum):
     STORIES = "stories"
     GRADE = "grade"
     FIELDS = "fields"
+    SPLIT = "split"
+    NEWS = "news"
+    SOLVE = "solve"
 
 
 @dataclass(frozen=True)
@@ -53,6 +67,14 @@ class Approval:
     provider_id: str
     base_url: str
     model: str
+
+
+@dataclass(frozen=True)
+class Consent:
+    """The user saw exactly this, where it goes, and pressed send. Good for one call."""
+
+    seal: str
+    id: str = field(default_factory=lambda: uuid4().hex)
 
 
 @dataclass(frozen=True)
@@ -68,6 +90,11 @@ class Request:
     seconds: float = 120
     # Lets TOPIC through to one more provider, for work on a field only.
     approval: Approval | None = None
+    # Lets PRIVATE through to Claude Code, this once.
+    consent: Consent | None = None
+    # Standing orders, for Claude Code only.
+    system: str = ""
+    pays: Pays = "plan"
 
 
 @dataclass(frozen=True)
@@ -81,14 +108,6 @@ class Call:
     provider_name: str
     # Nothing left this machine. Unknown until the call is let through.
     local: bool = False
-
-
-@dataclass(frozen=True)
-class Usage:
-    cost: int
-    estimated: bool
-    input_tokens: int | None = None
-    output_tokens: int | None = None
 
 
 @dataclass(frozen=True)
@@ -107,6 +126,10 @@ class Ledger(Protocol):
         """Set money aside. None when the monthly limit does not allow it."""
         ...
 
+    def reserve_tokens(self, call: Call, tokens: int, amount: int) -> int | Reason:
+        """For a call to Claude Code, which has a limit in tokens. Or which limit is too low."""
+        ...
+
     def settle(self, reservation: int, usage: Usage, reason: Reason | None) -> None: ...
 
 
@@ -116,10 +139,14 @@ class Gateway:
         ledger: Ledger,
         keys: KeyStore,
         http: Http | None = None,
+        claude: ClaudeCode | None = None,
     ) -> None:
         self._ledger = ledger
         self._keys = keys
         self._http = http or SafeHttp()
+        self.claude = claude or ClaudeCode()
+        self._used: set[str] = set()
+        self._lock = Lock()
         self._prices: dict[tuple[str, str], tuple[float, dict[str, Price | None]]] = {}
 
     def models(self, provider: Provider) -> list[Model]:
@@ -178,6 +205,69 @@ class Gateway:
             raise LlmError(problem, may_have_cost=True)
         return Answer(text, usage)
 
+    def write(self, request: Request, heard: Callable[[str], None], stop: Event) -> Answer:
+        """Asks Claude Code, and tells `heard` every piece of the answer as it comes."""
+        provider = request.provider
+        label = strictest(part.label for part in request.parts)
+        call = Call(provider.kind, request.model, label, request.purpose, provider.entry.name)
+        text = _letter(request)
+        sent = tokens_of(request.system + text) + CLAUDE_EXTRA_TOKENS
+        most_cost = MOST_COST if request.pays == "key" else 0
+        try:
+            if provider.kind is not ProviderKind.CLAUDE_CODE:
+                raise LlmError(Reason.LABEL_REFUSED)
+            self._require_on(provider)
+            if request.model not in dict(provider.entry.models):
+                raise LlmError(Reason.MODEL_MISSING)
+            self._use(request)
+            reservation = self._ledger.reserve_tokens(
+                call, sent + request.max_output_tokens, most_cost
+            )
+            if isinstance(reservation, Reason):
+                raise LlmError(reservation)
+        except LlmError as error:
+            self._ledger.refuse(call, error.reason)
+            raise
+
+        pieces: list[str] = []
+
+        def hear(piece: str) -> None:
+            pieces.append(piece)
+            heard(piece)
+
+        try:
+            told = self.claude.ask(
+                request.model,
+                request.system,
+                text,
+                seconds=request.seconds,
+                most_tokens=request.max_output_tokens,
+                heard=hear,
+                stop=stop,
+                pays=request.pays,
+                most_cost=most_cost,
+            )
+        except LlmError as error:
+            # Claude Code says nothing about a call that was cut short.
+            spent = Usage(0, False, 0, 0)
+            if error.may_have_cost:
+                spent = Usage(most_cost, True, sent, tokens_of("".join(pieces)))
+            self._ledger.settle(reservation, spent, error.reason)
+            raise LlmError(error.reason, may_have_cost=error.may_have_cost, usage=spent) from None
+        cost = told.cost if most_cost else 0
+        usage = Usage(cost, cost > 0, told.input_tokens, told.output_tokens)
+        self._ledger.settle(reservation, usage, None)
+        return Answer("".join(pieces), usage)
+
+    def _use(self, request: Request) -> None:
+        consent = request.consent
+        if consent is None or consent.seal != seal(request):
+            raise LlmError(Reason.NOT_APPROVED)
+        with self._lock:
+            if consent.id in self._used:
+                raise LlmError(Reason.NOT_APPROVED)
+            self._used.add(consent.id)
+
     def _admit(self, request: Request, label: Label) -> tuple[Price, bool]:
         """The price, and whether the model runs on this machine."""
         provider = request.provider
@@ -227,7 +317,7 @@ class Gateway:
         self, request: Request, label: Label, price: Price, key: str | None
     ) -> dict[str, Any]:
         provider = request.provider
-        text = "\n\n".join(part.text for part in request.parts)
+        text = _letter(request)
         body: dict[str, Any] = {
             "model": request.model,
             "messages": [{"role": "user", "content": text}],
@@ -246,6 +336,25 @@ class Gateway:
         version = "/v1" if provider.kind is ProviderKind.OLLAMA else ""
         url = f"{provider.base_url}{version}/chat/completions"
         return self._http.request("POST", url, key=key, body=body, seconds=request.seconds)
+
+
+def tokens_of(text: str) -> int:
+    """A guess, on the high side for Vietnamese."""
+    return -(-len(text) // LETTERS_PER_TOKEN)
+
+
+def seal(request: Request) -> str:
+    """Changes with a single letter, and with who gets it."""
+    provider = request.provider
+    exactly = [
+        request.purpose, provider.kind, provider.base_url, request.model, request.pays,
+        request.system, *(part.text for part in request.parts),
+    ]  # fmt: skip
+    return hashlib.sha256(json.dumps(exactly).encode()).hexdigest()
+
+
+def _letter(request: Request) -> str:
+    return "\n\n".join(part.text for part in request.parts)
 
 
 def _approved(request: Request, label: Label) -> bool:

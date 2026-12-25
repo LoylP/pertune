@@ -9,7 +9,7 @@ from pydantic import AfterValidator, BaseModel, Field, StringConstraints
 from pertune.api.ai import Problem
 from pertune.capture import is_note, sentences
 from pertune.handoff import write_brief
-from pertune.store.tasks import TaskRow
+from pertune.store.tasks import LinkRow, TaskRow
 from pertune.tasks import Desk, Done, Edits, Status, needs
 
 
@@ -39,6 +39,22 @@ class DoneView(BaseModel):
     missing: int
 
 
+class LinkView(BaseModel):
+    id: int
+    link: str
+    title: str
+    # Where it was found, and YYYY-MM or nothing.
+    place: str
+    date: str
+
+
+class NewLink(BaseModel):
+    link: Link
+    title: Short = ""
+    place: Annotated[str, StringConstraints(max_length=120)] = ""
+    date: Annotated[str, StringConstraints(pattern=r"^(\d{4}-\d{2})?$")] = ""
+
+
 class TaskView(BaseModel):
     id: int
     title: str
@@ -61,6 +77,8 @@ class TaskView(BaseModel):
     note_start: int | None
     link: str
     link_title: str
+    # Pages the user attached to it.
+    links: list[LinkView] = []
     done_at: float | None
     subtasks: list["TaskView"]
 
@@ -162,8 +180,12 @@ def done_view(done: Done) -> DoneView:
     )
 
 
-def task_views(rows: list[TaskRow], subtasks: dict[int, list[TaskRow]]) -> list[TaskView]:
-    """`subtasks` by the task they belong to."""
+def task_views(
+    rows: list[TaskRow],
+    subtasks: dict[int, list[TaskRow]],
+    links: dict[int, list[LinkRow]] | None = None,
+) -> list[TaskView]:
+    """`subtasks` and `links` by the task they belong to."""
 
     def view(row: TaskRow) -> TaskView:
         below = subtasks.get(row.id, [])
@@ -171,6 +193,7 @@ def task_views(rows: list[TaskRow], subtasks: dict[int, list[TaskRow]]) -> list[
             {
                 **vars(row),
                 "minutes": needs(row, below),
+                "links": [vars(link) for link in (links or {}).get(row.id, [])],
                 "subtasks": [view(sub) for sub in below if sub.status != "dropped"],
             }
         )
@@ -221,7 +244,8 @@ def create_task_routes(desk: Desk) -> APIRouter:  # noqa: C901
     ) -> list[TaskView]:
         with desk.store.together():
             found = desk.search(search, space, status)[:500]
-            return task_views(found, {row.id: desk.store.subtasks(row.id) for row in found})
+            below = {row.id: desk.store.subtasks(row.id) for row in found}
+            return task_views(found, below, desk.store.links())
 
     @routes.post("/tasks", operation_id="addTask")
     def add(new: NewTask) -> DoneView:  # pyright: ignore[reportUnusedFunction]
@@ -235,7 +259,8 @@ def create_task_routes(desk: Desk) -> APIRouter:  # noqa: C901
         row = desk.store.task(task_id)
         if row is None:
             raise HTTPException(404, "task-missing")
-        return task_views([row], {row.id: desk.store.subtasks(row.id)})[0]
+        below = {row.id: desk.store.subtasks(row.id)}
+        return task_views([row], below, desk.store.links())[0]
 
     @routes.patch("/tasks/{task_id}", operation_id="changeTask")
     def change(  # pyright: ignore[reportUnusedFunction]
@@ -255,6 +280,15 @@ def create_task_routes(desk: Desk) -> APIRouter:  # noqa: C901
     @routes.post("/tasks/{task_id}/postpone", operation_id="postponeTask")
     def postpone(task_id: int, to: ToDay) -> DoneView:  # pyright: ignore[reportUnusedFunction]
         return done_view(desk.postpone(task_id, to.day))
+
+    @routes.post("/tasks/{task_id}/links", operation_id="attachLink")
+    def attach(task_id: int, new: NewLink) -> DoneView:  # pyright: ignore[reportUnusedFunction]
+        """Only kept. Pertune does not open it."""
+        return done_view(desk.attach(task_id, new.link, new.title or new.link, new.place, new.date))
+
+    @routes.delete("/links/{link_id}", operation_id="detachLink")
+    def detach(link_id: int) -> DoneView:  # pyright: ignore[reportUnusedFunction]
+        return done_view(desk.detach(link_id))
 
     @routes.post("/tasks/{task_id}/later", operation_id="askTaskLater")
     def later(task_id: int) -> DoneView:  # pyright: ignore[reportUnusedFunction]

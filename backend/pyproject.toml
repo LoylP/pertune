@@ -78,7 +78,9 @@ forbidden_modules = [
 name = "network-has-no-private-data"
 type = "forbidden"
 source_modules = ["pertune.collect", "pertune.llm", "pertune.handoff"]
-forbidden_modules = ["pertune.store", "pertune.learn", "pertune.tasks"]
+forbidden_modules = [
+  "pertune.assist", "pertune.learn", "pertune.runs", "pertune.store", "pertune.tasks",
+]
 
 # Rules about words and time. They get everything they need handed to them.
 [[tool.importlinter.contracts]]
@@ -102,8 +104,9 @@ source_modules = [
   "pertune.api.claude", "pertune.api.words",
 ]
 forbidden_modules = [
-  "pertune.api.notes", "pertune.api.schedule", "pertune.api.tasks", "pertune.capture",
-  "pertune.plan", "pertune.store.tasks", "pertune.tasks",
+  "pertune.api.assist", "pertune.api.assistant", "pertune.api.notes", "pertune.api.schedule",
+  "pertune.api.tasks", "pertune.assist", "pertune.capture", "pertune.plan",
+  "pertune.store.assist", "pertune.store.tasks", "pertune.tasks",
 ]
 
 [[tool.importlinter.contracts]]
@@ -169,7 +172,8 @@ forbidden_modules = [
 name = "only-llm-reads-keys"
 type = "forbidden"
 source_modules = [
-  "pertune.api", "pertune.capture", "pertune.cards", "pertune.collect", "pertune.fields",
+  "pertune.api", "pertune.assist", "pertune.capture", "pertune.cards", "pertune.collect",
+  "pertune.fields", "pertune.runs",
   "pertune.handoff", "pertune.labels", "pertune.learn", "pertune.mcp", "pertune.net",
   "pertune.plan", "pertune.store", "pertune.tasks",
 ]
@@ -215,3 +219,38 @@ forbidden_modules = [
   "ssl", "urllib", "urllib3", "webbrowser", "websockets", "xmlrpc",
 ]
 allow_indirect_imports = true
+
+# They write letters with private words in them and watch the answers come in. Sending is up to
+# whoever calls them, after the user agreed.
+[[tool.importlinter.contracts]]
+name = "assist-sends-nothing"
+type = "forbidden"
+source_modules = ["pertune.assist", "pertune.runs"]
+forbidden_modules = [
+  "pertune.api", "pertune.cards", "pertune.collect", "pertune.fields", "pertune.handoff",
+  "pertune.learn", "pertune.llm", "pertune.mcp", "pertune.net", "pertune.store", "pertune.tasks",
+  "aiohttp", "asyncio", "ftplib", "http", "httpcore", "httpx", "httpx2", "requests", "smtplib",
+  "socket", "ssl", "subprocess", "urllib", "urllib3", "webbrowser", "websockets", "xmlrpc",
+]
+
+# What joins the user's work to the rest may only have a program started by the LLM gateway.
+[[tool.importlinter.contracts]]
+name = "work-starts-no-programs"
+type = "forbidden"
+source_modules = [
+  "pertune.api.assist", "pertune.api.assistant", "pertune.api.notes", "pertune.api.schedule",
+  "pertune.api.tasks",
+]
+forbidden_modules = ["subprocess", "multiprocessing", "os", "pty"]
+allow_indirect_imports = true
+
+# Searching for pages gets the words the user approved, and nothing it could add to them.
+[[tool.importlinter.contracts]]
+name = "research-knows-no-work"
+type = "forbidden"
+source_modules = ["pertune.api.research"]
+forbidden_modules = [
+  "pertune.api.assist", "pertune.api.assistant", "pertune.api.notes", "pertune.api.schedule",
+  "pertune.api.tasks", "pertune.assist", "pertune.llm", "pertune.runs", "pertune.store.assist",
+  "pertune.store.cards", "pertune.store.fields", "pertune.store.tasks", "pertune.tasks",
+]
