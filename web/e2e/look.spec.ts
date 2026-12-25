@@ -23,6 +23,7 @@ const PAGES = [
   "settings/usage",
   "settings/models",
   "settings/claude",
+  "settings/claude-code",
   "settings/language",
   "settings/data",
   "settings/old",

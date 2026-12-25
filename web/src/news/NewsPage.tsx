@@ -1,6 +1,8 @@
 import { useEffect, useState } from "react";
 
 import { type Card, cards, type Today } from "../api/cards";
+import { NewsSide } from "../claude/NewsHelp";
+import { useAssist } from "../claude/state";
 import { reason } from "../cards/text";
 import { FieldsPage } from "../fields/Fields";
 import { Gear } from "../Frame";
@@ -13,35 +15,43 @@ import { Progress } from "./Progress";
 import { dayName, explain } from "./text";
 import { lastEnd, usePipelines } from "./usePipelines";
 
-/** News that may help with the work, and ready-made ways to use AI. Nothing here is written by AI on its own. */
+/** News that may help with the work, and ready-made ways to use AI. AI reads it only when the user asks. */
 export function NewsPage({ address }: { address: string }) {
   const ways = address.split("/")[2] === "ways";
+  const [some, setSome] = useState(false);
   return (
-    <div className="list @container">
-      <div className="bar max-[860px]:pr-10">
-        <h1 className="mr-auto">{t("Bản tin")}</h1>
-        <nav aria-label={t("Loại")} className="flex gap-1">
-          <Chip href="#/news" on={!ways}>
-            {t("Tin mới")}
-          </Chip>
-          <Chip href="#/news/ways" on={ways}>
-            {t("Cách làm")}
-          </Chip>
-        </nav>
-      </div>
-      <Gear />
-      {ways ? <FieldsPage address={address} /> : <News />}
+    <div className="day newsp">
+      <section className="list @container" aria-label={t("Bản tin")}>
+        <div className="bar max-[860px]:pr-10">
+          <h1 className="mr-auto">{t("Bản tin")}</h1>
+          <nav aria-label={t("Loại")} className="flex gap-1">
+            <Chip href="#/news" on={!ways}>
+              {t("Tin mới")}
+            </Chip>
+            <Chip href="#/news/ways" on={ways}>
+              {t("Cách làm")}
+            </Chip>
+          </nav>
+        </div>
+        <Gear />
+        {ways ? <FieldsPage address={address} /> : <News tell={setSome} />}
+      </section>
+      <section className="rail pn" aria-label={t("Ghép với việc")}>
+        <NewsSide empty={!ways && !some} />
+      </section>
     </div>
   );
 }
 
-function News() {
+function News({ tell }: { tell: (some: boolean) => void }) {
   const state = usePipelines();
   const { data, setData, problem } = useOnce(cards.today, lastEnd(state.get("news")));
   const [open, setOpen] = useState<number>();
   const [all, setAll] = useState(false);
   const { say } = useWork();
   const collecting = data?.state === "collecting";
+  const some = data !== undefined && data.cards.length > 0;
+  useEffect(() => tell(some), [some, tell]);
 
   useEffect(() => {
     if (!collecting) return;
@@ -106,10 +116,13 @@ type ItemProps = { card: Card; open: boolean; toggle: () => void; skip: () => vo
 
 function Item({ card, open, toggle, skip }: ItemProps) {
   const [first, ...more] = card.sources;
+  const { news } = useAssist();
+  // The words of Claude. The original is one press away.
+  const translated = news?.titles[card.link];
   return (
     <li className={`nw ${open ? "on" : ""}`}>
       <button type="button" aria-expanded={open} onClick={toggle}>
-        <span className="t wrap-anywhere">{card.title}</span>
+        <span className="t wrap-anywhere">{translated ?? card.title}</span>
         <span className="small soft">
           {first}
           {more.length > 0 && ` ${t("và {0} nguồn khác", more.length)}`}
@@ -119,6 +132,11 @@ function Item({ card, open, toggle, skip }: ItemProps) {
       </button>
       {open && (
         <div className="more-a">
+          {translated && (
+            <p className="small soft wrap-anywhere">
+              {t("Tên gốc: {0}. Tên ở trên do Claude dịch.", card.title)}
+            </p>
+          )}
           {card.text && <p className="wrap-anywhere">{card.text}</p>}
           <p className="small soft">{reason(card)}</p>
           <div className="bar">

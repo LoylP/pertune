@@ -1430,6 +1430,271 @@
   .raw button {
     display: inline;
   }
+/* what Claude Code is doing */
+  .running {
+    display: flex;
+    gap: 10px;
+    align-items: center;
+    width: 100%;
+    padding: 9px 12px;
+    border-radius: 10px;
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--color-pine);
+  }
+  .running:hover {
+    background: var(--color-tint);
+  }
+  .run {
+    background: var(--color-paper);
+    border-radius: 14px;
+    padding: 16px 18px;
+    margin-bottom: 22px;
+    box-shadow: 0 1px 2px rgb(16 40 30/0.07);
+  }
+  dialog .run {
+    background: var(--color-soft);
+    box-shadow: none;
+    margin: 14px 0;
+  }
+  .run .bar {
+    margin-top: 14px;
+  }
+  .run .bar p {
+    flex: 1 1 150px;
+  }
+  .run > summary {
+    cursor: pointer;
+    font-size: 15px;
+    font-weight: 550;
+  }
+  .done-run {
+    padding: 11px 16px;
+  }
+  .done-run[open] > summary {
+    margin-bottom: 8px;
+  }
+  .steps li {
+    display: grid;
+    grid-template-columns: 22px minmax(0, 1fr) auto;
+    gap: 0 10px;
+    padding: 4px 0;
+    font-size: 15px;
+    align-items: center;
+  }
+  .steps .w {
+    grid-column: 2/-1;
+    font-size: 14px;
+    color: var(--color-muted);
+  }
+  .steps .wait {
+    color: var(--color-muted);
+  }
+  .steps .ic {
+    display: grid;
+    place-items: center;
+    height: 22px;
+    color: var(--color-pine);
+  }
+  .steps .ic u {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: var(--color-field);
+  }
+  .sentbox {
+    max-height: 260px;
+    overflow: auto;
+    margin: 4px 0 8px;
+    padding: 10px 12px;
+    border-radius: 9px;
+    background: var(--color-soft);
+    font: 400 14px/1.55 var(--font-sans);
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+  }
+  .tip {
+    color: var(--color-pine);
+    font-size: 14px;
+    font-weight: 600;
+    padding: 1px 7px;
+    margin-left: -2px;
+    border-radius: 6px;
+    border: 1px dashed var(--color-pine);
+    min-height: 24px;
+  }
+  .tip:hover {
+    background: var(--color-tint);
+  }
+  .pn {
+    padding: 34px 22px 40px;
+  }
+  .ghost {
+    display: grid;
+    gap: 12px;
+    justify-items: start;
+    align-content: center;
+    min-height: 300px;
+  }
+  .ghost.some {
+    min-height: 0;
+    margin-bottom: 26px;
+  }
+  .ghost h2 {
+    font-size: 20px;
+    letter-spacing: -0.015em;
+    line-height: 1.3;
+  }
+  .ghost p {
+    max-width: 24em;
+  }
+  .hit p {
+    margin-top: 6px;
+  }
+  .hit .who {
+    display: grid;
+    width: 100%;
+  }
+  .hit .who b {
+    font-weight: 650;
+  }
+  .hit .bar {
+    margin-top: 10px;
+    gap: 4px;
+  }
+  .sendl {
+    margin: 14px 0 16px;
+    max-height: 300px;
+    overflow: auto;
+  }
+  .sendl label {
+    display: flex;
+    gap: 11px;
+    align-items: center;
+    min-height: 38px;
+    padding: 4px 0;
+  }
+  .sendl input,
+  .what input {
+    width: 18px;
+    height: 18px;
+    accent-color: var(--color-pine);
+    flex: none;
+  }
+  .what {
+    background: var(--color-soft);
+    border-radius: 14px;
+    padding: 6px 16px;
+    margin-top: 14px;
+  }
+  .what > * {
+    display: grid;
+    grid-template-columns: 18px 78px minmax(0, 1fr);
+    gap: 0 10px;
+    padding: 10px 0;
+    align-items: baseline;
+  }
+  .what > * + * {
+    border-top: 1px solid var(--color-rule);
+  }
+  .what p b {
+    grid-column: 2;
+  }
+  .what b {
+    font-size: 14px;
+    font-weight: 600;
+  }
+  .what input {
+    align-self: start;
+    margin-top: 3px;
+  }
+  .ways > li {
+    border: 1.5px dashed color-mix(in srgb, var(--color-field) 75%, transparent);
+    border-radius: 14px;
+    padding: 16px 18px;
+    margin-top: 12px;
+  }
+  .ways > li.took {
+    border: 1.5px solid transparent;
+    background: var(--color-soft);
+  }
+  .ways .first {
+    background: var(--color-soft);
+    border-radius: 10px;
+    padding: 10px 13px;
+    margin-top: 12px;
+  }
+  .ways .took .first {
+    background: var(--color-paper);
+  }
+  .ways .first b {
+    display: block;
+    font-size: 14px;
+    color: var(--color-pine);
+  }
+  .done {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    color: var(--color-pine);
+    font-weight: 600;
+    font-size: 15px;
+    min-height: 36px;
+    white-space: nowrap;
+  }
+  .found li {
+    display: flex;
+    gap: 12px;
+    align-items: center;
+    justify-content: space-between;
+    padding: 11px 0;
+    border-top: 1px solid var(--color-rule);
+  }
+  .found li:first-child {
+    border: 0;
+  }
+  @media (max-width: 860px) {
+    /* At the top it would cover the way back. */
+    dialog.wide .toast {
+      inset: auto 0 16px;
+    }
+    .side [role="status"]:has(.running) {
+      position: fixed;
+      top: 8px;
+      left: 50%;
+      translate: -50%;
+      z-index: 6;
+    }
+    .side .running {
+      background: var(--color-paper);
+      box-shadow: var(--lift);
+      width: auto;
+      white-space: nowrap;
+    }
+    .newsp .list > ul ~ * {
+      order: 2;
+    }
+    .newsp .rail {
+      border-radius: 20px;
+      margin-top: 14px;
+    }
+    .ghost {
+      min-height: 0;
+    }
+  }
+  @media (max-width: 560px) {
+    .what > * {
+      grid-template-columns: 18px minmax(0, 1fr);
+    }
+    .what > * > span {
+      grid-column: 2;
+    }
+    .found li {
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 4px;
+    }
+  }
   .linkish {
     color: var(--color-pine);
     font-weight: 550;

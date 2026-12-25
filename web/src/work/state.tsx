@@ -13,7 +13,10 @@ export type Action = { name: string; run: () => void };
 export type Message = { text: string; actions: Action[]; bad?: boolean };
 /** What stands open on top of the page. */
 export type Open =
-  | { kind: "task"; id: number }
+  /** `ways`: at once on how to solve it. */
+  | { kind: "task"; id: number; ways?: boolean }
+  /** A suggestion from the news. */
+  | { kind: "match"; id: number }
   | { kind: "block"; id: number }
   | { kind: "place"; task: number }
   | { kind: "meeting"; id: number; day: string }

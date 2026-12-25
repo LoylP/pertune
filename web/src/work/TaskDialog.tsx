@@ -3,6 +3,7 @@ import { type FormEvent, type ReactNode, useEffect, useState } from "react";
 import { type Status, type Task, type TaskChange, work } from "../api/work";
 import { daysToChoose } from "../calendar/selects";
 import { t } from "../language";
+import { Attached, Solutions, SolutionsPart } from "../claude/Solutions";
 import { BriefForm } from "./BriefForm";
 import { Dialog } from "./Dialog";
 import { taskOf, useWork } from "./state";
@@ -14,7 +15,7 @@ import { addDays, clock, dayTitle, length, lengths } from "./time";
 const ALL = Object.keys(STATUSES) as Status[];
 
 /** Everything about one task. */
-export function TaskDialog({ id, close }: { id: number; close: () => void }) {
+export function TaskDialog({ id, ways, close }: { id: number; ways?: boolean; close: () => void }) {
   const { view } = useWork();
   const here = taskOf(view, id);
   // Old ones are not in the view, for example when they were found by searching.
@@ -28,14 +29,22 @@ export function TaskDialog({ id, close }: { id: number; close: () => void }) {
     });
   }, [id, here, view]);
   const task = here ?? older;
+  const [solving, setSolving] = useState(ways ?? false);
+  if (task && solving) {
+    return (
+      <Dialog key="ways" label={t("Hướng giải quyết: {0}", task.title)} className="wide" close={close}>
+        <Solutions task={task} back={() => setSolving(false)} />
+      </Dialog>
+    );
+  }
   return (
     <Dialog label={task?.title ?? t("Việc")} className="wide" close={close}>
-      {task ? <Details key={task.id} task={task} close={close} /> : <p>{problem ? explainWork(problem) : t("Đang tải…")}</p>}
+      {task ? <Details key={task.id} task={task} close={close} solve={() => setSolving(true)} /> : <p>{problem ? explainWork(problem) : t("Đang tải…")}</p>}
     </Dialog>
   );
 }
 
-function Details({ task, close }: { task: Task; close: () => void }) {
+function Details({ task, close, solve }: { task: Task; close: () => void; solve: () => void }) {
   const { view, act, online } = useWork();
   const today = view?.today ?? "";
   const [asking, setAsking] = useState(false);
@@ -70,6 +79,16 @@ function Details({ task, close }: { task: Task; close: () => void }) {
       {task.parent_id === null && (
         <Part name={t("Việc con")}>
           <Subtasks task={task} />
+        </Part>
+      )}
+      {task.links.length > 0 && (
+        <Part name={t("Trang đã gắn")}>
+          <Attached task={task} />
+        </Part>
+      )}
+      {task.status !== "done" && task.status !== "dropped" && (
+        <Part name={t("Hướng giải quyết")}>
+          <SolutionsPart task={task} open={solve} />
         </Part>
       )}
       <Origin task={task} close={close} />
@@ -273,7 +292,21 @@ function Subtasks({ task }: { task: Task }) {
         {task.subtasks.map((one) => (
           <li key={one.id} className={one.status === "done" ? "isdone" : ""}>
             <Check task={one} />
-            <span className="wrap-anywhere">{one.title}</span>
+            <span className="wrap-anywhere">
+              {one.title}
+              {one.link_title && (
+                <small className="soft block">
+                  {t("Claude viết từ")}{" "}
+                  {one.link ? (
+                    <a className="linkish" href={one.link} target="_blank" rel="noreferrer">
+                      {one.link_title}
+                    </a>
+                  ) : (
+                    one.link_title
+                  )}
+                </small>
+              )}
+            </span>
             <span className="small soft">{one.minutes ? length(one.minutes) : ""}</span>
             <button
               type="button"
