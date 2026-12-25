@@ -9,7 +9,8 @@ Cập nhật: 2026-12-25. Viết lại file này khi xong mỗi việc, tối đ
 - M2 (thu thập và pipeline): xong, đã merge PR #4, đã lưu trữ change.
 - M3 (MCP server): xong, đã merge PR #5, đã lưu trữ change.
 - M4 (thẻ và Hôm nay): xong, đã merge PR #6, đã lưu trữ change. **Tiêu chí "ít nhất một câu chuyện" chưa đạt với model thật.**
-- PR #7, nhánh `redesign-interface`, đang chờ người dùng thử và merge. Gồm ba change: `redesign-interface`, `news-boxes` (bản tin 25 box) và `fields-and-bilingual` (Lĩnh vực, song ngữ, thiết kế lại mọi trang, skill cho khung chat AI, bỏ tài khoản Claude khỏi app).
+- PR #7 (`redesign-interface`, `news-boxes`, `fields-and-bilingual`): đã merge, đã lưu trữ ba change. Phần tải skill lên Claude chưa từng thử và đã bỏ.
+- **Đổi hướng:** từ đọc tin sang xử lý công việc, theo quyết định [0007](decisions/0007-tu-doc-tin-sang-lam-viec.md) [0008](decisions/0008-claude-code-lam-phan-ai.md) (Claude Code làm phần AI, gọi ít; bỏ skill; bố cục A) và [0009](decisions/0009-giu-ban-tin-va-ghep-voi-viec.md) (giữ bản tin, ghép với việc). PRODUCT, ARCHITECTURE, CLAUDE.md đã viết lại trên nhánh `work-assistant`. **Chưa có dòng code nào cho hướng mới.**
 
 ## Chạy được gì
 - `make app`: mở http://127.0.0.1:4747 bằng link dùng một lần. Đổi cổng bằng `PERTUNE_PORT`, đổi nơi lưu bằng `PERTUNE_DATA_DIR`.
@@ -32,15 +33,15 @@ Cập nhật: 2026-12-25. Viết lại file này khi xong mỗi việc, tối đ
 - `make update`, `make restore`: `scripts/`. App giữ khoá `pertune.lock` trong thư mục dữ liệu khi chạy.
 
 ## Việc kế tiếp
-1. Người dùng thử và merge PR #7, rồi lưu trữ theo thứ tự `redesign-interface`, `news-boxes`, `fields-and-bilingual`.
-   Trong lúc thử: đưa `pertune.zip` cho Claude, ChatGPT hoặc Gemini và cho biết nơi đó có đăng nguyên trang được không.
-2. Người dùng dùng thử 7 ngày, từ 2026-12-24 tới hết 2026-12-30. Kho hiện số ngày dùng, số tin đã mở và số việc đã giao. Đạt thì đề xuất M5, không thì sửa nội dung bản tin.
-3. Tìm model gom được câu chuyện: chấm `qwen3-vl:8b` hoặc một model trên mạng bằng nút Chấm model.
+1. Bản mẫu 3, hai phông mới, đề xuất `m5-work-screens` và `m6-claude-code` đều đã được duyệt.
+2. Đang làm M5 trọn trên nhánh `work-assistant`, rồi mở PR. M5 merge xong mới làm M6. Lưu trữ M5 thì xoá spec `card-writing`, `stories`, `chat-skill`.
+3. Trước khi thêm ô nhập: `web/src/App.tsx` gỡ cả trang khi mất kết nối trong chốc lát, làm mất chữ đang gõ.
 
 ## Điều vướng và lưu ý
+- `e2e/cards.spec.ts` lúc đạt lúc không trên máy (chờ ảnh của tin). CI trên `main` xanh.
 - Người dùng muốn ít phụ thuộc LLM: xem `docs/decisions/0003-it-phu-thuoc-llm.md`. M2 không dùng LLM.
 - Horizon đã hoãn: xem `docs/decisions/0004-doc-rss-truc-tiep.md`.
-- Chưa chọn model chính thức. Chọn theo nút Chấm model, không theo cảm tính.
+- Phần AI mới sẽ gọi Claude Code với Sonnet, đo một lần: 4,4 giây, khoảng 1.600 token cho ghi chú 7 câu. Cần bộ câu thử trước khi chốt.
 - Docker đã chạy (29.10.2, máy ảo khoảng 8 GB RAM). Hiện không phần nào cần.
 - uv và npm tự chặn thư viện ra dưới 14 ngày (`backend/pyproject.toml`, `web/.npmrc`).
 - TypeScript giữ ở 5.9 vì `openapi-typescript` chưa nhận bản mới hơn.

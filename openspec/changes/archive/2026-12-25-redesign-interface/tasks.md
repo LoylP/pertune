@@ -6,7 +6,7 @@
 - [x] 4. Tin mới, Model mạnh, Mức dùng AI
 - [x] 5. Settings chia mục
 - [x] 6. Thử với tin thật, bàn phím, sáng, tối, 360 điểm ảnh; `make check`; sửa `docs/`
-- [ ] 7. Người dùng thử và merge
+- [x] 7. Người dùng thử và merge (PR #7)
 
 ## Workflow follow-up
 - Người dùng merge PR, rồi chạy `/openspec-archive-change`.

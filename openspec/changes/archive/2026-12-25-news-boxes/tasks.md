@@ -17,4 +17,4 @@
 ## 5. Hoàn tất
 - [x] 5.1 PRODUCT, ARCHITECTURE, STATE, quyết định 0005 về tài khoản Claude
 - [x] 5.2 `make check`, thử với tin thật và Claude Code thật
-- [ ] 5.3 Người dùng thử và merge
+- [x] 5.3 Người dùng thử và merge (PR #7)

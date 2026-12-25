@@ -21,4 +21,4 @@
 ## 6. Hoàn tất
 - [x] 6.1 PRODUCT, ARCHITECTURE, STATE, quyết định 0006
 - [x] 6.2 `make check`, thử thật app với một lĩnh vực tự thêm, thử skill với Claude thật, đo token
-- [ ] 6.3 Người dùng thử app, tải skill lên Claude, và merge
+- [x] 6.3 Người dùng thử app và merge (PR #7). **Chưa làm:** tải skill lên Claude; bỏ theo quyết định 0008

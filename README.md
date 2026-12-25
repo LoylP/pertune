@@ -4,7 +4,7 @@
 
 Pertune biến những gì đang xảy ra trong AI thành quyết định và hành động cho riêng bạn, trong khoảng 5 phút mỗi ngày.
 
-> Trạng thái: đã xong M4. Mỗi ngày Pertune chọn tối đa 25 tin AI cho riêng bạn, và cho biết AI đang giúp được gì trong nghề của bạn. Chưa tự học từ cách bạn dùng. Xem [lộ trình](docs/PRODUCT.md#lộ-trình).
+> Trạng thái: đã xong M4. Mỗi ngày Pertune chọn tối đa 25 tin AI cho riêng bạn, và cho biết AI đang giúp được gì trong nghề của bạn. Chưa tự học từ cách bạn dùng. Sắp đổi hướng thành app xử lý công việc: xem [lộ trình](docs/PRODUCT.md#lộ-trình).
 
 ## Chạy thử
 
